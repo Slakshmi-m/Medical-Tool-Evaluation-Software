@@ -1,6 +1,6 @@
-# VR Simulation Evaluation Tool — Controller/Model/Service API + Frontend
+# Medical VR Simulation Evaluation Tool
 
-A Flask application, with a single-page frontend served from the same app. Primary output is a **per-action annotated log** - the same inline-comment style the evaluators already use manually not a point based score system. 
+A Flask application, with a single page frontend served from the same app. Primary output is a **per-action annotated log** - the same inline-comment style the evaluators already use manually not a point based score system. 
 
 ## Architecture
 
@@ -73,7 +73,6 @@ Postman against the same base URL for the raw API.
 1. Go to `http://127.0.0.1:5050/`.
 2. Choose a `.pdf` or `.docx` log file. Leave the scenario field blank to
    auto-detect from the file's header, or type a scenario_id to override.
-3. Optionally check "include score".
 4. Click Evaluate. You'll see a summary panel (total actions, korrekt,
    flagged, unmapped) followed by the full annotated table, color-coded:
    green feedback text for `korrekt`, amber for a flagged issue, red for
@@ -107,8 +106,6 @@ Same-origin only right now (frontend and API share host:port via
 | POST | `/evaluate/pdf` | evaluation_controller | upload a log PDF directly → annotated log |
 | POST | `/evaluate/docx` | evaluation_controller | upload a log DOCX directly → annotated log |
 
-Every `/evaluate*` endpoint accepts an optional `?include_score=true`
-query parameter to add `overall_score`/`subscores` to the response.
 
 ### `/evaluate/raw` request body
 ```json
@@ -147,71 +144,6 @@ both PDF and DOCX format, through the live restructured server (not just
 direct function calls). Results match the flat-file version exactly:
 same event counts, same `korrekt` counts, `unmapped_actions: []` for all
 three.
-
-## Professor's clarification answers (Q1-Q6) — what changed
-
-All six were answered and are now implemented, not guessed:
-
-- **Q1 (address/breathing rule)**: it's universal, and it's the **A** step
-  (Airway) — not B (Breathing) as originally guessed. Every scenario's
-  `abcde_map` maps `address_patient`/`check_breathing` to `"A"`. One
-  exemption: if the Patient Talk Log shows the patient already
-  spontaneously talking near the start of the session, that's accepted as
-  proof of Airway + responsiveness, and the omission isn't penalized. See
-  `_patient_already_talking` in `app/models/rules.py` — the 30-second grace
-  window (`PATIENT_TALK_EXEMPTION_WINDOW_S` in `app/models/scenario_config.py`)
-  is a first-pass estimate, not a confirmed cutoff.
-  **Residual gap**: this only helps when the patient log has an early talk
-  entry. The real Healthy log has zero Patient Talk Log entries, so Rule 1
-  still flags the omission there, even though the instructor's own comment
-  says the student did it right — the VR system still doesn't log
-  Ansprache/Atemkontrolle as a discrete action when the patient never
-  speaks.
-- **Q2 (insufficient glucose dose)**: a real, scored `INCORRECT` finding.
-  `HYPOGLYCEMIA_L1["low_bg_route_check"]` in `scenario_config.py`: below
-  40 mg/dl (adjustable — the professor's example was 18), an oral route
-  (juice/dextrose tablets) is wrong; IV glucose/infusion is expected. Fixed
-  a bug where the rule checked a generic `glucose_administration` action
-  with the route hidden in `action_raw`, but real raw-log parsing resolves
-  "Traubenzucker" straight to its own `dextrose_tablets` action code — so
-  on genuine raw-log input the rule would never have fired. Now checks the
-  resolved action code directly.
-- **Q3 (no implicit timing threshold)**: the old fixed-number timing check
-  (guessed numbers like "oxygen among the first 4 actions") is removed
-  entirely. Timing is judged against the Vital Log instead (Q5).
-- **Q4 (healthy scenario)**: uses the exact same rule set as every other
-  scenario. It produces fewer findings only because a genuinely healthy
-  patient's vitals and actions give the rules nothing to flag.
-- **Q5 (use the Vital Log)**: `log_parser.parse_vital_log` /
-  `parse_patient_talk_log` extract both tables. `rules.rule5_vital_response`
-  finds the first reading where a scenario-mapped vital crosses into
-  "abnormal" (`VITAL_THRESHOLDS` — standard adult clinical ranges, not
-  confirmed by the professor) and checks whether the mapped action followed
-  within a severity-scaled window (`VITAL_RESPONSE_WINDOW_BY_SEVERITY`).
-  Verified against the real Hemorrhage and PE logs: correctly caught PE's
-  SpO2 at 82% (critically low) from the very first reading with oxygen not
-  given for another 3+ minutes.
-- **Q6 (more logs)**: noted; working with the current three samples for now.
-
-## Real-log findings
-
-- **Rule 2 ordering bug, fixed**: it originally compared *every* status
-  event of an action against neighbors, so a misorder finding could land
-  on a Stop line instead of the Start line it was actually about. Now uses
-  each action's first occurrence only.
-- **Scenario config gaps, closed**: `unmapped_actions` surfaced real action
-  vocabulary missing from the configs across all three scenarios (`PVK`,
-  `Wells/Genfer-Score`, `Monitor anbauen`, `EKG 12-Kanal`/`EKG 3-Kanal`,
-  `Neurologische Untersuchung`, `Blutdruckmanschette`, `Pulsoxymetrie`,
-  `Blutentnahme`, `BGA durchführen`, `Defibrillator`, and more). All three
-  real sample logs now come back with `unmapped_actions: []`.
-  **Caveat**: several of these letter assignments (e.g. `PVK`→C,
-  `EKG 3-Kanal`→C, `Defibrillator`→order-exempt) are reasonable clinical
-  judgment calls, not professor-confirmed values.
-- **Two real instructor findings the rules still don't catch (false
-  negatives)**: a blood-glucose-should-come-after-other-vitals ordering
-  comment, and an EKG timing comment in the Healthy scenario tied to
-  clinical indication rather than ABCDE sequence.
 
 ## Running the tests
 
