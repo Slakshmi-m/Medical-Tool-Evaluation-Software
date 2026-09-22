@@ -151,7 +151,7 @@ three.
 python -m unittest discover -s tests -v
 ```
 
-146 tests across every file in `app/`, organized to mirror it exactly:
+151 tests across every file in `app/`, organized to mirror it exactly:
 
 ```
 tests/
