@@ -1,0 +1,135 @@
+{
+  "info": {
+    "name": "VR Evaluation Tool — Prototype API",
+    "description": "Prototype REST API for the ABCDE rule engine. Run app.py locally (default http://127.0.0.1:5050), then use {{base_url}} in this collection.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:5050"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health check",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/health"
+      }
+    },
+    {
+      "name": "List scenarios",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/scenarios"
+      }
+    },
+    {
+      "name": "Get one scenario config (hemorrhage_l3)",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/scenarios/hemorrhage_l3"
+      }
+    },
+    {
+      "name": "Parse raw log only",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/parse",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"raw_log\": \"11:05:54 | 0:02 | Diane | Ansprache | Start | Patient ansprechen\\n11:08:04 | 2:12 | Diane | Blutdruckmanschette | Start | Anlage rechts\\n11:08:05 | 2:13 | Diane | Pulsoxymetrie | Start | Anlage Rechts\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Evaluate — worked example (Hemorrhage L3, raw log)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/evaluate/raw",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"scenario_id\": \"hemorrhage_l3\",\n  \"raw_log\": \"11:05:54 | 0:02 | Diane | Ansprache | Start | Patient ansprechen\\n11:05:56 | 0:04 | Diane | NPC beauftragen | Start | NPC rufen: Pflege ()\\n11:06:35 | 0:43 | Diane | Patient entkleiden | Start |\\n11:06:50 | 0:58 | Diane | Puls messen | Start | Carotis\\n11:07:47 | 1:55 | Diane | GCS | Start |\\n11:07:50 | 1:58 | Diane | GCS | Stop | GCS 12\\n11:08:04 | 2:12 | Diane | Blutdruckmanschette | Start | Anlage rechts\\n11:08:05 | 2:13 | Diane | Pulsoxymetrie | Start | Anlage Rechts\\n11:08:30 | 2:38 | Diane | Thoraxpalpation | Start |\\n11:08:45 | 2:53 | Diane | Abdomenpalpation | Start |\\n11:09:10 | 3:18 | Diane | Infusion | Start |\\n11:11:00 | 5:08 | Diane | Sauerstoffgabe | Start |\\n11:12:40 | 6:48 | Diane | Ketamin-S | Start | 85,0 mg\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Evaluate — Hypoglycemia (raw log, oral glucose at critical BZ)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/evaluate/raw",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"scenario_id\": \"hypoglycemia_l1\",\n  \"raw_log\": \"09:00:05 | 0:05 | Diane | Atemkontrolle | Start |\\n09:00:20 | 0:20 | Diane | Blutzucker messen | Stop | 18 mg/dl\\n09:00:40 | 0:40 | Diane | Traubenzucker | Start |\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Evaluate — upload PDF log directly (auto-detects scenario)",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/evaluate/pdf",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "file",
+              "type": "file",
+              "src": [],
+              "description": "Select a VR log PDF here"
+            },
+            {
+              "key": "scenario_id",
+              "type": "text",
+              "value": "",
+              "description": "Optional — overrides auto-detection from the PDF's 'Patient: ... (Stufe N)' header line"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Evaluate — upload DOCX log directly (auto-detects scenario)",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/evaluate/docx",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "file",
+              "type": "file",
+              "src": [],
+              "description": "Select a VR log .docx here"
+            },
+            {
+              "key": "scenario_id",
+              "type": "text",
+              "value": "",
+              "description": "Optional — overrides auto-detection from the file's 'Patient: ... (Stufe N)' header line"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

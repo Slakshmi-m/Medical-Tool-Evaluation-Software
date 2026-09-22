@@ -1,0 +1,120 @@
+"""Tests for app.models.annotate -- the per-action feedback annotator that
+is now the tool's primary output."""
+
+import unittest
+import sys
+import os
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
+from tests.helpers import ev
+
+from app.models.annotate import build_annotated_log, render_annotated_text, NOT_EVALUATED_NOTE
+from app.models.scenario_config import get_scenario
+
+
+class TestBuildAnnotatedLog(unittest.TestCase):
+    def setUp(self):
+        self.config = get_scenario("hemorrhage_l3")
+
+    def test_korrekt_for_known_start_action_with_no_finding(self):
+        events = [ev(0, "pulse_check")]
+        annotated = build_annotated_log(events, [], self.config)
+        self.assertEqual(annotated[0]["feedback"], "korrekt")
+        self.assertEqual(annotated[0]["feedback_code"], "CORRECT_NO_ISSUE")
+
+    def test_not_evaluated_for_unknown_action(self):
+        events = [ev(0, "totally_unknown_action", action_raw="Totally Unknown")]
+        annotated = build_annotated_log(events, [], self.config)
+        self.assertEqual(annotated[0]["feedback"], NOT_EVALUATED_NOTE)
+        self.assertIsNone(annotated[0]["feedback_code"])
+
+    def test_no_feedback_for_non_start_status_with_no_finding(self):
+        events = [ev(0, "pulse_check", status="stop")]
+        annotated = build_annotated_log(events, [], self.config)
+        self.assertIsNone(annotated[0]["feedback"])
+
+    def test_finding_note_attached_to_matching_event(self):
+        events = [ev(0, "pulse_check")]
+        findings = [{"action": "pulse_check", "time_s": 0, "code": "CORRECT_BUT_MISORDERED", "note": "test note"}]
+        annotated = build_annotated_log(events, findings, self.config)
+        self.assertEqual(annotated[0]["feedback"], "test note")
+        self.assertEqual(annotated[0]["feedback_code"], "CORRECT_BUT_MISORDERED")
+
+    def test_unresolved_omission_attached_to_first_event(self):
+        events = [ev(5, "pulse_check"), ev(10, "gcs_check")]
+        findings = [{"action": "address_patient", "time_s": None, "code": "OMISSION", "note": "missing airway step"}]
+        annotated = build_annotated_log(events, findings, self.config)
+        self.assertIn("missing airway step", annotated[0]["feedback"])
+        # the second event, unrelated, should be unaffected
+        self.assertEqual(annotated[1]["feedback"], "korrekt")
+
+    def test_multiple_findings_on_one_event_joined_and_most_severe_code_wins(self):
+        events = [ev(0, "pulse_check")]
+        findings = [
+            {"action": "pulse_check", "time_s": 0, "code": "CORRECT_BUT_MISORDERED", "note": "note1"},
+            {"action": "pulse_check", "time_s": 0, "code": "INCORRECT", "note": "note2"},
+        ]
+        annotated = build_annotated_log(events, findings, self.config)
+        self.assertIn("note1", annotated[0]["feedback"])
+        self.assertIn("note2", annotated[0]["feedback"])
+        self.assertEqual(annotated[0]["feedback_code"], "INCORRECT")  # higher severity than MISORDERED
+
+    def test_preserves_original_event_fields(self):
+        events = [ev(0, "pulse_check", actor="Siegrid", detail="Radialis")]
+        annotated = build_annotated_log(events, [], self.config)
+        self.assertEqual(annotated[0]["actor"], "Siegrid")
+        self.assertEqual(annotated[0]["detail"], "Radialis")
+
+    def test_does_not_mutate_input_events(self):
+        events = [ev(0, "pulse_check")]
+        build_annotated_log(events, [], self.config)
+        self.assertNotIn("feedback", events[0])
+
+
+class TestRenderAnnotatedText(unittest.TestCase):
+    def test_renders_header_block_when_provided(self):
+        header = {"Modul": "Station", "Patient": "Blutung (Stufe 3)"}
+        text = render_annotated_text([], header)
+        self.assertIn("Modul: Station", text)
+        self.assertIn("Patient: Blutung (Stufe 3)", text)
+        self.assertIn("Aktion Log:", text)
+
+    def test_no_header_block_when_header_omitted(self):
+        text = render_annotated_text([])
+        self.assertEqual(text, "")
+
+    def test_line_format_includes_all_fields(self):
+        annotated = [{
+            "time_s": 65, "actor": "Diane", "action": "pulse_check",
+            "action_raw": "Puls messen", "status": "start", "detail": "Radialis",
+            "feedback": None, "feedback_code": None,
+        }]
+        text = render_annotated_text(annotated)
+        self.assertIn("1:05", text)
+        self.assertIn("Diane", text)
+        self.assertIn("Puls messen", text)
+        self.assertIn("Start", text)
+        self.assertIn("Radialis", text)
+
+    def test_feedback_appended_after_detail_with_space(self):
+        annotated = [{
+            "time_s": 0, "actor": "Diane", "action": "pulse_check",
+            "action_raw": "Puls messen", "status": "start", "detail": "Radialis",
+            "feedback": "korrekt", "feedback_code": "CORRECT_NO_ISSUE",
+        }]
+        text = render_annotated_text(annotated)
+        self.assertIn("Radialis korrekt", text)
+
+    def test_feedback_becomes_detail_when_detail_empty(self):
+        annotated = [{
+            "time_s": 0, "actor": "Diane", "action": "pulse_check",
+            "action_raw": "Puls messen", "status": "start", "detail": "",
+            "feedback": "korrekt", "feedback_code": "CORRECT_NO_ISSUE",
+        }]
+        text = render_annotated_text(annotated)
+        lines = text.strip().splitlines()
+        self.assertTrue(lines[-1].endswith("korrekt"))
+
+
+if __name__ == "__main__":
+    unittest.main()

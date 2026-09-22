@@ -1,0 +1,31 @@
+"""Tests for app.controllers.frontend_controller."""
+
+import unittest
+
+from app import create_app
+
+
+class TestFrontendController(unittest.TestCase):
+    def setUp(self):
+        self.client = create_app().test_client()
+
+    def test_index_returns_200(self):
+        response = self.client.get("/")
+        self.assertEqual(response.status_code, 200)
+
+    def test_index_returns_html(self):
+        response = self.client.get("/")
+        self.assertIn(b"<!DOCTYPE html>", response.data)
+
+    def test_index_contains_page_title(self):
+        response = self.client.get("/")
+        self.assertIn(b"VR Evaluation Tool", response.data)
+
+    def test_index_contains_upload_form_elements(self):
+        response = self.client.get("/")
+        self.assertIn(b'id="fileInput"', response.data)
+        self.assertIn(b'id="submitBtn"', response.data)
+
+
+if __name__ == "__main__":
+    unittest.main()

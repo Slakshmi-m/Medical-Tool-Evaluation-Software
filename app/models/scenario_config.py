@@ -1,0 +1,247 @@
+"""
+Scenario config store.
+
+This is still a first-pass config - the ABCDE letter assignments and
+vital_action_map entries reflect the professor's general guidance plus
+reasonable clinical judgment, not a line-by-line sign-off on every entry.
+"""
+
+ABCDE_RANK = {"A": 1, "B": 2, "C": 3, "D": 4, "E": 5}
+
+# How long "already talking when the student enters" is allowed to look,
+# relative to the first logged action, before it no longer counts as
+# spontaneous/pre-existing speech (Q1's exemption). 
+PATIENT_TALK_EXEMPTION_WINDOW_S = 30
+
+# Approximate standard adult clinical reference ranges, used by
+# rule5_vital_response to decide when a vital reading counts as
+# "abnormal" and therefore expecting a response. These are common
+# textbook ranges, not scenario-specific values confirmed by the
+# professor - worth a sanity check if scoring looks off on a given vital.
+VITAL_THRESHOLDS = {
+    "OXY": {"abnormal_low": 94, "critical_low": 90},       # SpO2 %
+    "SYS": {"abnormal_low": 90, "critical_low": 80},       # systolic BP
+    "MEAN": {"abnormal_low": 65, "critical_low": 55},      # MAP
+    "DIA": {"abnormal_low": 60, "critical_low": 50},       # diastolic BP  <- new
+    "HR": {"abnormal_high": 100, "critical_high": 130, "abnormal_low": 50},
+    "RR": {"abnormal_high": 20, "critical_high": 30, "abnormal_low": 10},
+    "GCS": {"abnormal_low": 13, "critical_low": 8},
+}
+
+# How long the student has to respond once a vital first crosses into
+# "abnormal" territory before it counts as delayed, in seconds. 
+# This varies by how urgent the scenario's severity level makes things, 
+# so it's keyed by severity here
+# rather than being one constant. Still a first-pass estimate.
+VITAL_RESPONSE_WINDOW_BY_SEVERITY = {3: 60, 2: 90, 1: 120}
+
+# --------------------------------------------------------------------------
+# 4.1 Hemorrhage (Level 3)
+# --------------------------------------------------------------------------
+HEMORRHAGE_L3 = {
+    "scenario_id": "hemorrhage_l3",
+    "display_name": "Blutung (Stufe 3)",
+    "severity_level": 3,
+    "expected_first_actions": ["address_patient", "check_breathing"],
+    "abcde_map": {
+        "address_patient": "A",
+        "check_breathing": "A",
+        "call_staff": None,
+        "undress_patient": None,
+        "pulse_check": "C",
+        "auscultation": "B",
+        "pulse_ox": "B",
+        "bp_cuff": "C",
+        "ecg_3lead": "C",
+        "chest_palpation": "B",
+        "abdomen_palpation": "C",
+        "recap": "C",
+        "infusion": "C",
+        "oxygen": "B",
+        "norepinephrine": "C",
+        "repositioning": "C",
+        "ultrasound": None,
+        "gcs_check": "D",
+        # Closed via unmapped_actions gaps found against real logs, using
+        # the instructors' own "korrekt" comments on these actions where
+        # available (their comment on Neurologische Untersuchung explicitly
+        # says "besser nach strukturiertem ABC" - confirms D):
+        "neuro_exam": "D",
+        "iv_placement": "C",
+        "ecg_12lead": "C",
+        "monitoring": None,
+        "leave_room": None,
+        "equipment_fetch": None,
+    },
+    "vital_action_map": {
+    "OXY": ["oxygen"],
+    "SYS": ["infusion", "norepinephrine"],
+    "MEAN": ["infusion", "norepinephrine"],
+    "DIA": ["infusion", "norepinephrine"],
+    "HR": ["infusion", "norepinephrine"],
+    "RR": ["oxygen"],
+    "GCS": ["infusion", "norepinephrine"],
+},
+    "contraindicated_actions": {
+        "ketamine": "no anesthesia induction indicated in this scenario",
+        "sufentanil": "no anesthesia induction indicated in this scenario",
+    },
+    "low_value_actions": {
+        # instructor's own comment on this action: "hier nicht notwendig"
+        # (not necessary here) -- Wells/Genfer is a PE risk score, not
+        # relevant to a hemorrhage scenario.
+        "wells_genfer_score": "not necessary in this scenario (Wells/Genfer is a PE risk score)",
+    },
+    "special_rules": [
+        {"type": "must_follow_any", "action": "ultrasound", "after": ["chest_palpation", "abdomen_palpation"]},
+    ],
+}
+
+# --------------------------------------------------------------------------
+# 4.2 Pulmonary Embolism (Level 2)
+# --------------------------------------------------------------------------
+PE_L2 = {
+    "scenario_id": "pe_l2",
+    "display_name": "Lungenembolie (Stufe 2)",
+    "severity_level": 2,
+    "expected_first_actions": ["address_patient", "check_breathing"],
+    "abcde_map": {
+        "address_patient": "A",
+        "check_breathing": "A",
+        "call_staff": None,
+        "iv_placement": "C",
+        "chest_palpation": "B",
+        "abdomen_palpation": "C",
+        "recap": "C",
+        "pulse_check": "C",
+        "neuro_exam": "D",
+        "oxygen": "B",
+        "ecg_12lead": "C",
+        "auscultation": "B",
+        "blood_draw_abg": "C",
+        # Closed via unmapped_actions gaps found against real logs:
+        "undress_patient": None,
+        "bp_cuff": "C",
+        "pulse_ox": "B",
+        "ecg_3lead": "C",
+        "monitoring": None,
+        "equipment_fetch": None,
+        "ultrasound": None,   # special_rules below: must follow physical exam
+        "defibrillator": None,
+    },
+    "vital_action_map": {
+    "OXY": ["oxygen"],
+    "SYS": ["infusion", "norepinephrine"],
+    "MEAN": ["infusion", "norepinephrine"],
+    "DIA": ["infusion", "norepinephrine"],
+    "HR": ["oxygen", "infusion"],
+    "RR": ["oxygen"],
+    "GCS": ["oxygen", "infusion"],
+    },
+    "contraindicated_actions": {},
+    "low_value_actions": {},
+    "special_rules": [
+        {"type": "must_follow_any", "action": "ultrasound", "after": ["chest_palpation", "abdomen_palpation"]},
+    ],
+}
+
+# --------------------------------------------------------------------------
+# 4.3 Hypoglycemia (Level 1)
+# --------------------------------------------------------------------------
+HYPOGLYCEMIA_L1 = {
+    "scenario_id": "hypoglycemia_l1",
+    "display_name": "Hypoglykämie (Stufe 1)",
+    "severity_level": 1,
+    "expected_first_actions": ["check_breathing"],
+    "abcde_map": {
+        "address_patient": "A",
+        "check_breathing": "A",
+        "pulse_check_peripheral": "C",
+        "pulse_check_central": "C",
+        "call_staff": None,
+        "blood_glucose_measurement": "D",
+        "glucose_administration": "D",
+        "auscultation": "B",
+        "ultrasound": None,
+    },
+    "vital_action_map": {
+    "GCS": ["glucose_administration", "infusion"],
+    "HR": ["glucose_administration", "infusion"],
+    "RR": ["glucose_administration", "infusion"],
+    "OXY": ["glucose_administration", "infusion"],
+    "SYS": ["glucose_administration", "infusion"],
+    "MEAN": ["glucose_administration", "infusion"],
+    "DIA": ["glucose_administration", "infusion"],
+    },
+    "contraindicated_actions": {},
+    "low_value_actions": {
+        "ultrasound": "correct but not strictly required in this scenario",
+    },
+    "special_rules": [],
+    "low_bg_route_check": {
+        "trigger_action": "blood_glucose_measurement",
+        "trigger_below": 40,
+        "action": "glucose_administration",
+        "wrong_route_actions": ["dextrose_tablets", "juice"],
+        "correct_route_actions": ["infusion"],
+        "note": "blood glucose was critically low; oral glucose is not sufficient -- "
+                "IV glucose/infusion is expected instead",
+    },
+}
+
+# --------------------------------------------------------------------------
+# 4.4 Healthy (Level 1) 
+# --------------------------------------------------------------------------
+HEALTHY_L1 = {
+    "scenario_id": "healthy_l1",
+    "display_name": "Gesunder Patient (Stufe 1)",
+    "severity_level": 1,
+    "expected_first_actions": ["address_patient", "check_breathing"],
+    "abcde_map": {
+        "address_patient": "A",
+        "check_breathing": "A",
+        "neuro_exam": "D",
+        "chest_palpation": "B",
+        "abdomen_palpation": "C",
+        "blood_glucose_measurement": "D",
+        "call_staff": None,
+        "equipment_fetch": None,
+        "monitoring": None,
+        # Closed via unmapped_actions gaps found against real logs:
+        "undress_patient": None,
+        "iv_placement": "C",
+        "ecg_12lead": "C",
+        "bp_cuff": "C",
+        "pulse_ox": "B",
+        "ecg_3lead": "C",
+        "blood_draw_abg": "C",
+        "bga_durchführen": None,
+    },
+    "vital_action_map": {
+    "OXY": ["oxygen"],
+    "SYS": ["infusion", "norepinephrine"],
+    "MEAN": ["infusion", "norepinephrine"],
+    "DIA": ["infusion", "norepinephrine"],
+    "HR": ["infusion", "norepinephrine"],
+    "RR": ["oxygen"],
+    "GCS": ["infusion", "norepinephrine"],
+    },
+    "contraindicated_actions": {},
+    "low_value_actions": {},
+    "special_rules": [
+        {"type": "must_follow_any", "action": "neuro_exam", "after": ["address_patient", "check_breathing"]},
+    ],
+}
+
+SCENARIOS = {
+    cfg["scenario_id"]: cfg
+    for cfg in [HEMORRHAGE_L3, PE_L2, HYPOGLYCEMIA_L1, HEALTHY_L1]
+}
+
+
+def get_scenario(scenario_id: str) -> dict:
+    if scenario_id not in SCENARIOS:
+        raise KeyError(
+            f"Unknown scenario_id '{scenario_id}'. Available: {sorted(SCENARIOS)}"
+        )
+    return SCENARIOS[scenario_id]

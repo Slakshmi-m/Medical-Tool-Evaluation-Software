@@ -1,0 +1,302 @@
+"""Tests for app.models.rules -- Rules 1, 2, 4, 5, the low-BG-route check,
+find_unmapped_actions, and the evaluate() orchestrator."""
+
+import unittest
+import sys
+import os
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
+from tests.helpers import ev
+
+from app.models.rules import (
+    rule1_expected_first_actions,
+    rule2_abcde_ordering,
+    rule4_contraindication,
+    rule5_vital_response,
+    special_rules,
+    rule_low_bg_route,
+    find_unmapped_actions,
+    known_actions_for_config,
+    evaluate,
+)
+from app.models.scenario_config import get_scenario
+
+
+class TestRule1ExpectedFirstActions(unittest.TestCase):
+    def setUp(self):
+        self.config = get_scenario("hemorrhage_l3")
+
+    def test_omission_for_both_when_never_logged(self):
+        events = [ev(10, "pulse_check")]
+        findings = rule1_expected_first_actions(events, self.config, patient_talk_log=[])
+        codes_and_actions = {(f["code"], f["action"]) for f in findings}
+        self.assertIn(("OMISSION", "address_patient"), codes_and_actions)
+        self.assertIn(("OMISSION", "check_breathing"), codes_and_actions)
+
+    def test_no_finding_when_among_first_two_events(self):
+        events = [ev(0, "address_patient"), ev(1, "check_breathing"), ev(5, "pulse_check")]
+        findings = rule1_expected_first_actions(events, self.config, patient_talk_log=[])
+        self.assertEqual(findings, [])
+
+    def test_misordered_when_present_but_too_late(self):
+        events = [
+            ev(0, "pulse_check"), ev(5, "gcs_check"),
+            ev(10, "check_breathing"), ev(15, "address_patient"),
+        ]
+        findings = rule1_expected_first_actions(events, self.config, patient_talk_log=[])
+        codes = {f["code"] for f in findings}
+        self.assertEqual(codes, {"CORRECT_BUT_MISORDERED"})
+        self.assertEqual(len(findings), 2)
+
+    def test_exempted_when_patient_talking_within_grace_window(self):
+        events = [ev(35, "pulse_check")]
+        talk_log = [{"time_s": 38, "text": "Ich habe Schmerzen."}]
+        findings = rule1_expected_first_actions(events, self.config, patient_talk_log=talk_log)
+        self.assertEqual(findings, [])
+
+    def test_not_exempted_when_patient_talks_much_later(self):
+        events = [ev(35, "pulse_check")]
+        talk_log = [{"time_s": 500, "text": "Ich habe Schmerzen."}]
+        findings = rule1_expected_first_actions(events, self.config, patient_talk_log=talk_log)
+        self.assertTrue(any(f["code"] == "OMISSION" for f in findings))
+
+    def test_no_findings_for_scenario_with_no_expected_first_actions(self):
+        config = {"expected_first_actions": []}
+        findings = rule1_expected_first_actions([ev(0, "anything")], config)
+        self.assertEqual(findings, [])
+
+
+class TestRule2AbcdeOrdering(unittest.TestCase):
+    def setUp(self):
+        self.config = get_scenario("hemorrhage_l3")  # address_patient=A, pulse_check=C
+
+    def test_no_finding_when_already_in_order(self):
+        events = [ev(0, "address_patient"), ev(5, "pulse_check")]
+        self.assertEqual(rule2_abcde_ordering(events, self.config), [])
+
+    def test_flags_later_letter_occurring_before_earlier_letter(self):
+        events = [ev(0, "pulse_check"), ev(5, "address_patient")]  # C before A
+        findings = rule2_abcde_ordering(events, self.config)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]["action"], "pulse_check")
+        self.assertEqual(findings[0]["code"], "CORRECT_BUT_MISORDERED")
+
+    def test_attaches_to_start_event_not_stop_event(self):
+        """Regression test for the Rule 2 bug: a finding must land on the
+        action's first (Start) occurrence, not a later Stop of the same
+        action that happens to be time-adjacent to the next action."""
+        events = [
+            ev(0, "gcs_check", status="start"),
+            ev(10, "gcs_check", status="stop"),
+            ev(15, "pulse_check", status="start"),
+        ]
+        findings = rule2_abcde_ordering(events, self.config)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]["action"], "gcs_check")
+        self.assertEqual(findings[0]["time_s"], 0)  # the Start's time, not the Stop's (10)
+
+    def test_actions_with_no_letter_are_ignored(self):
+        events = [ev(0, "call_staff"), ev(5, "pulse_check")]  # call_staff maps to None
+        self.assertEqual(rule2_abcde_ordering(events, self.config), [])
+
+
+class TestRule4Contraindication(unittest.TestCase):
+    def setUp(self):
+        self.config = get_scenario("hemorrhage_l3")
+
+    def test_contraindicated_action_flagged_incorrect(self):
+        events = [ev(0, "ketamine")]
+        findings = rule4_contraindication(events, self.config)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]["code"], "INCORRECT")
+
+    def test_low_value_action_flagged_unnecessary(self):
+        events = [ev(0, "wells_genfer_score")]
+        findings = rule4_contraindication(events, self.config)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]["code"], "UNNECESSARY_OR_LOW_PRIORITY")
+
+    def test_repeated_contraindicated_action_flagged_once(self):
+        events = [ev(0, "ketamine", status="start"), ev(5, "ketamine", status="stop")]
+        findings = rule4_contraindication(events, self.config)
+        self.assertEqual(len(findings), 1)
+
+    def test_normal_action_not_flagged(self):
+        events = [ev(0, "pulse_check")]
+        self.assertEqual(rule4_contraindication(events, self.config), [])
+
+
+class TestRule5VitalResponse(unittest.TestCase):
+    def setUp(self):
+        self.config = get_scenario("hemorrhage_l3")  # severity 3 -> 60s window
+
+    def test_no_findings_without_vital_log(self):
+        events = [ev(0, "oxygen")]
+        self.assertEqual(rule5_vital_response(events, self.config, vital_log=None), [])
+
+    def test_no_finding_when_response_within_window(self):
+        vitals = [{"time_s": 10, "OXY": 85, "SYS": 100, "MEAN": 80, "HR": 90, "RR": 20, "GCS": 15}]
+        events = [ev(30, "oxygen")]  # 20s after the abnormal reading, window is 60s
+        self.assertEqual(rule5_vital_response(events, self.config, vitals), [])
+
+    def test_delayed_response_flagged(self):
+        vitals = [{"time_s": 10, "OXY": 85, "SYS": 100, "MEAN": 80, "HR": 90, "RR": 20, "GCS": 15}]
+        events = [ev(200, "oxygen")]  # 190s after, window is 60s
+        findings = rule5_vital_response(events, self.config, vitals)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]["code"], "CORRECT_BUT_DELAYED")
+        self.assertEqual(findings[0]["action"], "oxygen")
+
+    def test_omission_when_never_responded(self):
+        vitals = [{"time_s": 10, "OXY": 85, "SYS": 100, "MEAN": 80, "HR": 90, "RR": 20, "GCS": 15}]
+        events = [ev(30, "pulse_check")]  # no oxygen given anywhere
+        findings = rule5_vital_response(events, self.config, vitals)
+        self.assertTrue(any(f["code"] == "OMISSION" and f["action"] == "oxygen" for f in findings))
+
+    def test_proactive_response_before_abnormal_reading_not_flagged(self):
+        vitals = [{"time_s": 60, "OXY": 85, "SYS": 100, "MEAN": 80, "HR": 90, "RR": 20, "GCS": 15}]
+        events = [ev(5, "oxygen")]  # given well before the vital even turned abnormal
+        self.assertEqual(rule5_vital_response(events, self.config, vitals), [])
+
+    def test_normal_vitals_produce_no_findings(self):
+        vitals = [{"time_s": 10, "OXY": 98, "SYS": 120, "MEAN": 85, "HR": 75, "RR": 15, "GCS": 15, "DIA": 70}]
+        events = [ev(500, "pulse_check")]
+        self.assertEqual(rule5_vital_response(events, self.config, vitals), [])
+
+    def test_non_oxy_vitals_are_also_checked(self):
+        vitals = [{"time_s": 10, "OXY": 98, "SYS": 120, "MEAN": 85, "HR": 140, "RR": 25, "GCS": 8, "DIA": 40}]
+        events = [ev(500, "pulse_check")]
+        findings = rule5_vital_response(events, self.config, vitals)
+        flagged_vitals = {f["note"].split(" became")[0] for f in findings}
+        self.assertEqual(flagged_vitals, {"HR", "RR", "GCS", "DIA"})    
+
+
+class TestSpecialRules(unittest.TestCase):
+    def setUp(self):
+        self.config = get_scenario("hemorrhage_l3")  # ultrasound must follow chest/abdomen palpation
+
+    def test_ultrasound_before_exam_flagged(self):
+        events = [ev(0, "ultrasound"), ev(10, "chest_palpation")]
+        findings = special_rules(events, self.config)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]["action"], "ultrasound")
+
+    def test_ultrasound_after_exam_not_flagged(self):
+        events = [ev(0, "chest_palpation"), ev(10, "ultrasound")]
+        self.assertEqual(special_rules(events, self.config), [])
+
+    def test_ultrasound_with_no_exam_at_all_silently_skipped(self):
+        """Documented current behavior: if neither prerequisite action ever
+        happens, the rule has nothing to compare against and stays silent
+        (not a false OMISSION for the prerequisite -- that's Rule 1/2's job)."""
+        events = [ev(0, "ultrasound")]
+        self.assertEqual(special_rules(events, self.config), [])
+
+
+class TestRuleLowBgRoute(unittest.TestCase):
+    def setUp(self):
+        self.config = get_scenario("hypoglycemia_l1")
+
+    def test_incorrect_when_oral_route_used_at_critical_bz(self):
+        events = [
+            ev(20, "blood_glucose_measurement", status="stop", result_bz_mgdl=18.0),
+            ev(40, "dextrose_tablets", action_raw="Traubenzucker"),
+        ]
+        findings = rule_low_bg_route(events, self.config)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]["code"], "INCORRECT")
+        self.assertEqual(findings[0]["action"], "dextrose_tablets")
+
+    def test_no_finding_when_iv_route_used(self):
+        events = [
+            ev(20, "blood_glucose_measurement", status="stop", result_bz_mgdl=18.0),
+            ev(40, "infusion", action_raw="Infusion", detail="Glukose 40%, 50ml"),
+        ]
+        self.assertEqual(rule_low_bg_route(events, self.config), [])
+
+    def test_omission_when_no_glucose_given_at_all(self):
+        events = [ev(20, "blood_glucose_measurement", status="stop", result_bz_mgdl=18.0)]
+        findings = rule_low_bg_route(events, self.config)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]["code"], "OMISSION")
+
+    def test_no_finding_when_bz_not_critically_low(self):
+        events = [
+            ev(20, "blood_glucose_measurement", status="stop", result_bz_mgdl=90.0),
+            ev(40, "dextrose_tablets", action_raw="Traubenzucker"),
+        ]
+        self.assertEqual(rule_low_bg_route(events, self.config), [])
+
+    def test_no_finding_when_bz_never_measured(self):
+        events = [ev(40, "dextrose_tablets", action_raw="Traubenzucker")]
+        self.assertEqual(rule_low_bg_route(events, self.config), [])
+
+    def test_scenario_without_check_configured_returns_empty(self):
+        hemorrhage_config = get_scenario("hemorrhage_l3")
+        events = [ev(20, "blood_glucose_measurement", status="stop", result_bz_mgdl=18.0)]
+        self.assertEqual(rule_low_bg_route(events, hemorrhage_config), [])
+
+
+class TestFindUnmappedActions(unittest.TestCase):
+    def setUp(self):
+        self.config = get_scenario("hemorrhage_l3")
+
+    def test_known_action_not_flagged(self):
+        events = [ev(0, "pulse_check")]
+        self.assertEqual(find_unmapped_actions(events, self.config), [])
+
+    def test_unknown_action_flagged(self):
+        events = [ev(0, "totally_unrecognized_action", action_raw="Totally Unrecognized")]
+        unmapped = find_unmapped_actions(events, self.config)
+        self.assertEqual(len(unmapped), 1)
+        self.assertEqual(unmapped[0]["action"], "totally_unrecognized_action")
+
+    def test_repeated_unknown_action_only_reported_once(self):
+        events = [ev(0, "mystery_action"), ev(5, "mystery_action")]
+        unmapped = find_unmapped_actions(events, self.config)
+        self.assertEqual(len(unmapped), 1)
+
+    def test_order_exempt_none_mapped_action_counts_as_known(self):
+        events = [ev(0, "call_staff")]  # abcde_map value is None, but still a known key
+        self.assertEqual(find_unmapped_actions(events, self.config), [])
+
+
+class TestKnownActionsForConfig(unittest.TestCase):
+    def test_includes_abcde_map_keys(self):
+        config = get_scenario("hemorrhage_l3")
+        known = known_actions_for_config(config)
+        self.assertIn("pulse_check", known)
+        self.assertIn("call_staff", known)  # None-mapped, still known
+
+    def test_includes_low_bg_route_action_codes(self):
+        config = get_scenario("hypoglycemia_l1")
+        known = known_actions_for_config(config)
+        self.assertIn("dextrose_tablets", known)
+        self.assertIn("juice", known)
+        self.assertIn("infusion", known)
+
+
+class TestEvaluateOrchestrator(unittest.TestCase):
+    def test_combines_findings_from_multiple_rules(self):
+        config = get_scenario("hemorrhage_l3")
+        events = [
+            ev(0, "pulse_check"),          # C before A -> Rule 2 finding
+            ev(5, "address_patient"),
+            ev(10, "ketamine"),            # Rule 4 finding
+        ]
+        findings = evaluate(events, config)
+        codes = {f["code"] for f in findings}
+        self.assertIn("CORRECT_BUT_MISORDERED", codes)
+        self.assertIn("INCORRECT", codes)
+
+    def test_findings_with_time_sort_before_omissions_without_time(self):
+        config = get_scenario("hemorrhage_l3")
+        events = [ev(50, "pulse_check")]  # triggers address/breathing OMISSION (time_s=None)
+        findings = evaluate(events, config)
+        # OMISSION entries (time_s=None) should sort to the end, per the
+        # (time_s is None, time_s) sort key.
+        self.assertTrue(all(f["time_s"] is None for f in findings[-2:]))
+
+
+if __name__ == "__main__":
+    unittest.main()

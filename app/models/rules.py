@@ -1,0 +1,372 @@
+"""
+Rule engine:
+
+    CORRECT_NO_ISSUE, CORRECT_BUT_MISORDERED, CORRECT_BUT_DELAYED,
+    UNNECESSARY_OR_LOW_PRIORITY, INSUFFICIENT, INCORRECT, OMISSION
+"""
+
+from app.models.scenario_config import (
+    ABCDE_RANK,
+    PATIENT_TALK_EXEMPTION_WINDOW_S,
+    VITAL_THRESHOLDS,
+    VITAL_RESPONSE_WINDOW_BY_SEVERITY,
+)
+
+
+def _fmt_time(t):
+    if t is None:
+        return "?"
+    return f"{t // 60}:{t % 60:02d}"
+
+
+def _patient_already_talking(events: list[dict], patient_talk_log: list[dict]) -> bool:
+    """Q1's exemption: if the patient is already spontaneously talking
+    around the time the student's session begins, that already proves
+    airway patency + responsiveness, so address_patient/check_breathing
+    shouldn't be penalized as omitted. 'Already talking' is approximated
+    as: the earliest Patient Talk Log entry occurs at or before the first
+    logged action's time plus a grace window (PATIENT_TALK_EXEMPTION_WINDOW_S)
+    - a first-pass heuristic, not a confirmed cutoff from the professor.
+    """
+    if not patient_talk_log or not events:
+        return False
+    first_action_time = events[0]["time_s"]
+    earliest_talk_time = patient_talk_log[0]["time_s"]
+    return earliest_talk_time <= first_action_time + PATIENT_TALK_EXEMPTION_WINDOW_S
+
+
+def rule1_expected_first_actions(events: list[dict], config: dict, patient_talk_log: list[dict] | None = None) -> list[dict]:
+    """Did the expected early action(s) (Airway: address_patient /
+    check_breathing) happen at all, and how early? Exempted entirely if
+    the patient was already spontaneously talking (see
+    _patient_already_talking) - per the professor, that already proves
+    the Airway step.
+    """
+    findings = []
+    expected = config.get("expected_first_actions", [])
+    if not expected:
+        return findings
+
+    if _patient_already_talking(events, patient_talk_log or []):
+        return findings
+
+    action_positions = {}
+    for i, e in enumerate(events):
+        if e["action"] in expected and e["action"] not in action_positions:
+            action_positions[e["action"]] = i
+
+    for action in expected:
+        if action not in action_positions:
+            findings.append({
+                "action": action,
+                "time_s": None,
+                "code": "OMISSION",
+                "note": f"expected early action '{action}' was never logged in this session",
+            })
+        elif action_positions[action] > 1:
+            ev = events[action_positions[action]]
+            findings.append({
+                "action": action,
+                "time_s": ev["time_s"],
+                "code": "CORRECT_BUT_MISORDERED",
+                "note": f"'{action}' should be among the first actions, but occurred at position "
+                        f"{action_positions[action] + 1} ({_fmt_time(ev['time_s'])})",
+            })
+    return findings
+
+
+def rule2_abcde_ordering(events: list[dict], config: dict) -> list[dict]:
+    """Consecutive-pair ABCDE ordering check: within each pass, an earlier
+    letter should be completed/initiated before a later one.
+
+    Uses only each action's FIRST occurrence (its Start, in practice) -
+    not every status event for that action. Including Stop/Warning/Info
+    events here would compare, e.g., "GCS's own Stop" against "the next
+    action's Start" as if the Stop were a fresh occurrence needing
+    reordering, which produces a nonsensical finding attached to a Stop
+    line instead of the Start line the ordering issue is actually about.
+    """
+    findings = []
+    abcde_map = config.get("abcde_map", {})
+
+    first_seen = {}
+    for e in events:
+        letter = abcde_map.get(e["action"])
+        if letter is not None and e["action"] not in first_seen:
+            first_seen[e["action"]] = (e, letter)
+    ranked_events = sorted(
+        ((e, ABCDE_RANK[letter], letter) for e, letter in first_seen.values()),
+        key=lambda item: item[0]["time_s"],
+    )
+
+    for i in range(len(ranked_events) - 1):
+        a_event, a_rank, a_letter = ranked_events[i]
+        b_event, b_rank, b_letter = ranked_events[i + 1]
+        if a_rank > b_rank:
+            findings.append({
+                "action": a_event["action"],
+                "time_s": a_event["time_s"],
+                "code": "CORRECT_BUT_MISORDERED",
+                "note": f"'{a_event['action']}' ({a_letter}) should follow '{b_event['action']}' ({b_letter}) "
+                        f"per ABCDE order, but occurred before it at {_fmt_time(a_event['time_s'])}",
+            })
+    return findings
+
+
+def rule4_contraindication(events: list[dict], config: dict) -> list[dict]:
+    """Contraindicated / low-value action check."""
+    findings = []
+    contraindicated = config.get("contraindicated_actions", {})
+    low_value = config.get("low_value_actions", {})
+    seen = set()
+    for e in events:
+        if e["action"] in contraindicated and e["action"] not in seen:
+            findings.append({
+                "action": e["action"],
+                "time_s": e["time_s"],
+                "code": "INCORRECT",
+                "note": contraindicated[e["action"]],
+            })
+            seen.add(e["action"])
+        elif e["action"] in low_value and e["action"] not in seen:
+            findings.append({
+                "action": e["action"],
+                "time_s": e["time_s"],
+                "code": "UNNECESSARY_OR_LOW_PRIORITY",
+                "note": low_value[e["action"]],
+            })
+            seen.add(e["action"])
+    return findings
+
+
+def rule5_vital_response(events: list[dict], config: dict, vital_log: list[dict] | None = None) -> list[dict]:
+    """Q5: judge timing against the Vital Log, not a fixed number. For each
+    vital this scenario's config maps to an expected response
+    (vital_action_map), find the first reading where that vital crosses
+    into 'abnormal' territory (VITAL_THRESHOLDS), then check whether one
+    of the mapped actions occurred within a severity-scaled window after
+    that. Three outcomes per (vital, first-abnormal-reading): responded in
+    time (no finding), responded late (CORRECT_BUT_DELAYED), or never
+    responded before the session ended (OMISSION).
+    """
+    findings = []
+    vital_action_map = config.get("vital_action_map", {})
+    if not vital_action_map or not vital_log:
+        return findings
+
+    severity = config.get("severity_level", 2)
+    window_s = VITAL_RESPONSE_WINDOW_BY_SEVERITY.get(severity, 90)
+
+    action_first_time = {}
+    for e in events:
+        if e["action"] not in action_first_time:
+            action_first_time[e["action"]] = e["time_s"]
+    session_end = events[-1]["time_s"] if events else 0
+
+    for vital, expected_actions in vital_action_map.items():
+        thresholds = VITAL_THRESHOLDS.get(vital)
+        if not thresholds:
+            continue
+
+        first_abnormal_time = None
+        severity_label = None
+        for reading in vital_log:
+            value = reading.get(vital)
+            if value is None:
+                continue
+            is_critical_low = "critical_low" in thresholds and value < thresholds["critical_low"]
+            is_abnormal_low = "abnormal_low" in thresholds and value < thresholds["abnormal_low"]
+            is_critical_high = "critical_high" in thresholds and value > thresholds["critical_high"]
+            is_abnormal_high = "abnormal_high" in thresholds and value > thresholds["abnormal_high"]
+            if is_critical_low or is_critical_high:
+                first_abnormal_time = reading["time_s"]
+                severity_label = "critically abnormal"
+                break
+            if (is_abnormal_low or is_abnormal_high) and first_abnormal_time is None:
+                first_abnormal_time = reading["time_s"]
+                severity_label = "abnormal"
+                # keep scanning in case it goes critical shortly after --
+                # critical takes priority as the trigger point.
+
+        if first_abnormal_time is None:
+            continue  # this vital stayed in range all session -- nothing to check
+
+        response_time = None
+        response_action = None
+        for action in expected_actions:
+            t = action_first_time.get(action)
+            if t is not None and (response_time is None or t < response_time):
+                response_time = t
+                response_action = action
+
+        if response_time is None:
+            findings.append({
+                "action": expected_actions[0],
+                "time_s": first_abnormal_time,
+                "code": "OMISSION",
+                "note": f"{vital} became {severity_label} at {_fmt_time(first_abnormal_time)} "
+                        f"but none of {expected_actions} were given during the session",
+            })
+        elif response_time < first_abnormal_time:
+            continue  # given proactively before the vital even turned abnormal -- fine
+        elif response_time - first_abnormal_time > window_s:
+            findings.append({
+                "action": response_action,
+                "time_s": response_time,
+                "code": "CORRECT_BUT_DELAYED",
+                "note": f"{vital} became {severity_label} at {_fmt_time(first_abnormal_time)}; "
+                        f"'{response_action}' didn't follow until {_fmt_time(response_time)} "
+                        f"({response_time - first_abnormal_time}s later, expected within ~{window_s}s "
+                        f"for a severity {severity} scenario)",
+            })
+        # else: responded within the window -- no finding.
+    return findings
+
+
+def special_rules(events: list[dict], config: dict) -> list[dict]:
+    """Scenario-specific one-off checks that don't fit the generic rules
+    (e.g. 'ultrasound only after physical exam')."""
+    findings = []
+    first_time = {}
+    first_index = {}
+    for i, e in enumerate(events):
+        if e["action"] not in first_index:
+            first_index[e["action"]] = i
+            first_time[e["action"]] = e["time_s"]
+
+    for rule in config.get("special_rules", []):
+        if rule["type"] == "must_follow_any":
+            action = rule["action"]
+            after = rule["after"]
+            if action not in first_index:
+                continue
+            earliest_after_index = min(
+                (first_index[a] for a in after if a in first_index), default=None
+            )
+            if earliest_after_index is None:
+                continue
+            if first_index[action] < earliest_after_index:
+                findings.append({
+                    "action": action,
+                    "time_s": first_time[action],
+                    "code": "CORRECT_BUT_MISORDERED",
+                    "note": f"'{action}' occurred before any of {after}; expected to follow them",
+                })
+    return findings
+
+
+def rule_low_bg_route(events: list[dict], config: dict) -> list[dict]:
+    """Q2: for a critically low blood glucose reading, oral glucose
+    (juice/dextrose tablets) is INCORRECT - IV glucose/infusion is
+    expected instead. Now a real, scored finding.
+
+    Checks each event's `action` code directly against wrong_route_actions
+    /correct_route_actions - on real raw-log input, "Traubenzucker" and
+    "Saft" already resolve straight to their own action codes
+    (dextrose_tablets / juice) via ACTION_ALIASES, they don't arrive as a
+    generic "glucose_administration" action with the route hidden in
+    action_raw, so that's what this needs to match against.
+    """
+    findings = []
+    spec = config.get("low_bg_route_check")
+    if not spec:
+        return findings
+
+    trigger_value = None
+    trigger_time = None
+    for e in events:
+        if e["action"] == spec["trigger_action"] and "result_bz_mgdl" in e:
+            trigger_value = e["result_bz_mgdl"]
+            trigger_time = e["time_s"]
+            break
+    if trigger_value is None or trigger_value >= spec["trigger_below"]:
+        return findings
+
+    correct_route_given = False
+    wrong_route_events = []
+    for e in events:
+        if e["time_s"] < trigger_time:
+            continue
+        if e["action"] in spec["correct_route_actions"]:
+            correct_route_given = True
+        elif e["action"] in spec["wrong_route_actions"]:
+            wrong_route_events.append(e)
+
+    if not correct_route_given:
+        for e in wrong_route_events:
+            findings.append({
+                "action": e["action"],
+                "time_s": e["time_s"],
+                "code": "INCORRECT",
+                "note": f"{spec['note']} (BZ={trigger_value}mg/dl at {_fmt_time(trigger_time)})",
+            })
+        if not wrong_route_events:
+            findings.append({
+                "action": spec["action"],
+                "time_s": trigger_time,
+                "code": "OMISSION",
+                "note": f"BZ={trigger_value}mg/dl is critically low but no glucose was administered "
+                        f"by any route afterward",
+            })
+    return findings
+
+
+def known_actions_for_config(config: dict) -> set:
+    """Every action code this scenario's config recognizes in any capacity
+    - ABCDE-mapped (including order-exempt None entries), a vital-response
+    target, contraindicated/low-value, referenced by a special rule, or
+    part of the low-BG-route check. Shared by find_unmapped_actions and
+    annotate.build_annotated_log so both agree on what "known" means.
+    """
+    known = set(config.get("abcde_map", {}).keys())
+    known |= set(config.get("contraindicated_actions", {}).keys())
+    known |= set(config.get("low_value_actions", {}).keys())
+    for actions in config.get("vital_action_map", {}).values():
+        known.update(actions)
+    for rule in config.get("special_rules", []):
+        known.add(rule.get("action"))
+        known.update(rule.get("after", []))
+    spec = config.get("low_bg_route_check")
+    if spec:
+        known.add(spec.get("action"))
+        known.add(spec.get("trigger_action"))
+        known.update(spec.get("wrong_route_actions", set()))
+        known.update(spec.get("correct_route_actions", set()))
+    return known
+
+
+def find_unmapped_actions(events: list[dict], config: dict) -> list[dict]:
+    """Surface any action code that this scenario's config has never heard
+    of - distinct from actions the config knows about but deliberately
+    treats as order-exempt (abcde_map value None). Returns one entry per
+    distinct unmapped action.
+    """
+    known = known_actions_for_config(config)
+
+    seen = {}
+    for e in events:
+        action = e["action"]
+        if action not in known and action not in seen:
+            seen[action] = {
+                "action": action,
+                "action_raw": e.get("action_raw", action),
+                "time_s": e["time_s"],
+                "note": "not recognized by this scenario's config -- skipped by all rules, "
+                        "not scored or flagged. Add an alias in parser.py or a config entry "
+                        "in scenario_configs.py if this action matters.",
+            }
+    return list(seen.values())
+
+
+def evaluate(events: list[dict], config: dict, vital_log: list[dict] | None = None,
+             patient_talk_log: list[dict] | None = None) -> list[dict]:
+    """Run all rules and return the combined findings list."""
+    findings = []
+    findings += rule1_expected_first_actions(events, config, patient_talk_log)
+    findings += rule2_abcde_ordering(events, config)
+    findings += rule5_vital_response(events, config, vital_log)
+    findings += rule4_contraindication(events, config)
+    findings += special_rules(events, config)
+    findings += rule_low_bg_route(events, config)
+    findings.sort(key=lambda f: (f["time_s"] is None, f["time_s"]))
+    return findings
