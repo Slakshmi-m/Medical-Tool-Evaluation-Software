@@ -152,7 +152,7 @@ HYPOGLYCEMIA_L1 = {
     "scenario_id": "hypoglycemia_l1",
     "display_name": "Hypoglykämie (Stufe 1)",
     "severity_level": 1,
-    "expected_first_actions": ["check_breathing"],
+    "expected_first_actions": ["address_patient", "check_breathing"],
     "abcde_map": {
         "address_patient": "A",
         "check_breathing": "A",

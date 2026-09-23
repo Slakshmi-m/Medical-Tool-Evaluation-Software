@@ -36,44 +36,47 @@ def _patient_already_talking(events: list[dict], patient_talk_log: list[dict]) -
 
 
 def rule1_expected_first_actions(events: list[dict], config: dict, patient_talk_log: list[dict] | None = None) -> list[dict]:
-    """Did the expected early action(s) (Airway: address_patient /
-    check_breathing) happen at all, and how early? Exempted entirely if
-    the patient was already spontaneously talking (see
-    _patient_already_talking) - per the professor, that already proves
-    the Airway step.
+    """Did the expected early Airway-assessment action happen at all, and
+    how early? expected_first_actions is treated as an "any of" group, not
+    "all of" -- e.g. address_patient (a response implies airway/breathing,
+    same logic as the patient-talk exemption below) and check_breathing
+    (a direct physical check) are both independently valid ways to confirm
+    this step, so performing either one satisfies it; only flag when
+    NEITHER was done. Exempted entirely if the patient was already
+    spontaneously talking (see _patient_already_talking).
     """
     findings = []
-    expected = config.get("expected_first_actions", [])
-    if not expected:
+    expected_group = config.get("expected_first_actions", [])
+    if not expected_group:
         return findings
 
     if _patient_already_talking(events, patient_talk_log or []):
         return findings
 
-    action_positions = {}
+    earliest_position = None
+    earliest_event = None
     for i, e in enumerate(events):
-        if e["action"] in expected and e["action"] not in action_positions:
-            action_positions[e["action"]] = i
+        if e["action"] in expected_group:
+            earliest_position = i
+            earliest_event = e
+            break
 
-    for action in expected:
-        if action not in action_positions:
-            findings.append({
-                "action": action,
-                "time_s": None,
-                "code": "OMISSION",
-                "note": f"expected early action '{action}' was never logged in this session",
-            })
-        elif action_positions[action] > 1:
-            ev = events[action_positions[action]]
-            findings.append({
-                "action": action,
-                "time_s": ev["time_s"],
-                "code": "CORRECT_BUT_MISORDERED",
-                "note": f"'{action}' should be among the first actions, but occurred at position "
-                        f"{action_positions[action] + 1} ({_fmt_time(ev['time_s'])})",
-            })
+    if earliest_position is None:
+        findings.append({
+            "action": expected_group[0],
+            "time_s": None,
+            "code": "OMISSION",
+            "note": f"expected one of {expected_group} early in the session, but none were ever logged",
+        })
+    elif earliest_position > 1:
+        findings.append({
+            "action": earliest_event["action"],
+            "time_s": earliest_event["time_s"],
+            "code": "CORRECT_BUT_MISORDERED",
+            "note": f"'{earliest_event['action']}' should be among the first actions, but occurred at "
+                    f"position {earliest_position + 1} ({_fmt_time(earliest_event['time_s'])})",
+        })
     return findings
-
 
 def rule2_abcde_ordering(events: list[dict], config: dict) -> list[dict]:
     """Consecutive-pair ABCDE ordering check: within each pass, an earlier
@@ -113,7 +116,7 @@ def rule2_abcde_ordering(events: list[dict], config: dict) -> list[dict]:
     return findings
 
 
-def rule4_contraindication(events: list[dict], config: dict) -> list[dict]:
+def rule3_contraindication(events: list[dict], config: dict) -> list[dict]:
     """Contraindicated / low-value action check."""
     findings = []
     contraindicated = config.get("contraindicated_actions", {})
@@ -139,7 +142,7 @@ def rule4_contraindication(events: list[dict], config: dict) -> list[dict]:
     return findings
 
 
-def rule5_vital_response(events: list[dict], config: dict, vital_log: list[dict] | None = None) -> list[dict]:
+def rule4_vital_response(events: list[dict], config: dict, vital_log: list[dict] | None = None) -> list[dict]:
     """Q5: judge timing against the Vital Log, not a fixed number. For each
     vital this scenario's config maps to an expected response
     (vital_action_map), find the first reading where that vital crosses
@@ -258,7 +261,7 @@ def special_rules(events: list[dict], config: dict) -> list[dict]:
 def rule_low_bg_route(events: list[dict], config: dict) -> list[dict]:
     """Q2: for a critically low blood glucose reading, oral glucose
     (juice/dextrose tablets) is INCORRECT - IV glucose/infusion is
-    expected instead. Now a real, scored finding.
+    expected instead.
 
     Checks each event's `action` code directly against wrong_route_actions
     /correct_route_actions - on real raw-log input, "Traubenzucker" and
@@ -364,8 +367,8 @@ def evaluate(events: list[dict], config: dict, vital_log: list[dict] | None = No
     findings = []
     findings += rule1_expected_first_actions(events, config, patient_talk_log)
     findings += rule2_abcde_ordering(events, config)
-    findings += rule5_vital_response(events, config, vital_log)
-    findings += rule4_contraindication(events, config)
+    findings += rule4_vital_response(events, config, vital_log)
+    findings += rule3_contraindication(events, config)
     findings += special_rules(events, config)
     findings += rule_low_bg_route(events, config)
     findings.sort(key=lambda f: (f["time_s"] is None, f["time_s"]))

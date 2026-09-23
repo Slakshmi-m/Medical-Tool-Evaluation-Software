@@ -1,7 +1,7 @@
 """
 Controller: the /parse and /evaluate* routes. Handles HTTP concerns only
-(reading the request, choosing status codes, shaping the JSON response) --
-all actual domain logic (parsing, rule evaluation, annotation, scoring)
+(reading the request, choosing status codes, shaping the JSON response) -
+all actual domain logic (parsing, rule evaluation, annotation)
 lives in app.models and app.services, called from here.
 """
 
@@ -120,7 +120,7 @@ def _run_upload_pipeline(raw_text: str, scenario_id_override, include_score: boo
         return {
             "error": "no extractable text found in this file. If this is a scanned/image "
                      "PDF rather than a text-based export, this endpoint doesn't support "
-                     "it yet -- it would need an OCR step added to the pdf_ingest service."
+                     "it yet - it would need an OCR step added to the pdf_ingest service."
         }, 422
 
     header = parse_header(raw_text)
@@ -158,7 +158,7 @@ def evaluate_pdf_endpoint():
     """
     multipart/form-data:
       file          : the PDF log (required)
-      scenario_id   : optional -- overrides auto-detection from the
+      scenario_id   : optional - overrides auto-detection from the
                        "Patient: <condition> (Stufe N)" header line
     Query param ?include_score=true adds overall_score/subscores.
     """
@@ -183,7 +183,7 @@ def evaluate_docx_endpoint():
     """
     multipart/form-data:
       file          : the .docx log (required)
-      scenario_id   : optional -- overrides auto-detection from the
+      scenario_id   : optional - overrides auto-detection from the
                        "Patient: <condition> (Stufe N)" header line
     Query param ?include_score=true adds overall_score/subscores.
     """

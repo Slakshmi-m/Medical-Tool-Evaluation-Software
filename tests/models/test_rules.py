@@ -11,8 +11,8 @@ from tests.helpers import ev
 from app.models.rules import (
     rule1_expected_first_actions,
     rule2_abcde_ordering,
-    rule4_contraindication,
-    rule5_vital_response,
+    rule3_contraindication,
+    rule4_vital_response,
     special_rules,
     rule_low_bg_route,
     find_unmapped_actions,
@@ -26,27 +26,29 @@ class TestRule1ExpectedFirstActions(unittest.TestCase):
     def setUp(self):
         self.config = get_scenario("hemorrhage_l3")
 
-    def test_omission_for_both_when_never_logged(self):
+    def test_omission_when_none_of_group_logged(self):
+        # "any of" logic: one OMISSION for the first action in the group when none were done
         events = [ev(10, "pulse_check")]
         findings = rule1_expected_first_actions(events, self.config, patient_talk_log=[])
-        codes_and_actions = {(f["code"], f["action"]) for f in findings}
-        self.assertIn(("OMISSION", "address_patient"), codes_and_actions)
-        self.assertIn(("OMISSION", "check_breathing"), codes_and_actions)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]["code"], "OMISSION")
+        self.assertEqual(findings[0]["action"], "address_patient")
 
     def test_no_finding_when_among_first_two_events(self):
         events = [ev(0, "address_patient"), ev(1, "check_breathing"), ev(5, "pulse_check")]
         findings = rule1_expected_first_actions(events, self.config, patient_talk_log=[])
         self.assertEqual(findings, [])
 
-    def test_misordered_when_present_but_too_late(self):
+    def test_misordered_when_earliest_match_too_late(self):
+        # "any of" logic: flags the earliest matching action in the group
         events = [
             ev(0, "pulse_check"), ev(5, "gcs_check"),
             ev(10, "check_breathing"), ev(15, "address_patient"),
         ]
         findings = rule1_expected_first_actions(events, self.config, patient_talk_log=[])
-        codes = {f["code"] for f in findings}
-        self.assertEqual(codes, {"CORRECT_BUT_MISORDERED"})
-        self.assertEqual(len(findings), 2)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]["code"], "CORRECT_BUT_MISORDERED")
+        self.assertEqual(findings[0]["action"], "check_breathing")
 
     def test_exempted_when_patient_talking_within_grace_window(self):
         events = [ev(35, "pulse_check")]
@@ -100,49 +102,49 @@ class TestRule2AbcdeOrdering(unittest.TestCase):
         self.assertEqual(rule2_abcde_ordering(events, self.config), [])
 
 
-class TestRule4Contraindication(unittest.TestCase):
+class TestRule3Contraindication(unittest.TestCase):
     def setUp(self):
         self.config = get_scenario("hemorrhage_l3")
 
     def test_contraindicated_action_flagged_incorrect(self):
         events = [ev(0, "ketamine")]
-        findings = rule4_contraindication(events, self.config)
+        findings = rule3_contraindication(events, self.config)
         self.assertEqual(len(findings), 1)
         self.assertEqual(findings[0]["code"], "INCORRECT")
 
     def test_low_value_action_flagged_unnecessary(self):
         events = [ev(0, "wells_genfer_score")]
-        findings = rule4_contraindication(events, self.config)
+        findings = rule3_contraindication(events, self.config)
         self.assertEqual(len(findings), 1)
         self.assertEqual(findings[0]["code"], "UNNECESSARY_OR_LOW_PRIORITY")
 
     def test_repeated_contraindicated_action_flagged_once(self):
         events = [ev(0, "ketamine", status="start"), ev(5, "ketamine", status="stop")]
-        findings = rule4_contraindication(events, self.config)
+        findings = rule3_contraindication(events, self.config)
         self.assertEqual(len(findings), 1)
 
     def test_normal_action_not_flagged(self):
         events = [ev(0, "pulse_check")]
-        self.assertEqual(rule4_contraindication(events, self.config), [])
+        self.assertEqual(rule3_contraindication(events, self.config), [])
 
 
-class TestRule5VitalResponse(unittest.TestCase):
+class TestRule4VitalResponse(unittest.TestCase):
     def setUp(self):
         self.config = get_scenario("hemorrhage_l3")  # severity 3 -> 60s window
 
     def test_no_findings_without_vital_log(self):
         events = [ev(0, "oxygen")]
-        self.assertEqual(rule5_vital_response(events, self.config, vital_log=None), [])
+        self.assertEqual(rule4_vital_response(events, self.config, vital_log=None), [])
 
     def test_no_finding_when_response_within_window(self):
         vitals = [{"time_s": 10, "OXY": 85, "SYS": 100, "MEAN": 80, "HR": 90, "RR": 20, "GCS": 15}]
         events = [ev(30, "oxygen")]  # 20s after the abnormal reading, window is 60s
-        self.assertEqual(rule5_vital_response(events, self.config, vitals), [])
+        self.assertEqual(rule4_vital_response(events, self.config, vitals), [])
 
     def test_delayed_response_flagged(self):
         vitals = [{"time_s": 10, "OXY": 85, "SYS": 100, "MEAN": 80, "HR": 90, "RR": 20, "GCS": 15}]
         events = [ev(200, "oxygen")]  # 190s after, window is 60s
-        findings = rule5_vital_response(events, self.config, vitals)
+        findings = rule4_vital_response(events, self.config, vitals)
         self.assertEqual(len(findings), 1)
         self.assertEqual(findings[0]["code"], "CORRECT_BUT_DELAYED")
         self.assertEqual(findings[0]["action"], "oxygen")
@@ -150,23 +152,23 @@ class TestRule5VitalResponse(unittest.TestCase):
     def test_omission_when_never_responded(self):
         vitals = [{"time_s": 10, "OXY": 85, "SYS": 100, "MEAN": 80, "HR": 90, "RR": 20, "GCS": 15}]
         events = [ev(30, "pulse_check")]  # no oxygen given anywhere
-        findings = rule5_vital_response(events, self.config, vitals)
+        findings = rule4_vital_response(events, self.config, vitals)
         self.assertTrue(any(f["code"] == "OMISSION" and f["action"] == "oxygen" for f in findings))
 
     def test_proactive_response_before_abnormal_reading_not_flagged(self):
         vitals = [{"time_s": 60, "OXY": 85, "SYS": 100, "MEAN": 80, "HR": 90, "RR": 20, "GCS": 15}]
         events = [ev(5, "oxygen")]  # given well before the vital even turned abnormal
-        self.assertEqual(rule5_vital_response(events, self.config, vitals), [])
+        self.assertEqual(rule4_vital_response(events, self.config, vitals), [])
 
     def test_normal_vitals_produce_no_findings(self):
         vitals = [{"time_s": 10, "OXY": 98, "SYS": 120, "MEAN": 85, "HR": 75, "RR": 15, "GCS": 15, "DIA": 70}]
         events = [ev(500, "pulse_check")]
-        self.assertEqual(rule5_vital_response(events, self.config, vitals), [])
+        self.assertEqual(rule4_vital_response(events, self.config, vitals), [])
 
     def test_non_oxy_vitals_are_also_checked(self):
         vitals = [{"time_s": 10, "OXY": 98, "SYS": 120, "MEAN": 85, "HR": 140, "RR": 25, "GCS": 8, "DIA": 40}]
         events = [ev(500, "pulse_check")]
-        findings = rule5_vital_response(events, self.config, vitals)
+        findings = rule4_vital_response(events, self.config, vitals)
         flagged_vitals = {f["note"].split(" became")[0] for f in findings}
         self.assertEqual(flagged_vitals, {"HR", "RR", "GCS", "DIA"})    
 
