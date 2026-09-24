@@ -179,7 +179,9 @@ def reassemble_wrapped_lines(raw_text: str) -> list[str]:
         if not line:
             continue
         lowered = line.lower()
-        if any(lowered.startswith(marker) or marker in lowered[:30] for marker in SECTION_END_MARKERS):
+        if any(
+            lowered.startswith(marker) or marker in lowered[:30] for marker in SECTION_END_MARKERS
+        ):
             break
         if ENTRY_START_RE.match(line):
             if current is not None:
@@ -228,7 +230,7 @@ def parse_action_log(raw_text: str) -> list[dict]:
             event["result_bz_mgdl"] = float(bz.group(1).replace(",", "."))
         flow = OXYGEN_FLOW_RE.search(detail)
         if flow:
-            event["result_oxygen_flow_lmin"] = float(flow.group(1).replace(",", "."))    
+            event["result_oxygen_flow_lmin"] = float(flow.group(1).replace(",", "."))
         events.append(event)
 
     events.sort(key=lambda e: e["time_s"])
@@ -271,8 +273,12 @@ SCENARIO_HEADER_KEYWORDS = [
     ("gesund", "healthy_l1"),
 ]
 
-HEADER_FIELD_RE = re.compile(r"^(Modul|Patient|Datum|Start|Ende|Dauer|Entscheidung|NPC Team)\s*:\s*(.*)$")
-PATIENT_LINE_RE = re.compile(r"^Patient\s*:\s*(?P<condition>.+?)\s*\(Stufe\s*(?P<level>\d+)\)\s*$", re.IGNORECASE)
+HEADER_FIELD_RE = re.compile(
+    r"^(Modul|Patient|Datum|Start|Ende|Dauer|Entscheidung|NPC Team)\s*:\s*(.*)$"
+)
+PATIENT_LINE_RE = re.compile(
+    r"^Patient\s*:\s*(?P<condition>.+?)\s*\(Stufe\s*(?P<level>\d+)\)\s*$", re.IGNORECASE
+)
 
 
 def parse_header(raw_text: str) -> dict:
@@ -348,16 +354,18 @@ def parse_vital_log(raw_text: str) -> list[dict]:
             # header row itself, or a trailing free-text line like
             # "Patient allzeit stabil" -- skip rather than abort.
             continue
-        readings.append({
-            "time_s": _elapsed_to_seconds(m.group("elapsed")),
-            "GCS": int(m.group("gcs")),
-            "HR": int(m.group("hr")),
-            "RR": int(m.group("rr")),
-            "OXY": int(m.group("oxy")),
-            "MEAN": int(m.group("mean")),
-            "SYS": int(m.group("sys")),
-            "DIA": int(m.group("dia")),
-        })
+        readings.append(
+            {
+                "time_s": _elapsed_to_seconds(m.group("elapsed")),
+                "GCS": int(m.group("gcs")),
+                "HR": int(m.group("hr")),
+                "RR": int(m.group("rr")),
+                "OXY": int(m.group("oxy")),
+                "MEAN": int(m.group("mean")),
+                "SYS": int(m.group("sys")),
+                "DIA": int(m.group("dia")),
+            }
+        )
     readings.sort(key=lambda r: r["time_s"])
     return readings
 
@@ -388,6 +396,8 @@ def parse_patient_talk_log(raw_text: str) -> list[dict]:
         m = PATIENT_TALK_ROW_RE.match(line)
         if not m:
             continue
-        entries.append({"time_s": _elapsed_to_seconds(m.group("elapsed")), "text": m.group("text").strip()})
+        entries.append(
+            {"time_s": _elapsed_to_seconds(m.group("elapsed")), "text": m.group("text").strip()}
+        )
     entries.sort(key=lambda e: e["time_s"])
     return entries

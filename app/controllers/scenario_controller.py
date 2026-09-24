@@ -11,14 +11,16 @@ scenario_bp = Blueprint("scenario", __name__)
 
 @scenario_bp.get("/scenarios")
 def list_scenarios():
-    return jsonify([
-        {
-            "scenario_id": cfg["scenario_id"],
-            "display_name": cfg["display_name"],
-            "severity_level": cfg["severity_level"],
-        }
-        for cfg in SCENARIOS.values()
-    ])
+    return jsonify(
+        [
+            {
+                "scenario_id": cfg["scenario_id"],
+                "display_name": cfg["display_name"],
+                "severity_level": cfg["severity_level"],
+            }
+            for cfg in SCENARIOS.values()
+        ]
+    )
 
 
 @scenario_bp.get("/scenarios/<scenario_id>")

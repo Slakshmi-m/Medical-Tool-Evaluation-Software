@@ -190,6 +190,16 @@ include regression tests for the two real bugs found earlier: Rule 2
 attaching a finding to a Stop line instead of its Start line, and
 `rule_low_bg_route` never firing on genuine raw-log-parsed input.
 
+## Formatting and linting
+
+Ruff is configured in `pyproject.toml`. Install once (`pip install ruff`),
+then before committing:
+
+```bash
+python -m ruff check .    # or: ruff check --fix .
+python -m ruff format .
+```
+
 ## Known limitations (prototype, not production)
 
 - `ACTION_ALIASES` in `log_parser.py` covers the German phrases seen in the

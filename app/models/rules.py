@@ -7,10 +7,10 @@ Rule engine:
 
 from app.models.scenario_config import (
     ABCDE_RANK,
+    OXYGEN_FLOW_THRESHOLD_LMIN,
     PATIENT_TALK_EXEMPTION_WINDOW_S,
-    VITAL_THRESHOLDS,
     VITAL_RESPONSE_WINDOW_BY_SEVERITY,
-    OXYGEN_FLOW_THRESHOLD_LMIN
+    VITAL_THRESHOLDS,
 )
 
 
@@ -36,7 +36,9 @@ def _patient_already_talking(events: list[dict], patient_talk_log: list[dict]) -
     return earliest_talk_time <= first_action_time + PATIENT_TALK_EXEMPTION_WINDOW_S
 
 
-def rule1_expected_first_actions(events: list[dict], config: dict, patient_talk_log: list[dict] | None = None) -> list[dict]:
+def rule1_expected_first_actions(
+    events: list[dict], config: dict, patient_talk_log: list[dict] | None = None
+) -> list[dict]:
     """Did the expected early Airway-assessment action happen at all, and
     how early? expected_first_actions is treated as an "any of" group, not
     "all of" -- e.g. address_patient (a response implies airway/breathing,
@@ -63,21 +65,26 @@ def rule1_expected_first_actions(events: list[dict], config: dict, patient_talk_
             break
 
     if earliest_position is None:
-        findings.append({
-            "action": expected_group[0],
-            "time_s": None,
-            "code": "OMISSION",
-            "note": f"expected one of {expected_group} early in the session, but none were ever logged",
-        })
+        findings.append(
+            {
+                "action": expected_group[0],
+                "time_s": None,
+                "code": "OMISSION",
+                "note": f"expected one of {expected_group} early in the session, but none were ever logged",
+            }
+        )
     elif earliest_position > 1:
-        findings.append({
-            "action": earliest_event["action"],
-            "time_s": earliest_event["time_s"],
-            "code": "CORRECT_BUT_MISORDERED",
-            "note": f"'{earliest_event['action']}' should be among the first actions, but occurred at "
-                    f"position {earliest_position + 1} ({_fmt_time(earliest_event['time_s'])})",
-        })
+        findings.append(
+            {
+                "action": earliest_event["action"],
+                "time_s": earliest_event["time_s"],
+                "code": "CORRECT_BUT_MISORDERED",
+                "note": f"'{earliest_event['action']}' should be among the first actions, but occurred at "
+                f"position {earliest_position + 1} ({_fmt_time(earliest_event['time_s'])})",
+            }
+        )
     return findings
+
 
 def rule2_abcde_ordering(events: list[dict], config: dict) -> list[dict]:
     """Consecutive-pair ABCDE ordering check: within each pass, an earlier
@@ -107,13 +114,15 @@ def rule2_abcde_ordering(events: list[dict], config: dict) -> list[dict]:
         a_event, a_rank, a_letter = ranked_events[i]
         b_event, b_rank, b_letter = ranked_events[i + 1]
         if a_rank > b_rank:
-            findings.append({
-                "action": a_event["action"],
-                "time_s": a_event["time_s"],
-                "code": "CORRECT_BUT_MISORDERED",
-                "note": f"'{a_event['action']}' ({a_letter}) should follow '{b_event['action']}' ({b_letter}) "
-                        f"per ABCDE order, but occurred before it at {_fmt_time(a_event['time_s'])}",
-            })
+            findings.append(
+                {
+                    "action": a_event["action"],
+                    "time_s": a_event["time_s"],
+                    "code": "CORRECT_BUT_MISORDERED",
+                    "note": f"'{a_event['action']}' ({a_letter}) should follow '{b_event['action']}' ({b_letter}) "
+                    f"per ABCDE order, but occurred before it at {_fmt_time(a_event['time_s'])}",
+                }
+            )
     return findings
 
 
@@ -125,25 +134,31 @@ def rule3_contraindication(events: list[dict], config: dict) -> list[dict]:
     seen = set()
     for e in events:
         if e["action"] in contraindicated and e["action"] not in seen:
-            findings.append({
-                "action": e["action"],
-                "time_s": e["time_s"],
-                "code": "INCORRECT",
-                "note": contraindicated[e["action"]],
-            })
+            findings.append(
+                {
+                    "action": e["action"],
+                    "time_s": e["time_s"],
+                    "code": "INCORRECT",
+                    "note": contraindicated[e["action"]],
+                }
+            )
             seen.add(e["action"])
         elif e["action"] in low_value and e["action"] not in seen:
-            findings.append({
-                "action": e["action"],
-                "time_s": e["time_s"],
-                "code": "UNNECESSARY_OR_LOW_PRIORITY",
-                "note": low_value[e["action"]],
-            })
+            findings.append(
+                {
+                    "action": e["action"],
+                    "time_s": e["time_s"],
+                    "code": "UNNECESSARY_OR_LOW_PRIORITY",
+                    "note": low_value[e["action"]],
+                }
+            )
             seen.add(e["action"])
     return findings
 
 
-def rule4_vital_response(events: list[dict], config: dict, vital_log: list[dict] | None = None) -> list[dict]:
+def rule4_vital_response(
+    events: list[dict], config: dict, vital_log: list[dict] | None = None
+) -> list[dict]:
     """Q5: judge timing against the Vital Log, not a fixed number. For each
     vital this scenario's config maps to an expected response
     (vital_action_map), find the first reading where that vital crosses
@@ -165,7 +180,6 @@ def rule4_vital_response(events: list[dict], config: dict, vital_log: list[dict]
     for e in events:
         if e["action"] not in action_first_time:
             action_first_time[e["action"]] = e["time_s"]
-    session_end = events[-1]["time_s"] if events else 0
 
     for vital, expected_actions in vital_action_map.items():
         thresholds = VITAL_THRESHOLDS.get(vital)
@@ -204,25 +218,29 @@ def rule4_vital_response(events: list[dict], config: dict, vital_log: list[dict]
                 response_action = action
 
         if response_time is None:
-            findings.append({
-                "action": expected_actions[0],
-                "time_s": first_abnormal_time,
-                "code": "OMISSION",
-                "note": f"{vital} became {severity_label} at {_fmt_time(first_abnormal_time)} "
-                        f"but none of {expected_actions} were given during the session",
-            })
+            findings.append(
+                {
+                    "action": expected_actions[0],
+                    "time_s": first_abnormal_time,
+                    "code": "OMISSION",
+                    "note": f"{vital} became {severity_label} at {_fmt_time(first_abnormal_time)} "
+                    f"but none of {expected_actions} were given during the session",
+                }
+            )
         elif response_time < first_abnormal_time:
             continue  # given proactively before the vital even turned abnormal -- fine
         elif response_time - first_abnormal_time > window_s:
-            findings.append({
-                "action": response_action,
-                "time_s": response_time,
-                "code": "CORRECT_BUT_DELAYED",
-                "note": f"{vital} became {severity_label} at {_fmt_time(first_abnormal_time)}; "
-                        f"'{response_action}' didn't follow until {_fmt_time(response_time)} "
-                        f"({response_time - first_abnormal_time}s later, expected within ~{window_s}s "
-                        f"for a severity {severity} scenario)",
-            })
+            findings.append(
+                {
+                    "action": response_action,
+                    "time_s": response_time,
+                    "code": "CORRECT_BUT_DELAYED",
+                    "note": f"{vital} became {severity_label} at {_fmt_time(first_abnormal_time)}; "
+                    f"'{response_action}' didn't follow until {_fmt_time(response_time)} "
+                    f"({response_time - first_abnormal_time}s later, expected within ~{window_s}s "
+                    f"for a severity {severity} scenario)",
+                }
+            )
         # else: responded within the window -- no finding.
     return findings
 
@@ -250,12 +268,14 @@ def special_rules(events: list[dict], config: dict) -> list[dict]:
             if earliest_after_index is None:
                 continue
             if first_index[action] < earliest_after_index:
-                findings.append({
-                    "action": action,
-                    "time_s": first_time[action],
-                    "code": "CORRECT_BUT_MISORDERED",
-                    "note": f"'{action}' occurred before any of {after}; expected to follow them",
-                })
+                findings.append(
+                    {
+                        "action": action,
+                        "time_s": first_time[action],
+                        "code": "CORRECT_BUT_MISORDERED",
+                        "note": f"'{action}' occurred before any of {after}; expected to follow them",
+                    }
+                )
     return findings
 
 
@@ -302,20 +322,24 @@ def rule_low_bg_route(events: list[dict], config: dict) -> list[dict]:
 
     if not correct_route_given:
         for e in wrong_route_events:
-            findings.append({
-                "action": e["action"],
-                "time_s": e["time_s"],
-                "code": "INCORRECT",
-                "note": f"{spec['note']} (BZ={trigger_value}mg/dl at {_fmt_time(trigger_time)})",
-            })
+            findings.append(
+                {
+                    "action": e["action"],
+                    "time_s": e["time_s"],
+                    "code": "INCORRECT",
+                    "note": f"{spec['note']} (BZ={trigger_value}mg/dl at {_fmt_time(trigger_time)})",
+                }
+            )
         if not wrong_route_events and not correct_route_attempted:
-            findings.append({
-                "action": spec["action"],
-                "time_s": trigger_time,
-                "code": "OMISSION",
-                "note": f"BZ={trigger_value}mg/dl is critically low but no glucose was administered "
-                        f"by any route afterward",
-            })
+            findings.append(
+                {
+                    "action": spec["action"],
+                    "time_s": trigger_time,
+                    "code": "OMISSION",
+                    "note": f"BZ={trigger_value}mg/dl is critically low but no glucose was administered "
+                    f"by any route afterward",
+                }
+            )
     return findings
 
 
@@ -335,7 +359,9 @@ def _reading_is_critical(reading: dict) -> bool:
     return False
 
 
-def rule_oxygen_flow_adequacy(events: list[dict], vital_log: list[dict] | None, config: dict) -> list[dict]:
+def rule_oxygen_flow_adequacy(
+    events: list[dict], vital_log: list[dict] | None, config: dict
+) -> list[dict]:
     """New rule, surfaced by a real annotated log: for a critically
     unstable patient, oxygen flow should be set above
     OXYGEN_FLOW_THRESHOLD_LMIN via mask - a token flow rate isn't enough
@@ -355,13 +381,15 @@ def rule_oxygen_flow_adequacy(events: list[dict], vital_log: list[dict] | None, 
             r["time_s"] <= e["time_s"] and _reading_is_critical(r) for r in vital_log
         )
         if patient_critical and e["result_oxygen_flow_lmin"] < OXYGEN_FLOW_THRESHOLD_LMIN:
-            findings.append({
-                "action": "oxygen",
-                "time_s": e["time_s"],
-                "code": "INSUFFICIENT",
-                "note": f"oxygen flow set to {e['result_oxygen_flow_lmin']}L/min, but a critically "
-                        f"unstable patient should receive >{OXYGEN_FLOW_THRESHOLD_LMIN}L/min via mask",
-            })
+            findings.append(
+                {
+                    "action": "oxygen",
+                    "time_s": e["time_s"],
+                    "code": "INSUFFICIENT",
+                    "note": f"oxygen flow set to {e['result_oxygen_flow_lmin']}L/min, but a critically "
+                    f"unstable patient should receive >{OXYGEN_FLOW_THRESHOLD_LMIN}L/min via mask",
+                }
+            )
     return findings
 
 
@@ -408,14 +436,18 @@ def find_unmapped_actions(events: list[dict], config: dict) -> list[dict]:
                 "action_raw": e.get("action_raw", action),
                 "time_s": e["time_s"],
                 "note": "not recognized by this scenario's config -- skipped by all rules, "
-                        "not scored or flagged. Add an alias in parser.py or a config entry "
-                        "in scenario_configs.py if this action matters.",
+                "not scored or flagged. Add an alias in parser.py or a config entry "
+                "in scenario_configs.py if this action matters.",
             }
     return list(seen.values())
 
 
-def evaluate(events: list[dict], config: dict, vital_log: list[dict] | None = None,
-             patient_talk_log: list[dict] | None = None) -> list[dict]:
+def evaluate(
+    events: list[dict],
+    config: dict,
+    vital_log: list[dict] | None = None,
+    patient_talk_log: list[dict] | None = None,
+) -> list[dict]:
     """Run all rules and return the combined findings list."""
     findings = []
     findings += rule1_expected_first_actions(events, config, patient_talk_log)

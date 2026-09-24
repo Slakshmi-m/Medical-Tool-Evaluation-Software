@@ -1,0 +1,24 @@
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+extend-exclude = [
+    "tools/exe_build/build_onefile",
+    "tools/exe_build/dist_onefile",
+    "data/clean_logs/strip_annotations.py",  # compact data-processing script, not app code
+]
+
+[tool.ruff.lint]
+# Sensible starter set: pyflakes (F), pycodestyle errors/warnings (E, W),
+# isort (I), and a few pyupgrade + bugbear checks. Keep it small — this is a
+# starter config, not an audit.
+select = ["E", "F", "W", "I", "UP", "B"]
+ignore = [
+    "E501",  # line-too-long: the formatter handles length; leave manual overruns alone
+    "B008",  # function calls in defaults: Flask/pypdf patterns hit this benignly
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = [
+    "B011",  # assert False in tests is fine
+    "B017",  # assertRaises(Exception) for "malformed input raises anything" checks
+]

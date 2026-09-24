@@ -16,7 +16,7 @@ DEDUCTIONS = {
     "UNNECESSARY_OR_LOW_PRIORITY": 3,
     "INCORRECT": 15,
     "INSUFFICIENT": 10,  # kept for compatibility; rule_low_bg_route now emits
-                          # INCORRECT/OMISSION directly per the professor's Q2 answer
+    # INCORRECT/OMISSION directly per the professor's Q2 answer
 }
 
 SUBSCORE_BUCKETS = {
@@ -36,7 +36,9 @@ FEEDBACK_TEMPLATES = {
 }
 
 
-def build_report(findings: list[dict], scenario_display_name: str, unmapped_actions: list[dict] | None = None) -> dict:
+def build_report(
+    findings: list[dict], scenario_display_name: str, unmapped_actions: list[dict] | None = None
+) -> dict:
     overall = 100
     subscores = {k: 100 for k in SUBSCORE_BUCKETS}
 

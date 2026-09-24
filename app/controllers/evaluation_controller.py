@@ -5,21 +5,21 @@ all actual domain logic (parsing, rule evaluation, annotation)
 lives in app.models and app.services, called from here.
 """
 
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, jsonify, request
 
-from app.models.scenario_config import get_scenario
+from app.models.annotate import build_annotated_log, merge_patient_talk_log, render_annotated_text
 from app.models.rules import evaluate, find_unmapped_actions
+from app.models.scenario_config import get_scenario
 from app.models.scoring import build_report
-from app.models.annotate import build_annotated_log, render_annotated_text, merge_patient_talk_log
+from app.services.docx_ingest import extract_text as extract_text_docx
 from app.services.log_parser import (
-    parse_action_log,
     detect_scenario_id,
+    parse_action_log,
     parse_header,
-    parse_vital_log,
     parse_patient_talk_log,
+    parse_vital_log,
 )
 from app.services.pdf_ingest import extract_text as extract_text_pdf
-from app.services.docx_ingest import extract_text as extract_text_docx
 from app.services.txt_ingest import extract_text as extract_text_txt
 
 evaluation_bp = Blueprint("evaluation", __name__)
@@ -65,12 +65,14 @@ def parse_endpoint():
     events = parse_action_log(raw_text)
     vital_log = parse_vital_log(raw_text)
     patient_talk_log = parse_patient_talk_log(raw_text)
-    return jsonify({
-        "events": events,
-        "event_count": len(events),
-        "vital_log": vital_log,
-        "patient_talk_log": patient_talk_log,
-    })
+    return jsonify(
+        {
+            "events": events,
+            "event_count": len(events),
+            "vital_log": vital_log,
+            "patient_talk_log": patient_talk_log,
+        }
+    )
 
 
 @evaluation_bp.post("/evaluate/raw")
@@ -121,8 +123,8 @@ def _run_upload_pipeline(raw_text: str, scenario_id_override, include_score: boo
     if not raw_text.strip():
         return {
             "error": "no extractable text found in this file. If this is a scanned/image "
-                     "PDF rather than a text-based export, this endpoint doesn't support "
-                     "it yet - it would need an OCR step added to the pdf_ingest service."
+            "PDF rather than a text-based export, this endpoint doesn't support "
+            "it yet - it would need an OCR step added to the pdf_ingest service."
         }, 422
 
     header = parse_header(raw_text)
@@ -130,7 +132,7 @@ def _run_upload_pipeline(raw_text: str, scenario_id_override, include_score: boo
     if not scenario_id:
         return {
             "error": "could not auto-detect scenario from the file's header, and no "
-                     "scenario_id was provided as a form field.",
+            "scenario_id was provided as a form field.",
             "header_found": header,
         }, 400
 
@@ -141,7 +143,10 @@ def _run_upload_pipeline(raw_text: str, scenario_id_override, include_score: boo
 
     events = parse_action_log(raw_text)
     if not events:
-        return {"error": "no parseable log entries found after text extraction", "header_found": header}, 400
+        return {
+            "error": "no parseable log entries found after text extraction",
+            "header_found": header,
+        }, 400
 
     vital_log = parse_vital_log(raw_text)
     patient_talk_log = parse_patient_talk_log(raw_text)
@@ -150,7 +155,9 @@ def _run_upload_pipeline(raw_text: str, scenario_id_override, include_score: boo
     response["vital_log_readings_found"] = len(vital_log)
     response["patient_talk_log_entries_found"] = len(patient_talk_log)
     response["scenario_id_used"] = scenario_id
-    response["scenario_id_source"] = "form field" if scenario_id_override else "auto-detected from file header"
+    response["scenario_id_source"] = (
+        "form field" if scenario_id_override else "auto-detected from file header"
+    )
     response["header_found"] = header
     return response, 200
 
@@ -176,7 +183,9 @@ def evaluate_pdf_endpoint():
         return jsonify({"error": f"could not read PDF: {exc}"}), 400
 
     include_score = request.args.get("include_score", "").lower() == "true"
-    response, status = _run_upload_pipeline(raw_text, request.form.get("scenario_id"), include_score)
+    response, status = _run_upload_pipeline(
+        raw_text, request.form.get("scenario_id"), include_score
+    )
     return jsonify(response), status
 
 
@@ -201,7 +210,9 @@ def evaluate_docx_endpoint():
         return jsonify({"error": f"could not read .docx: {exc}"}), 400
 
     include_score = request.args.get("include_score", "").lower() == "true"
-    response, status = _run_upload_pipeline(raw_text, request.form.get("scenario_id"), include_score)
+    response, status = _run_upload_pipeline(
+        raw_text, request.form.get("scenario_id"), include_score
+    )
     return jsonify(response), status
 
 

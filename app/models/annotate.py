@@ -59,8 +59,14 @@ def build_annotated_log(events: list[dict], findings: list[dict], config: dict) 
             annotated_event["feedback"] = "; ".join(n["note"] for n in notes)
             # if multiple findings landed on one event, lead with the most
             # severe code for anything that reads feedback_code programmatically
-            severity_order = ["INCORRECT", "OMISSION", "CORRECT_BUT_DELAYED",
-                               "CORRECT_BUT_MISORDERED", "UNNECESSARY_OR_LOW_PRIORITY", "INSUFFICIENT"]
+            severity_order = [
+                "INCORRECT",
+                "OMISSION",
+                "CORRECT_BUT_DELAYED",
+                "CORRECT_BUT_MISORDERED",
+                "UNNECESSARY_OR_LOW_PRIORITY",
+                "INSUFFICIENT",
+            ]
             codes_present = {n["code"] for n in notes}
             annotated_event["feedback_code"] = next(
                 (c for c in severity_order if c in codes_present), notes[0]["code"]
@@ -92,7 +98,16 @@ def render_annotated_text(annotated_events: list[dict], header: dict | None = No
     """
     lines = []
     if header:
-        for key in ("Modul", "Patient", "Datum", "Start", "Ende", "Dauer", "Entscheidung", "NPC Team"):
+        for key in (
+            "Modul",
+            "Patient",
+            "Datum",
+            "Start",
+            "Ende",
+            "Dauer",
+            "Entscheidung",
+            "NPC Team",
+        ):
             if key in header:
                 lines.append(f"{key}: {header[key]}")
         lines.append("")
@@ -136,7 +151,9 @@ def summarize_annotated_log(annotated_log: list[dict]) -> dict:
 
 
 ## To merge the Patient Talk Log into the annotated log ##
-def merge_patient_talk_log(annotated_log: list[dict], patient_talk_log: list[dict] | None) -> list[dict]:
+def merge_patient_talk_log(
+    annotated_log: list[dict], patient_talk_log: list[dict] | None
+) -> list[dict]:
     """Interleave Patient Talk Log entries into the annotated log by
     timestamp, if a Patient Talk Log is available. Each entry becomes a
     row with the same field shape as a regular annotated event, so both

@@ -18,11 +18,11 @@ from flask import Flask
 def create_app() -> Flask:
     app = Flask(__name__)
 
-    from app.controllers.health_controller import health_bp
-    from app.controllers.scenario_controller import scenario_bp
     from app.controllers.evaluation_controller import evaluation_bp
-    from app.controllers.report_controller import report_bp
     from app.controllers.frontend_controller import frontend_bp
+    from app.controllers.health_controller import health_bp
+    from app.controllers.report_controller import report_bp
+    from app.controllers.scenario_controller import scenario_bp
 
     app.register_blueprint(health_bp)
     app.register_blueprint(scenario_bp)

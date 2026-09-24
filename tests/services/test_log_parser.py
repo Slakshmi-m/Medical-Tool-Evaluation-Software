@@ -5,14 +5,14 @@ auto-detection, and the action-normalization/disambiguation helpers."""
 import unittest
 
 from app.services.log_parser import (
-    normalize_action,
     _disambiguate_generic_action,
-    reassemble_wrapped_lines,
+    detect_scenario_id,
+    normalize_action,
     parse_action_log,
     parse_header,
-    detect_scenario_id,
-    parse_vital_log,
     parse_patient_talk_log,
+    parse_vital_log,
+    reassemble_wrapped_lines,
 )
 
 
@@ -36,7 +36,9 @@ class TestNormalizeAction(unittest.TestCase):
 
 class TestDisambiguateGenericAction(unittest.TestCase):
     def test_palpation_thorax(self):
-        result = _disambiguate_generic_action("palpation_unspecified", "Palpation", "Thorax korrekt")
+        result = _disambiguate_generic_action(
+            "palpation_unspecified", "Palpation", "Thorax korrekt"
+        )
         self.assertEqual(result, "chest_palpation")
 
     def test_palpation_picks_earliest_keyword_not_first_rule(self):
@@ -48,7 +50,9 @@ class TestDisambiguateGenericAction(unittest.TestCase):
         self.assertEqual(result, "abdomen_palpation")
 
     def test_medikament_ketamin(self):
-        result = _disambiguate_generic_action("medication_unspecified", "Medikament", "Ketamin-S 85mg")
+        result = _disambiguate_generic_action(
+            "medication_unspecified", "Medikament", "Ketamin-S 85mg"
+        )
         self.assertEqual(result, "ketamine")
 
     def test_non_generic_action_passthrough(self):
@@ -62,7 +66,9 @@ class TestDisambiguateGenericAction(unittest.TestCase):
 
 class TestReassembleWrappedLines(unittest.TestCase):
     def test_single_line_entries_unchanged(self):
-        text = "11:05:54 | 0:02 | Diane | GCS | Start |\n11:05:58 | 0:06 | Diane | GCS | Stop | GCS 12"
+        text = (
+            "11:05:54 | 0:02 | Diane | GCS | Start |\n11:05:58 | 0:06 | Diane | GCS | Stop | GCS 12"
+        )
         entries = reassemble_wrapped_lines(text)
         self.assertEqual(len(entries), 2)
 
@@ -97,14 +103,16 @@ class TestParseActionLog(unittest.TestCase):
         self.assertEqual(e["detail"], "Radialis")
 
     def test_recognizes_all_status_values(self):
-        text = "\n".join([
-            "11:00:00 | 0:00 | Diane | X | Start |",
-            "11:00:05 | 0:05 | Diane | X | Stop |",
-            "11:00:10 | 0:10 | Diane | X | Cancel |",
-            "11:00:15 | 0:15 | Diane | X | Abbrechen |",
-            "11:00:20 | 0:20 | Diane | X | Warning |",
-            "11:00:25 | 0:25 | Diane | X | Info |",
-        ])
+        text = "\n".join(
+            [
+                "11:00:00 | 0:00 | Diane | X | Start |",
+                "11:00:05 | 0:05 | Diane | X | Stop |",
+                "11:00:10 | 0:10 | Diane | X | Cancel |",
+                "11:00:15 | 0:15 | Diane | X | Abbrechen |",
+                "11:00:20 | 0:20 | Diane | X | Warning |",
+                "11:00:25 | 0:25 | Diane | X | Info |",
+            ]
+        )
         events = parse_action_log(text)
         self.assertEqual(len(events), 6)
         statuses = {e["status"] for e in events}

@@ -46,7 +46,7 @@ class TestGetScenarioConfig(unittest.TestCase):
         for scenario_id in ("hemorrhage_l3", "pe_l2", "hypoglycemia_l1", "healthy_l1"):
             with self.subTest(scenario_id=scenario_id):
                 response = self.client.get(f"/scenarios/{scenario_id}")
-                self.assertEqual(response.status_code, 200)    
+                self.assertEqual(response.status_code, 200)
 
 
 if __name__ == "__main__":
