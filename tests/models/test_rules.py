@@ -18,6 +18,7 @@ from app.models.rules import (
     find_unmapped_actions,
     known_actions_for_config,
     evaluate,
+    rule_oxygen_flow_adequacy
 )
 from app.models.scenario_config import get_scenario
 
@@ -216,6 +217,13 @@ class TestRuleLowBgRoute(unittest.TestCase):
         ]
         self.assertEqual(rule_low_bg_route(events, self.config), [])
 
+    def test_plain_infusion_without_glucose_keyword_does_not_count_as_correct_route(self):
+        events = [
+            ev(20, "blood_glucose_measurement", status="stop", result_bz_mgdl=18.0),
+            ev(40, "infusion", action_raw="Infusion"),
+        ]
+        self.assertEqual(rule_low_bg_route(events, self.config), [])
+
     def test_omission_when_no_glucose_given_at_all(self):
         events = [ev(20, "blood_glucose_measurement", status="stop", result_bz_mgdl=18.0)]
         findings = rule_low_bg_route(events, self.config)
@@ -238,6 +246,40 @@ class TestRuleLowBgRoute(unittest.TestCase):
         events = [ev(20, "blood_glucose_measurement", status="stop", result_bz_mgdl=18.0)]
         self.assertEqual(rule_low_bg_route(events, hemorrhage_config), [])
 
+
+class TestRuleOxygenFlowAdequacy(unittest.TestCase):
+    """New rule, surfaced by a real log: oxygen flow >12L/min is
+    expected for a critically unstable patient, not just 'oxygen given
+    at some point'."""
+
+    def setUp(self):
+        self.config = get_scenario("pe_l2")
+        self.critical_vitals = [{"time_s": 10, "OXY": 82, "SYS": 100, "MEAN": 80,
+                                  "HR": 90, "RR": 20, "GCS": 15, "DIA": 70}]  # OXY critical
+
+    def test_low_flow_flagged_insufficient_when_patient_critical(self):
+        events = [ev(300, "oxygen", action_raw="Sauerstoffgabe", detail="Fluss 7,2", result_oxygen_flow_lmin=7.2)]
+        findings = rule_oxygen_flow_adequacy(events, self.critical_vitals, self.config)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]["code"], "INSUFFICIENT")
+
+    def test_adequate_flow_not_flagged(self):
+        events = [ev(300, "oxygen", action_raw="Sauerstoffgabe", detail="Fluss 14,0", result_oxygen_flow_lmin=14.0)]
+        self.assertEqual(rule_oxygen_flow_adequacy(events, self.critical_vitals, self.config), [])
+
+    def test_low_flow_not_flagged_when_patient_not_critical(self):
+        normal_vitals = [{"time_s": 10, "OXY": 98, "SYS": 120, "MEAN": 85,
+                           "HR": 75, "RR": 15, "GCS": 15, "DIA": 70}]
+        events = [ev(300, "oxygen", action_raw="Sauerstoffgabe", detail="Fluss 7,2", result_oxygen_flow_lmin=7.2)]
+        self.assertEqual(rule_oxygen_flow_adequacy(events, normal_vitals, self.config), [])
+
+    def test_no_findings_without_vital_log(self):
+        events = [ev(300, "oxygen", action_raw="Sauerstoffgabe", detail="Fluss 7,2", result_oxygen_flow_lmin=7.2)]
+        self.assertEqual(rule_oxygen_flow_adequacy(events, None, self.config), [])
+
+    def test_no_findings_when_flow_rate_not_parsed(self):
+        events = [ev(300, "oxygen", action_raw="Sauerstoffgabe", detail="Anlage Nasenbrille")]  # no flow rate given
+        self.assertEqual(rule_oxygen_flow_adequacy(events, self.critical_vitals, self.config), [])
 
 class TestFindUnmappedActions(unittest.TestCase):
     def setUp(self):

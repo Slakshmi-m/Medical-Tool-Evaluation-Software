@@ -71,6 +71,8 @@ ACTION_ALIASES = {
     # rather than a raw slug that silently varies by capitalization.
     "palpation": "palpation_unspecified",
     "medikament": "medication_unspecified",
+    "pflaster": "patch_removal",
+    "gabe traubenzucker/saft": "dextrose_tablets",
 }
 
 # action (lowercased) -> list of (substring to look for in `detail`, target code)
@@ -89,6 +91,7 @@ GENERIC_ACTION_DETAIL_RULES = {
         ("sufentanil", "sufentanil"),
         ("noradrenalin", "norepinephrine"),
         ("norepinephrin", "norepinephrine"),
+        ("adrenalin", "epinephrine"),
         ("midazolam", "midazolam"),
         ("traubenzucker", "dextrose_tablets"),
         ("glukose", "glucose_administration"),
@@ -117,6 +120,7 @@ SECTION_END_MARKERS = ("vital log", "patient talk log", "vital-log")
 
 GCS_RESULT_RE = re.compile(r"GCS\s*(\d+)", re.IGNORECASE)
 BZ_RESULT_RE = re.compile(r"(\d+(?:[.,]\d+)?)\s*mg\s*/?\s*dl", re.IGNORECASE)
+OXYGEN_FLOW_RE = re.compile(r"Fluss\s+(\d+(?:[.,]\d+)?)", re.IGNORECASE)
 
 
 def _elapsed_to_seconds(elapsed: str) -> int:
@@ -196,7 +200,7 @@ def reassemble_wrapped_lines(raw_text: str) -> list[str]:
 def parse_action_log(raw_text: str) -> list[dict]:
     """Parse raw Action Log text (either already one-event-per-line, or
     PDF-extracted text with wrapped lines) into structured events, sorted
-    by elapsed time. Unparseable lines are skipped, not raised on -- a
+    by elapsed time. Unparseable lines are skipped, not raised on - a
     partial parse is more useful for a prototype than a hard failure.
     """
     events = []
@@ -222,6 +226,9 @@ def parse_action_log(raw_text: str) -> list[dict]:
         bz = BZ_RESULT_RE.search(detail)
         if bz:
             event["result_bz_mgdl"] = float(bz.group(1).replace(",", "."))
+        flow = OXYGEN_FLOW_RE.search(detail)
+        if flow:
+            event["result_oxygen_flow_lmin"] = float(flow.group(1).replace(",", "."))    
         events.append(event)
 
     events.sort(key=lambda e: e["time_s"])

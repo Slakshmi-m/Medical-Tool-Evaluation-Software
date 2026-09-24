@@ -34,6 +34,7 @@ VITAL_THRESHOLDS = {
 # so it's keyed by severity here
 # rather than being one constant. Still a first-pass estimate.
 VITAL_RESPONSE_WINDOW_BY_SEVERITY = {3: 60, 2: 90, 1: 120}
+OXYGEN_FLOW_THRESHOLD_LMIN = 12
 
 # --------------------------------------------------------------------------
 # 4.1 Hemorrhage (Level 3)
@@ -72,6 +73,8 @@ HEMORRHAGE_L3 = {
         "monitoring": None,
         "leave_room": None,
         "equipment_fetch": None,
+        "temperature_check": "E",
+        "intubation": None,
     },
     "vital_action_map": {
     "OXY": ["oxygen"],
@@ -85,12 +88,14 @@ HEMORRHAGE_L3 = {
     "contraindicated_actions": {
         "ketamine": "no anesthesia induction indicated in this scenario",
         "sufentanil": "no anesthesia induction indicated in this scenario",
+        "epinephrine": "adrenaline perfusor not indicated here; norepinephrine is the appropriate pressor",
     },
     "low_value_actions": {
         # instructor's own comment on this action: "hier nicht notwendig"
         # (not necessary here) -- Wells/Genfer is a PE risk score, not
         # relevant to a hemorrhage scenario.
         "wells_genfer_score": "not necessary in this scenario (Wells/Genfer is a PE risk score)",
+        "patch_removal": "correct decision, but secondary priority compared to the core ABCDE steps",
     },
     "special_rules": [
         {"type": "must_follow_any", "action": "ultrasound", "after": ["chest_palpation", "abdomen_palpation"]},
@@ -128,6 +133,11 @@ PE_L2 = {
         "equipment_fetch": None,
         "ultrasound": None,   # special_rules below: must follow physical exam
         "defibrillator": None,
+        "wells_genfer_score": None,
+        "leave_room": None,
+        "midazolam": None,
+        "temperature_check": "E",
+        "gcs_check": "D",
     },
     "vital_action_map": {
     "OXY": ["oxygen"],
@@ -156,13 +166,25 @@ HYPOGLYCEMIA_L1 = {
     "abcde_map": {
         "address_patient": "A",
         "check_breathing": "A",
-        "pulse_check_peripheral": "C",
-        "pulse_check_central": "C",
+        "pulse_check": "C",
         "call_staff": None,
         "blood_glucose_measurement": "D",
         "glucose_administration": "D",
         "auscultation": "B",
         "ultrasound": None,
+        "chest_palpation": "B",
+        "abdomen_palpation": "C",
+        "undress_patient": None,
+        "gcs_check": "D",
+        "infusion": "C",
+        "iv_placement": "C",
+        "temperature_check": "E",
+        "wells_genfer_score": None,
+        "equipment_fetch": None,
+        "monitoring": None,
+        "pulse_ox": "B",
+        "bp_cuff": "C",
+        "ecg_3lead": "C",
     },
     "vital_action_map": {
     "GCS": ["glucose_administration", "infusion"],
@@ -184,7 +206,8 @@ HYPOGLYCEMIA_L1 = {
         "action": "glucose_administration",
         "wrong_route_actions": ["dextrose_tablets", "juice"],
         "correct_route_actions": ["infusion"],
-        "note": "blood glucose was critically low; oral glucose is not sufficient -- "
+        "correct_route_requires_detail_keyword": "glukose",
+        "note": "blood glucose was critically low; oral glucose is not sufficient - "
                 "IV glucose/infusion is expected instead",
     },
 }
@@ -216,6 +239,7 @@ HEALTHY_L1 = {
         "ecg_3lead": "C",
         "blood_draw_abg": "C",
         "bga_durchführen": None,
+        "temperature_check": "E",
     },
     "vital_action_map": {
     "OXY": ["oxygen"],

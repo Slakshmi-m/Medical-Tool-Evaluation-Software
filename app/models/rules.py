@@ -10,6 +10,7 @@ from app.models.scenario_config import (
     PATIENT_TALK_EXEMPTION_WINDOW_S,
     VITAL_THRESHOLDS,
     VITAL_RESPONSE_WINDOW_BY_SEVERITY,
+    OXYGEN_FLOW_THRESHOLD_LMIN
 )
 
 
@@ -285,13 +286,17 @@ def rule_low_bg_route(events: list[dict], config: dict) -> list[dict]:
     if trigger_value is None or trigger_value >= spec["trigger_below"]:
         return findings
 
+    required_keyword = spec.get("correct_route_requires_detail_keyword")
+    correct_route_attempted = False
     correct_route_given = False
     wrong_route_events = []
     for e in events:
         if e["time_s"] < trigger_time:
             continue
         if e["action"] in spec["correct_route_actions"]:
-            correct_route_given = True
+            correct_route_attempted = True
+            if not required_keyword or required_keyword.lower() in (e.get("detail") or "").lower():
+                correct_route_given = True
         elif e["action"] in spec["wrong_route_actions"]:
             wrong_route_events.append(e)
 
@@ -303,13 +308,59 @@ def rule_low_bg_route(events: list[dict], config: dict) -> list[dict]:
                 "code": "INCORRECT",
                 "note": f"{spec['note']} (BZ={trigger_value}mg/dl at {_fmt_time(trigger_time)})",
             })
-        if not wrong_route_events:
+        if not wrong_route_events and not correct_route_attempted:
             findings.append({
                 "action": spec["action"],
                 "time_s": trigger_time,
                 "code": "OMISSION",
                 "note": f"BZ={trigger_value}mg/dl is critically low but no glucose was administered "
                         f"by any route afterward",
+            })
+    return findings
+
+
+def _reading_is_critical(reading: dict) -> bool:
+    """True if any vital in this single Vital Log row has crossed into
+    'critical' territory (not just 'abnormal') per VITAL_THRESHOLDS."""
+    for vital, value in reading.items():
+        if vital == "time_s" or value is None:
+            continue
+        thresholds = VITAL_THRESHOLDS.get(vital)
+        if not thresholds:
+            continue
+        if "critical_low" in thresholds and value < thresholds["critical_low"]:
+            return True
+        if "critical_high" in thresholds and value > thresholds["critical_high"]:
+            return True
+    return False
+
+
+def rule_oxygen_flow_adequacy(events: list[dict], vital_log: list[dict] | None, config: dict) -> list[dict]:
+    """New rule, surfaced by a real annotated log: for a critically
+    unstable patient, oxygen flow should be set above
+    OXYGEN_FLOW_THRESHOLD_LMIN via mask - a token flow rate isn't enough
+    even though giving oxygen at all is the right call. Only checked once
+    the Vital Log shows a CRITICAL (not merely abnormal) reading at or
+    before the oxygen action; a low flow rate on an otherwise-stable
+    patient isn't flagged, since there's no instructor evidence that's
+    wrong for a less urgent case.
+    """
+    findings = []
+    if not vital_log:
+        return findings
+    for e in events:
+        if e["action"] != "oxygen" or "result_oxygen_flow_lmin" not in e:
+            continue
+        patient_critical = any(
+            r["time_s"] <= e["time_s"] and _reading_is_critical(r) for r in vital_log
+        )
+        if patient_critical and e["result_oxygen_flow_lmin"] < OXYGEN_FLOW_THRESHOLD_LMIN:
+            findings.append({
+                "action": "oxygen",
+                "time_s": e["time_s"],
+                "code": "INSUFFICIENT",
+                "note": f"oxygen flow set to {e['result_oxygen_flow_lmin']}L/min, but a critically "
+                        f"unstable patient should receive >{OXYGEN_FLOW_THRESHOLD_LMIN}L/min via mask",
             })
     return findings
 
@@ -349,6 +400,8 @@ def find_unmapped_actions(events: list[dict], config: dict) -> list[dict]:
     seen = {}
     for e in events:
         action = e["action"]
+        if action.endswith("_unspecified"):
+            continue
         if action not in known and action not in seen:
             seen[action] = {
                 "action": action,
@@ -371,5 +424,6 @@ def evaluate(events: list[dict], config: dict, vital_log: list[dict] | None = No
     findings += rule3_contraindication(events, config)
     findings += special_rules(events, config)
     findings += rule_low_bg_route(events, config)
+    findings += rule_oxygen_flow_adequacy(events, vital_log, config)
     findings.sort(key=lambda f: (f["time_s"] is None, f["time_s"]))
     return findings
