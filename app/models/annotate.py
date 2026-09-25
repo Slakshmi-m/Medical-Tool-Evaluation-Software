@@ -110,3 +110,34 @@ def render_annotated_text(annotated_events: list[dict], header: dict | None = No
             f"{elapsed} | {e['actor']} | {e['action_raw']} | {status_display} | {combined_detail}"
         )
     return "\n".join(lines)
+
+
+## To merge the Patient Talk Log into the annotated log ##
+def merge_patient_talk_log(annotated_log: list[dict], patient_talk_log: list[dict] | None) -> list[dict]:
+    """Interleave Patient Talk Log entries into the annotated log by
+    timestamp, if a Patient Talk Log is available. Each entry becomes a
+    row with the same field shape as a regular annotated event, so both
+    render_annotated_text() and the frontend's table rendering handle it
+    with no changes: Actor 'Patient', Action 'Talking', the dialogue as
+    detail, and status/feedback left blank since there's nothing to
+    evaluate about what the patient said.
+    """
+    if not patient_talk_log:
+        return annotated_log
+
+    talk_rows = [
+        {
+            "time_s": entry["time_s"],
+            "actor": "Patient",
+            "action": "patient_talk",
+            "action_raw": "Talking",
+            "status": "",
+            "detail": entry["text"],
+            "feedback": None,
+            "feedback_code": None,
+        }
+        for entry in patient_talk_log
+    ]
+    merged = annotated_log + talk_rows
+    merged.sort(key=lambda e: e["time_s"])
+    return merged

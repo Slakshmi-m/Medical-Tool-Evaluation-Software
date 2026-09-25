@@ -10,7 +10,7 @@ from flask import Blueprint, request, jsonify
 from app.models.scenario_config import get_scenario
 from app.models.rules import evaluate, find_unmapped_actions
 from app.models.scoring import build_report
-from app.models.annotate import build_annotated_log, render_annotated_text
+from app.models.annotate import build_annotated_log, render_annotated_text, merge_patient_talk_log
 from app.services.log_parser import (
     parse_action_log,
     detect_scenario_id,
@@ -32,6 +32,7 @@ def _build_response(events, config, vital_log, patient_talk_log, header=None, in
     findings = evaluate(events, config, vital_log, patient_talk_log)
     unmapped = find_unmapped_actions(events, config)
     annotated_log = build_annotated_log(events, findings, config)
+    annotated_log = merge_patient_talk_log(annotated_log, patient_talk_log)
 
     response = {
         "scenario": config["display_name"],

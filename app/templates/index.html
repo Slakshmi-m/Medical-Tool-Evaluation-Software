@@ -42,7 +42,7 @@
   .hint { font-size: 0.78rem; color: var(--muted); margin-top: 8px; }
 
   .summary-grid {
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px;
   }
   .stat { background: var(--gray-bg); border-radius: 8px; padding: 14px; text-align: center; }
   .stat .num { font-size: 1.6rem; font-weight: 600; }
@@ -95,6 +95,10 @@ const submitBtn = document.getElementById('submitBtn');
 const includeScore = document.getElementById('includeScore');
 const output = document.getElementById('output');
 
+fileInput.addEventListener('change', () => {
+  output.innerHTML = '';
+});
+
 submitBtn.addEventListener('click', async () => {
   const file = fileInput.files[0];
   if (!file) {
@@ -135,9 +139,18 @@ submitBtn.addEventListener('click', async () => {
 
 function render(data) {
   const log = data.annotated_log || [];
-  const korrektCount = log.filter(e => e.feedback === 'korrekt').length;
-  const flaggedCount = log.filter(e => e.feedback && e.feedback !== 'korrekt' && !e.feedback.startsWith('not evaluated')).length;
-  const unmappedCount = (data.unmapped_actions || []).length;
+  // Excludes patient-talk rows (added by merge_patient_talk_log) 
+  const actionRows = log.filter(e => e.action !== 'patient_talk');
+  // These four filters are mutually exclusive and cover every possible
+  // feedback value, so they always sum exactly to actionRows.length 
+  const korrektCount = actionRows.filter(e => e.feedback === 'korrekt').length;
+  const flaggedCount = actionRows.filter(e => e.feedback && e.feedback !== 'korrekt' && !e.feedback.startsWith('not evaluated')).length;
+  const notEvaluatedCount = actionRows.filter(e => e.feedback && e.feedback.startsWith('not evaluated')).length;
+  const noFeedbackCount = actionRows.filter(e => !e.feedback).length;  // Stop/Cancel/Warning/Info with nothing flagged
+  // Distinct unmapped ACTION TYPES (e.g. 'GCS' once, even if it appears
+  // 3 times) - different from notEvaluatedCount above, which counts
+  // affected ROWS. Used only for the warning text below, not the stat grid.
+  const unmappedTypesCount = (data.unmapped_actions || []).length;
 
   let html = '<div class="panel">';
   html += `<div style="margin-bottom:10px;font-size:0.85rem;color:var(--muted)">
@@ -148,13 +161,14 @@ function render(data) {
   html += '</div>';
 
   html += '<div class="summary-grid">';
-  html += stat(log.length, 'total actions', '');
+  html += stat(actionRows.length, 'total actions', '');
   html += stat(korrektCount, 'korrekt', 'korrekt');
   html += stat(flaggedCount, 'flagged', 'flagged');
-  html += stat(unmappedCount, 'unmapped', 'unmapped');
+  html += stat(notEvaluatedCount, 'not evaluated', 'unmapped');
+  html += stat(noFeedbackCount, 'no feedback (stop/etc.)', '');
   html += '</div>';
 
-  if (unmappedCount > 0) {
+  if (unmappedTypesCount > 0) {
     const names = data.unmapped_actions.map(u => `<code>${escapeHtml(u.action_raw)}</code>`).join(' ');
     html += `<div class="unmapped-list">Not recognized by the scenario config: ${names}</div>`;
   }
