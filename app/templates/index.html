@@ -68,6 +68,24 @@
 
   .error { color: var(--red); background: var(--red-bg); border-radius: 8px; padding: 12px 16px; font-size: 0.85rem; }
   .loading { color: var(--muted); font-size: 0.85rem; }
+
+  .hidden { display: none; }
+  .print-only { display: none; }
+  #downloadBtn { background: #1a7f37; margin-left: 8px; }
+  #downloadBtn:hover { background: #166b2f; }
+
+  @media print {
+    .panel.upload-panel, #downloadBtn { display: none !important; }
+    .print-only { display: block; margin-bottom: 16px; }
+    .print-only h2 { margin: 0 0 4px; }
+    .print-only .meta { color: var(--muted); font-size: 0.85rem; }
+    .wrap { max-width: none; }
+    .panel { box-shadow: none; border: 1px solid #999; }
+    .stat, tr.flagged, tr.incorrect, tr.not-evaluated {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+  }
 </style>
 </head>
 <body>
@@ -75,11 +93,12 @@
   <h1>VR Evaluation Tool</h1>
   <div class="subtitle">Upload a session log to see per-action feedback</div>
 
-  <div class="panel">
+  <div class="panel upload-panel">
     <div class="upload-row">
       <input type="file" id="fileInput" accept=".pdf,.docx" />
       <input type="text" id="scenarioOverride" placeholder="scenario_id override (optional)" />
       <button id="submitBtn">Evaluate</button>
+      <button id="downloadBtn" class="hidden">Download PDF Report</button>
       <label style="display:none"><input type="checkbox" id="includeScore" /> include score</label>
     </div>
     <div class="hint">Accepts .pdf or .docx. Scenario is auto-detected from the file's header unless overridden above.</div>
@@ -94,9 +113,15 @@ const scenarioOverride = document.getElementById('scenarioOverride');
 const submitBtn = document.getElementById('submitBtn');
 const includeScore = document.getElementById('includeScore');
 const output = document.getElementById('output');
+const downloadBtn = document.getElementById('downloadBtn');
 
 fileInput.addEventListener('change', () => {
   output.innerHTML = '';
+  downloadBtn.classList.add('hidden');
+});
+
+downloadBtn.addEventListener('click', () => {
+  window.print();
 });
 
 submitBtn.addEventListener('click', async () => {
@@ -152,7 +177,12 @@ function render(data) {
   // affected ROWS. Used only for the warning text below, not the stat grid.
   const unmappedTypesCount = (data.unmapped_actions || []).length;
 
-  let html = '<div class="panel">';
+  let html = '<div class="print-only">';
+  html += `<h2>VR Evaluation Tool &mdash; Evaluation Report</h2>`;
+  html += `<div class="meta">Scenario: ${escapeHtml(data.scenario || data.scenario_id_used || '?')} &nbsp;|&nbsp; Generated: ${new Date().toLocaleString()}</div>`;
+  html += '</div>';
+
+  html += '<div class="panel">';
   html += `<div style="margin-bottom:10px;font-size:0.85rem;color:var(--muted)">
              Scenario: <strong style="color:var(--text)">${data.scenario || data.scenario_id_used || '?'}</strong>`;
   if (data.overall_score !== undefined) {
@@ -191,6 +221,7 @@ function render(data) {
   html += '</tbody></table></div>';
 
   output.innerHTML = html;
+  downloadBtn.classList.remove('hidden');
 }
 
 function stat(num, label, cls) {
