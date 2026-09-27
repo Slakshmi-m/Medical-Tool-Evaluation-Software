@@ -75,12 +75,14 @@
   #downloadBtn:hover { background: #166b2f; }
 
   @media print {
-    .panel.upload-panel, #downloadBtn { display: none !important; }
+    h1, .subtitle, .panel.upload-panel, #downloadBtn { display: none !important; }
     .print-only { display: block; margin-bottom: 16px; }
     .print-only h2 { margin: 0 0 4px; }
     .print-only .meta { color: var(--muted); font-size: 0.85rem; }
     .wrap { max-width: none; }
     .panel { box-shadow: none; border: 1px solid #999; }
+    td.feedback { overflow-wrap: anywhere; }
+    .action-col { white-space: normal; }
     .stat, tr.flagged, tr.incorrect, tr.not-evaluated {
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
