@@ -8,7 +8,9 @@ import os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 from tests.helpers import ev
 
-from app.models.annotate import build_annotated_log, render_annotated_text, NOT_EVALUATED_NOTE
+from app.models.annotate import (
+    build_annotated_log, render_annotated_text, summarize_annotated_log, NOT_EVALUATED_NOTE,
+)
 from app.models.scenario_config import get_scenario
 
 
@@ -114,6 +116,35 @@ class TestRenderAnnotatedText(unittest.TestCase):
         text = render_annotated_text(annotated)
         lines = text.strip().splitlines()
         self.assertTrue(lines[-1].endswith("korrekt"))
+
+
+class TestSummarizeAnnotatedLog(unittest.TestCase):
+    def setUp(self):
+        self.log = [
+            {**ev(0, "pulse_check"), "feedback": "korrekt"},
+            {**ev(5, "pulse_check", status="stop"), "feedback": None},
+            {**ev(10, "airway_check"), "feedback": "misordered note"},
+            {**ev(15, "oral_glucose"), "feedback": "wrong route"},
+            {**ev(20, "mystery"), "feedback": NOT_EVALUATED_NOTE},
+            {**ev(25, "patient_talk", actor="Patient", status=""), "feedback": None},
+        ]
+
+    def test_counts_each_category(self):
+        counts = summarize_annotated_log(self.log)
+        self.assertEqual(counts, {"total_actions": 5, "korrekt": 1, "flagged": 2,
+                                  "not_evaluated": 1, "no_feedback": 1})
+
+    def test_patient_talk_rows_excluded(self):
+        counts = summarize_annotated_log(self.log)
+        self.assertEqual(counts["total_actions"], len(self.log) - 1)
+
+    def test_categories_sum_to_total(self):
+        counts = summarize_annotated_log(self.log)
+        total = counts.pop("total_actions")
+        self.assertEqual(sum(counts.values()), total)
+
+    def test_empty_log(self):
+        self.assertEqual(summarize_annotated_log([])["total_actions"], 0)
 
 
 if __name__ == "__main__":

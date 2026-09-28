@@ -112,6 +112,29 @@ def render_annotated_text(annotated_events: list[dict], header: dict | None = No
     return "\n".join(lines)
 
 
+def summarize_annotated_log(annotated_log: list[dict]) -> dict:
+    """Counts for the summary panel, over action rows only (Patient Talk
+    rows added by merge_patient_talk_log() aren't actions and are left
+    out). The four categories are mutually exclusive and cover every
+    feedback value, so they always sum exactly to total_actions. Mirrors
+    the frontend's stat grid so the Word report shows the same numbers.
+    """
+    action_rows = [e for e in annotated_log if e.get("action") != "patient_talk"]
+    counts = {"total_actions": len(action_rows), "korrekt": 0, "flagged": 0,
+              "not_evaluated": 0, "no_feedback": 0}
+    for e in action_rows:
+        feedback = e.get("feedback")
+        if not feedback:
+            counts["no_feedback"] += 1  # Stop/Cancel/Warning/Info with nothing flagged
+        elif feedback == "korrekt":
+            counts["korrekt"] += 1
+        elif feedback.startswith("not evaluated"):
+            counts["not_evaluated"] += 1
+        else:
+            counts["flagged"] += 1
+    return counts
+
+
 ## To merge the Patient Talk Log into the annotated log ##
 def merge_patient_talk_log(annotated_log: list[dict], patient_talk_log: list[dict] | None) -> list[dict]:
     """Interleave Patient Talk Log entries into the annotated log by

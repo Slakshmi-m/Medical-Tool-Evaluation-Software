@@ -238,5 +238,46 @@ class TestEvaluateDocxEndpoint(unittest.TestCase):
         self.assertEqual(data["header_found"]["Patient"], "Blutung (Stufe 3)")
 
 
+class TestEvaluateTxtEndpoint(unittest.TestCase):
+    def setUp(self):
+        self.client = create_app().test_client()
+        lines = [
+            "Modul: Station",
+            "Patient: Blutung (Stufe 3)",
+            "Datum: 01.01.2026",
+            "Aktion Log:",
+        ] + HEMORRHAGE_RAW_LOG.splitlines()
+        # CRLF + cp1252, the way a German Windows "ANSI" export would arrive
+        self.txt_bytes = "\r\n".join(lines).encode("cp1252")
+
+    def _post(self, content, **form):
+        return self.client.post(
+            "/evaluate/txt",
+            data={"file": (BytesIO(content), "test.txt"), **form},
+            content_type="multipart/form-data",
+        )
+
+    def test_missing_file_field_returns_400(self):
+        response = self.client.post("/evaluate/txt", data={})
+        self.assertEqual(response.status_code, 400)
+
+    def test_full_happy_path_auto_detects_scenario(self):
+        response = self._post(self.txt_bytes)
+        self.assertEqual(response.status_code, 200)
+        data = response.get_json()
+        self.assertEqual(data["scenario_id_used"], "hemorrhage_l3")
+        self.assertEqual(data["scenario_id_source"], "auto-detected from file header")
+        self.assertEqual(len(data["annotated_log"]), 3)
+        self.assertEqual(data["header_found"]["Patient"], "Blutung (Stufe 3)")
+
+    def test_scenario_id_override_via_form_field(self):
+        response = self._post(self.txt_bytes, scenario_id="hemorrhage_l3")
+        self.assertEqual(response.get_json()["scenario_id_source"], "form field")
+
+    def test_whitespace_only_txt_returns_422(self):
+        response = self._post(b"  \r\n\r\n ")
+        self.assertEqual(response.status_code, 422)
+
+
 if __name__ == "__main__":
     unittest.main()

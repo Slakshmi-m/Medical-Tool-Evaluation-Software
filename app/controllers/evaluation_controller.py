@@ -20,6 +20,7 @@ from app.services.log_parser import (
 )
 from app.services.pdf_ingest import extract_text as extract_text_pdf
 from app.services.docx_ingest import extract_text as extract_text_docx
+from app.services.txt_ingest import extract_text as extract_text_txt
 
 evaluation_bp = Blueprint("evaluation", __name__)
 
@@ -114,7 +115,7 @@ def evaluate_raw_endpoint():
 
 
 def _run_upload_pipeline(raw_text: str, scenario_id_override, include_score: bool):
-    """Shared logic for /evaluate/pdf and /evaluate/docx: header parse,
+    """Shared logic for /evaluate/pdf, /evaluate/docx and /evaluate/txt: header parse,
     scenario detection/override, parse action log + vital log + patient
     talk log, build the annotated log. Returns (response_dict, http_status)."""
     if not raw_text.strip():
@@ -198,6 +199,31 @@ def evaluate_docx_endpoint():
         raw_text = extract_text_docx(upload.read())
     except Exception as exc:  # python-docx raises on malformed/non-docx files
         return jsonify({"error": f"could not read .docx: {exc}"}), 400
+
+    include_score = request.args.get("include_score", "").lower() == "true"
+    response, status = _run_upload_pipeline(raw_text, request.form.get("scenario_id"), include_score)
+    return jsonify(response), status
+
+
+@evaluation_bp.post("/evaluate/txt")
+def evaluate_txt_endpoint():
+    """
+    multipart/form-data:
+      file          : the .txt log (required)
+      scenario_id   : optional - overrides auto-detection from the
+                       "Patient: <condition> (Stufe N)" header line
+    Query param ?include_score=true adds overall_score/subscores.
+    """
+    if "file" not in request.files:
+        return jsonify({"error": "multipart form must include a 'file' field with the .txt"}), 400
+    upload = request.files["file"]
+    if not upload.filename:
+        return jsonify({"error": "no file selected"}), 400
+
+    try:
+        raw_text = extract_text_txt(upload.read())
+    except Exception as exc:  # e.g. a UTF-16 BOM followed by an odd byte count
+        return jsonify({"error": f"could not read .txt: {exc}"}), 400
 
     include_score = request.args.get("include_score", "").lower() == "true"
     response, status = _run_upload_pipeline(raw_text, request.form.get("scenario_id"), include_score)

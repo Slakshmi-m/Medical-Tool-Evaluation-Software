@@ -130,6 +130,30 @@
           ]
         }
       }
+    },
+    {
+      "name": "Evaluate — upload TXT log directly (auto-detects scenario)",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/evaluate/txt",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "file",
+              "type": "file",
+              "src": [],
+              "description": "Select a VR log .txt here (UTF-8, UTF-16 or Windows ANSI)"
+            },
+            {
+              "key": "scenario_id",
+              "type": "text",
+              "value": "",
+              "description": "Optional — overrides auto-detection from the file's 'Patient: ... (Stufe N)' header line"
+            }
+          ]
+        }
+      }
     }
   ]
 }

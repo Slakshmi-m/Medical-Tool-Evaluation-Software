@@ -26,6 +26,16 @@ class TestFrontendController(unittest.TestCase):
         self.assertIn(b'id="fileInput"', response.data)
         self.assertIn(b'id="submitBtn"', response.data)
 
+    def test_file_input_accepts_txt(self):
+        response = self.client.get("/")
+        self.assertIn(b'accept=".pdf,.docx,.txt"', response.data)
+
+    def test_index_contains_download_menu_with_pdf_and_word_options(self):
+        response = self.client.get("/")
+        self.assertIn(b'id="downloadBtn"', response.data)
+        self.assertIn(b'id="downloadPdfOption"', response.data)
+        self.assertIn(b'id="downloadDocxOption"', response.data)
+
 
 if __name__ == "__main__":
     unittest.main()
