@@ -1,0 +1,78 @@
+Modul: Station
+Patient: Blutung (Stufe 3)
+Dauer: 8:14
+Entscheidung: OP
+Log:
+11:05:54 | 0:02 | Diane | NPC beauftragen | Start | NPC rufen: Pflege ()
+11:05:54 | 0:03 | Diane | NPC beauftragen | Start | NPC rufen: Medizin ()
+11:06:35 | 0:43 | Diane | Patient entkleiden | Start |
+11:06:38 | 0:46 | Diane | Patient entkleiden | Stop |
+11:06:50 | 0:58 | Diane | Puls messen | Start | Carotis
+11:07:00 | 1:08 | Diane | Puls messen | Stop | Puls deutlich tastbar
+11:07:14 | 1:22 | Diane | NPC beauftragen | Start | Robin -> Hole Gegenstand | Notfallkoffer, EKG, Ultraschall, Monitor, Infusionsmaterial
+11:07:15 | 1:23 | Robin | Hole Gegenstand | Start | Notfallkoffer, EKG, Ultraschall, Monitor, Infusionsmaterial
+11:07:25 | 1:33 | Diane | NPC beauftragen | Start | Kim -> PVK | Anlage rechts
+11:07:25 | 1:33 | Kim | PVK | Start | Anlage rechts
+11:07:30 | 1:38 | Kim | PVK | Stop |
+11:07:47 | 1:55 | Diane | GCS | Start |
+11:07:50 | 1:58 | Diane | GCS | Stop | GCS 12
+11:07:53 | 2:01 | Robin | Hole Gegenstand | Stop |
+11:07:55 | 2:03 | Diane | Puls messen | Start | Radialis
+11:08:04 | 2:12 | Diane | Monitor anbauen | Start |
+11:08:04 | 2:12 | Diane | Blutdruckmanschette | Start | Anlage rechts
+11:08:05 | 2:13 | Diane | Pulsoxymetrie | Start | Anlage Rechts
+11:08:05 | 2:13 | Diane | Puls messen | Stop | Puls schwach
+11:08:05 | 2:13 | Diane | EKG 3-Kanal | Start | Anlage 3-Kanal
+11:08:08 | 2:16 | Diane | Monitor anbauen | Stop |
+11:08:11 | 2:19 | Diane | Infusion | Start | (Vorbereiten) Vollelektrolytlösung, 500ml
+11:08:14 | 2:22 | Diane | Infusion | Stop |
+11:08:20 | 2:28 | Diane | Sauerstoffgabe | Start | Anlage Nasenbrille
+11:08:33 | 2:41 | Diane | Infusion | Start | (Gabe) Vollelektrolytlösung, 500ml
+11:08:36 | 2:44 | Diane | Infusion | Stop |
+11:08:55 | 3:03 | Diane | NPC beauftragen | Start | Robin -> Medikament | (Vorbereiten) Noradrenalin 20,0 µg (Perfusor)
+11:08:55 | 3:03 | Robin | Medikament | Start | (Vorbereiten) Noradrenalin 20,0 µg (Perfusor)
+11:09:01 | 3:09 | Robin | Medikament | Stop |
+11:09:15 | 3:23 | Diane | Sauerstoffgabe | Start | Fluss 9,4
+11:09:21 | 3:29 | Diane | NPC beauftragen | Start | Kim -> Ultraschall |
+11:09:21 | 3:29 | Kim | Ultraschall | Start |
+11:09:36 | 3:45 | Diane | Palpation | Start | Abdomen (
+11:09:39 | 3:48 | Diane | Palpation | Stop | weich
+11:09:58 | 4:06 | Diane | NPC beauftragen | Start | Robin -> Pflaster | Fentalypflaster entfernen
+11:09:59 | 4:07 | Robin | Pflaster | Start | Fentalypflaster entfernen
+11:10:00 | 4:08 | Robin | Pflaster | Cancel | Kein Fentalypflaster vorhanden
+11:10:16 | 4:24 | Diane | Palpation | Start | Thorax
+11:10:19 | 4:27 | Diane | Palpation | Stop | stabil
+11:10:22 | 4:30 | Diane | ReCap | Start | Rechts
+11:10:27 | 4:35 | Diane | ReCap | Stop | Langsam
+11:11:05 | 5:13 | Kim | Ultraschall | Stop |
+11:11:11 | 5:19 | Diane | NPC beauftragen | Start | Robin -> Medikament | (Vorbereiten) Noradrenalin 20,0 µg (Perfusor)
+11:11:11 | 5:19 | Robin | Medikament | Start | (Vorbereiten) Noradrenalin 20,0 µg (Perfusor)
+11:11:17 | 5:25 | Robin | Medikament | Stop |
+11:11:37 | 5:45 | Diane | NPC beauftragen | Start | Kim -> Medikament | (Vorbereiten) Ketamin-S 85,0 mg (Perfusor)
+11:11:38 | 5:46 | Kim | Medikament | Start | (Vorbereiten) Ketamin-S 85,0 mg (Perfusor)
+11:11:41 | 5:49 | Kim | Medikament | Stop |
+11:11:45 | 5:53 | Diane | NPC beauftragen | Start | Kim -> Medikament | (Vorbereiten) Adrenalin 2,5 mg (Perfusor)
+11:11:46 | 5:54 | Kim | Medikament | Start | (Vorbereiten) Adrenalin 2,5 mg (Perfusor)
+11:11:49 | 5:57 | Kim | Medikament | Stop |
+11:11:56 | 6:04 | Diane | GCS | Start |
+11:11:59 | 6:07 | Diane | GCS | Stop | GCS 10
+11:12:10 | 6:18 | Diane | Infusion | Start | (Vorbereiten) Vollelektrolytlösung, 1000ml (
+11:12:13 | 6:21 | Diane | Infusion | Stop |
+11:12:24 | 6:32 | Diane | Infusion | Start | (Gabe) Vollelektrolytlösung, 1000ml
+11:12:27 | 6:35 | Diane | Infusion | Stop |
+11:12:27 | 6:35 | Diane | Medikament | Start | Adrenalin 2,5 mg (Perfusor)
+11:12:33 | 6:41 | Diane | Medikament | Stop |
+11:12:34 | 6:42 | Diane | Medikament | Start | Noradrenalin 20,0 µg (Perfusor)
+11:12:40 | 6:48 | Diane | Medikament | Stop |
+11:12:40 | 6:49 | Diane | Medikament | Start | Ketamin-S 85,0 mg (Perfusor)
+11:12:46 | 6:55 | Diane | Medikament | Stop |
+11:12:55 | 7:03 | Robin | Medikament | Start | (Vorbereiten) Sufentanil 20,0 µg
+11:13:00 | 7:08 | Robin | Medikament | Stop |
+11:13:02 | 7:10 | Diane | Medikament | Start | Sufentanil 20,0 µg
+11:13:06 | 7:15 | Diane | Intubation | Start | Anlage
+11:13:06 | 7:15 | Diane | Intubation | Cancel | Patient wird schon beatmet
+11:13:08 | 7:16 | Diane | Medikament | Stop |
+11:13:08 | 7:16 | Diane | Sauerstoffgabe | Start | Entfernen Nasenbrille
+11:13:30 | 7:38 | Diane | NPC beauftragen | Start | Robin -> Umlagern | Schocklagerung (
+11:13:31 | 7:39 | Robin | Umlagern | Start | Schocklagerung
+11:13:35 | 7:43 | Robin | Umlagern | Stop |

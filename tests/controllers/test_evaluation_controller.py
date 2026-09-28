@@ -8,11 +8,10 @@ path rather than mocking it away.
 import unittest
 from io import BytesIO
 
-from pypdf import PdfWriter
 from docx import Document
+from pypdf import PdfWriter
 
 from app import create_app
-
 
 HEMORRHAGE_RAW_LOG = (
     "10:00:05 | 0:05 | Diane | Ansprache | Start |\n"
@@ -88,7 +87,8 @@ class TestEvaluateRawEndpoint(unittest.TestCase):
 
     def test_unparseable_raw_log_returns_400(self):
         response = self.client.post(
-            "/evaluate/raw", json={"scenario_id": "hemorrhage_l3", "raw_log": "not a log line at all"}
+            "/evaluate/raw",
+            json={"scenario_id": "hemorrhage_l3", "raw_log": "not a log line at all"},
         )
         self.assertEqual(response.status_code, 400)
 
@@ -122,7 +122,8 @@ class TestEvaluateRawEndpoint(unittest.TestCase):
         """End-to-end regression test for the fixed rule_low_bg_route bug:
         real raw-log text (not hand-built JSON events) must trigger it."""
         response = self.client.post(
-            "/evaluate/raw", json={"scenario_id": "hypoglycemia_l1", "raw_log": HYPOGLYCEMIA_RAW_LOG}
+            "/evaluate/raw",
+            json={"scenario_id": "hypoglycemia_l1", "raw_log": HYPOGLYCEMIA_RAW_LOG},
         )
         data = response.get_json()
         codes = [f["code"] for f in data["findings"]]

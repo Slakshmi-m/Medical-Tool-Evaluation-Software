@@ -9,7 +9,7 @@ import re
 from datetime import datetime
 from io import BytesIO
 
-from flask import Blueprint, request, jsonify, send_file
+from flask import Blueprint, jsonify, request, send_file
 
 from app.services.docx_report import build_report_docx
 

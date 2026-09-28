@@ -1,26 +1,25 @@
 """Tests for app.models.rules -- Rules 1, 2, 4, 5, the low-BG-route check,
 find_unmapped_actions, and the evaluate() orchestrator."""
 
-import unittest
-import sys
 import os
+import sys
+import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
-from tests.helpers import ev
-
 from app.models.rules import (
+    evaluate,
+    find_unmapped_actions,
+    known_actions_for_config,
     rule1_expected_first_actions,
     rule2_abcde_ordering,
     rule3_contraindication,
     rule4_vital_response,
-    special_rules,
     rule_low_bg_route,
-    find_unmapped_actions,
-    known_actions_for_config,
-    evaluate,
-    rule_oxygen_flow_adequacy
+    rule_oxygen_flow_adequacy,
+    special_rules,
 )
 from app.models.scenario_config import get_scenario
+from tests.helpers import ev
 
 
 class TestRule1ExpectedFirstActions(unittest.TestCase):
@@ -43,8 +42,10 @@ class TestRule1ExpectedFirstActions(unittest.TestCase):
     def test_misordered_when_earliest_match_too_late(self):
         # "any of" logic: flags the earliest matching action in the group
         events = [
-            ev(0, "pulse_check"), ev(5, "gcs_check"),
-            ev(10, "check_breathing"), ev(15, "address_patient"),
+            ev(0, "pulse_check"),
+            ev(5, "gcs_check"),
+            ev(10, "check_breathing"),
+            ev(15, "address_patient"),
         ]
         findings = rule1_expected_first_actions(events, self.config, patient_talk_log=[])
         self.assertEqual(len(findings), 1)
@@ -162,21 +163,45 @@ class TestRule4VitalResponse(unittest.TestCase):
         self.assertEqual(rule4_vital_response(events, self.config, vitals), [])
 
     def test_normal_vitals_produce_no_findings(self):
-        vitals = [{"time_s": 10, "OXY": 98, "SYS": 120, "MEAN": 85, "HR": 75, "RR": 15, "GCS": 15, "DIA": 70}]
+        vitals = [
+            {
+                "time_s": 10,
+                "OXY": 98,
+                "SYS": 120,
+                "MEAN": 85,
+                "HR": 75,
+                "RR": 15,
+                "GCS": 15,
+                "DIA": 70,
+            }
+        ]
         events = [ev(500, "pulse_check")]
         self.assertEqual(rule4_vital_response(events, self.config, vitals), [])
 
     def test_non_oxy_vitals_are_also_checked(self):
-        vitals = [{"time_s": 10, "OXY": 98, "SYS": 120, "MEAN": 85, "HR": 140, "RR": 25, "GCS": 8, "DIA": 40}]
+        vitals = [
+            {
+                "time_s": 10,
+                "OXY": 98,
+                "SYS": 120,
+                "MEAN": 85,
+                "HR": 140,
+                "RR": 25,
+                "GCS": 8,
+                "DIA": 40,
+            }
+        ]
         events = [ev(500, "pulse_check")]
         findings = rule4_vital_response(events, self.config, vitals)
         flagged_vitals = {f["note"].split(" became")[0] for f in findings}
-        self.assertEqual(flagged_vitals, {"HR", "RR", "GCS", "DIA"})    
+        self.assertEqual(flagged_vitals, {"HR", "RR", "GCS", "DIA"})
 
 
 class TestSpecialRules(unittest.TestCase):
     def setUp(self):
-        self.config = get_scenario("hemorrhage_l3")  # ultrasound must follow chest/abdomen palpation
+        self.config = get_scenario(
+            "hemorrhage_l3"
+        )  # ultrasound must follow chest/abdomen palpation
 
     def test_ultrasound_before_exam_flagged(self):
         events = [ev(0, "ultrasound"), ev(10, "chest_palpation")]
@@ -254,32 +279,87 @@ class TestRuleOxygenFlowAdequacy(unittest.TestCase):
 
     def setUp(self):
         self.config = get_scenario("pe_l2")
-        self.critical_vitals = [{"time_s": 10, "OXY": 82, "SYS": 100, "MEAN": 80,
-                                  "HR": 90, "RR": 20, "GCS": 15, "DIA": 70}]  # OXY critical
+        self.critical_vitals = [
+            {
+                "time_s": 10,
+                "OXY": 82,
+                "SYS": 100,
+                "MEAN": 80,
+                "HR": 90,
+                "RR": 20,
+                "GCS": 15,
+                "DIA": 70,
+            }
+        ]  # OXY critical
 
     def test_low_flow_flagged_insufficient_when_patient_critical(self):
-        events = [ev(300, "oxygen", action_raw="Sauerstoffgabe", detail="Fluss 7,2", result_oxygen_flow_lmin=7.2)]
+        events = [
+            ev(
+                300,
+                "oxygen",
+                action_raw="Sauerstoffgabe",
+                detail="Fluss 7,2",
+                result_oxygen_flow_lmin=7.2,
+            )
+        ]
         findings = rule_oxygen_flow_adequacy(events, self.critical_vitals, self.config)
         self.assertEqual(len(findings), 1)
         self.assertEqual(findings[0]["code"], "INSUFFICIENT")
 
     def test_adequate_flow_not_flagged(self):
-        events = [ev(300, "oxygen", action_raw="Sauerstoffgabe", detail="Fluss 14,0", result_oxygen_flow_lmin=14.0)]
+        events = [
+            ev(
+                300,
+                "oxygen",
+                action_raw="Sauerstoffgabe",
+                detail="Fluss 14,0",
+                result_oxygen_flow_lmin=14.0,
+            )
+        ]
         self.assertEqual(rule_oxygen_flow_adequacy(events, self.critical_vitals, self.config), [])
 
     def test_low_flow_not_flagged_when_patient_not_critical(self):
-        normal_vitals = [{"time_s": 10, "OXY": 98, "SYS": 120, "MEAN": 85,
-                           "HR": 75, "RR": 15, "GCS": 15, "DIA": 70}]
-        events = [ev(300, "oxygen", action_raw="Sauerstoffgabe", detail="Fluss 7,2", result_oxygen_flow_lmin=7.2)]
+        normal_vitals = [
+            {
+                "time_s": 10,
+                "OXY": 98,
+                "SYS": 120,
+                "MEAN": 85,
+                "HR": 75,
+                "RR": 15,
+                "GCS": 15,
+                "DIA": 70,
+            }
+        ]
+        events = [
+            ev(
+                300,
+                "oxygen",
+                action_raw="Sauerstoffgabe",
+                detail="Fluss 7,2",
+                result_oxygen_flow_lmin=7.2,
+            )
+        ]
         self.assertEqual(rule_oxygen_flow_adequacy(events, normal_vitals, self.config), [])
 
     def test_no_findings_without_vital_log(self):
-        events = [ev(300, "oxygen", action_raw="Sauerstoffgabe", detail="Fluss 7,2", result_oxygen_flow_lmin=7.2)]
+        events = [
+            ev(
+                300,
+                "oxygen",
+                action_raw="Sauerstoffgabe",
+                detail="Fluss 7,2",
+                result_oxygen_flow_lmin=7.2,
+            )
+        ]
         self.assertEqual(rule_oxygen_flow_adequacy(events, None, self.config), [])
 
     def test_no_findings_when_flow_rate_not_parsed(self):
-        events = [ev(300, "oxygen", action_raw="Sauerstoffgabe", detail="Anlage Nasenbrille")]  # no flow rate given
+        events = [
+            ev(300, "oxygen", action_raw="Sauerstoffgabe", detail="Anlage Nasenbrille")
+        ]  # no flow rate given
         self.assertEqual(rule_oxygen_flow_adequacy(events, self.critical_vitals, self.config), [])
+
 
 class TestFindUnmappedActions(unittest.TestCase):
     def setUp(self):
@@ -324,9 +404,9 @@ class TestEvaluateOrchestrator(unittest.TestCase):
     def test_combines_findings_from_multiple_rules(self):
         config = get_scenario("hemorrhage_l3")
         events = [
-            ev(0, "pulse_check"),          # C before A -> Rule 2 finding
+            ev(0, "pulse_check"),  # C before A -> Rule 2 finding
             ev(5, "address_patient"),
-            ev(10, "ketamine"),            # Rule 4 finding
+            ev(10, "ketamine"),  # Rule 4 finding
         ]
         findings = evaluate(events, config)
         codes = {f["code"] for f in findings}

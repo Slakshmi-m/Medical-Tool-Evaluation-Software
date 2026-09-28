@@ -10,7 +10,6 @@ from docx import Document
 from app import create_app
 from app.controllers.report_controller import DOCX_MIMETYPE
 
-
 HEMORRHAGE_RAW_LOG = (
     "10:00:05 | 0:05 | Diane | Ansprache | Start |\n"
     "10:00:10 | 0:10 | Diane | Atemkontrolle | Start |\n"
@@ -21,8 +20,16 @@ MINIMAL_RESULT = {
     "scenario": "Hemorrhage (Level 3)",
     "scenario_id_used": "hemorrhage_l3",
     "annotated_log": [
-        {"time_s": 5, "actor": "Diane", "action": "talk_to_patient", "action_raw": "Ansprache",
-         "status": "start", "detail": "", "feedback": "korrekt", "feedback_code": "CORRECT_NO_ISSUE"},
+        {
+            "time_s": 5,
+            "actor": "Diane",
+            "action": "talk_to_patient",
+            "action_raw": "Ansprache",
+            "status": "start",
+            "detail": "",
+            "feedback": "korrekt",
+            "feedback_code": "CORRECT_NO_ISSUE",
+        },
     ],
 }
 

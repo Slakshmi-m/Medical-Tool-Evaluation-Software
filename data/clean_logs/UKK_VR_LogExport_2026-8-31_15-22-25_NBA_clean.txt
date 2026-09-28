@@ -1,0 +1,66 @@
+Modul: Station
+Patient: Gesund (Stufe 1)
+Datum: 31.08.2026
+Start: 15:22:25
+Ende: 15:31:40
+Dauer: 9:15
+Entscheidung: Auf Station belassen
+NPC Team: -
+
+Aktion Log:
+15:23:25 | 1:00 | Siegrid | Neurologische Untersuchung | Start |
+15:23:32 | 1:06 | Siegrid | NPC beauftragen | Start | NPC rufen: Medizin (Gabriel)
+15:23:32 | 1:07 | Siegrid | NPC beauftragen | Start | NPC rufen: Pflege (Charlie)
+15:23:35 | 1:10 | Siegrid | Neurologische Untersuchung | Stop | Keine Anzeichen für eine Fazialisparese,
+Arme können gehoben werden, Sprache normal
+15:24:26 | 2:00 | Siegrid | NPC beauftragen | Start | Charlie -> Hole Gegenstand | BZ Gerät, Notfallkoffer, EKG, Monitor, Infusionsmaterial
+15:24:26 | 2:01 | Charlie | Hole Gegenstand | Start | BZ Gerät, Notfallkoffer, EKG, Monitor, Infusionsmaterial
+15:24:47 | 2:22 | Siegrid | Patient entkleiden | Start |
+15:25:07 | 2:42 | Siegrid | NPC beauftragen | Start | Gabriel -> PVK | Anlage rechts
+15:25:07 | 2:42 | Siegrid | Patient entkleiden | Stop |
+15:25:07 | 2:42 | Gabriel | PVK | Start | Anlage rechts
+15:25:29 | 3:04 | Siegrid | Palpation | Start | Abdomen
+15:25:32 | 3:07 | Charlie | Hole Gegenstand | Stop |
+15:25:34 | 3:09 | Siegrid | Palpation | Stop | weich
+15:25:34 | 3:09 | Siegrid | EKG 12-Kanal | Start |
+15:25:37 | 3:12 | Siegrid | EKG 12-Kanal | Abbrechen |
+15:25:39 | 3:14 | Gabriel | PVK | Stop |
+15:25:39 | 3:14 | Siegrid | EKG 12-Kanal | Start |
+15:25:48 | 3:23 | Siegrid | Palpation | Start | Thorax
+15:25:53 | 3:28 | Siegrid | Palpation | Stop | stabil
+15:25:58 | 3:32 | Siegrid | Blutzucker messen | Start | 122 mg/dL
+15:26:05 | 3:39 | Siegrid | Monitor anbauen | Start |
+15:26:05 | 3:40 | Siegrid | Blutdruckmanschette | Start | Anlage rechts
+15:26:06 | 3:40 | Siegrid | Pulsoxymetrie | Start | Anlage Rechts
+15:26:07 | 3:41 | Siegrid | EKG 3-Kanal | Start | Anlage 3-Kanal
+15:26:39 | 4:14 | Siegrid | EKG 12-Kanal | Stop |
+15:26:51 | 4:25 | Siegrid | Monitor anbauen | Stop |
+15:27:34 | 5:08 | Siegrid | NPC beauftragen | Start | Gabriel -> Blutentnahme | BSG, Serum, BGA, EDTA klein, EDTA groß, Citrat
+15:28:00 | 5:35 | Siegrid | NPC beauftragen | Start | Charlie -> Blutentnahme | BGA
+15:28:01 | 5:36 | Charlie | Blutentnahme | Start | BGA
+15:28:13 | 5:48 | Siegrid | Blutzucker messen | Start | 132 mg/dL
+15:28:42 | 6:17 | Charlie | Blutentnahme | Stop |
+15:28:50 | 6:25 | Siegrid | NPC beauftragen | Start | Charlie -> BGA durchführen |
+15:28:50 | 6:25 | Charlie | BGA durchführen | Start |
+15:31:26 | 9:00 | Charlie | BGA durchführen | Stop |
+
+Vital Log:
+Uhrzeit | Zeit | GCS | HR | RR | OXY | MEAN | SYS | DIA
+15:23:00 | 0:35 | 14 | 72 | 12 | 97 | 95 | 114 | 74
+15:23:30 | 1:05 | 13 | 72 | 12 | 97 | 95 | 114 | 74
+15:24:00 | 1:35 | 14 | 72 | 12 | 97 | 95 | 114 | 74
+15:24:30 | 2:05 | 14 | 72 | 12 | 97 | 95 | 114 | 74
+15:25:00 | 2:35 | 13 | 72 | 12 | 97 | 95 | 114 | 74
+15:25:30 | 3:05 | 14 | 72 | 12 | 97 | 95 | 114 | 74
+15:26:00 | 3:35 | 14 | 72 | 12 | 97 | 95 | 114 | 74
+15:26:30 | 4:05 | 14 | 72 | 12 | 97 | 95 | 114 | 74
+15:27:00 | 4:35 | 14 | 72 | 12 | 98 | 95 | 114 | 74
+15:27:30 | 5:05 | 13 | 72 | 12 | 98 | 95 | 114 | 74
+15:28:00 | 5:35 | 14 | 72 | 12 | 98 | 95 | 114 | 74
+15:28:30 | 6:05 | 14 | 71 | 12 | 98 | 95 | 114 | 74
+15:29:00 | 6:35 | 14 | 71 | 12 | 98 | 95 | 114 | 74
+15:29:31 | 7:05 | 14 | 71 | 12 | 98 | 95 | 114 | 73
+15:30:01 | 7:35 | 14 | 71 | 12 | 98 | 95 | 114 | 74
+15:30:31 | 8:05 | 13 | 71 | 12 | 98 | 95 | 114 | 74
+15:31:01 | 8:35 | 14 | 71 | 12 | 98 | 95 | 114 | 74
+15:31:31 | 9:05 | 14 | 71 | 12 | 98 | 95 | 114 | 74

@@ -105,12 +105,12 @@ def _add_annotated_table(doc, annotated_log: list[dict]):
     table = doc.add_table(rows=1, cols=len(TABLE_COLUMNS))
     table.style = "Table Grid"
     table.autofit = False
-    for column, width in zip(table.columns, COLUMN_WIDTHS):
+    for column, width in zip(table.columns, COLUMN_WIDTHS, strict=True):
         column.width = width
 
     header_row = table.rows[0]
     _repeat_as_header_row(header_row)
-    for cell, width, title in zip(header_row.cells, COLUMN_WIDTHS, TABLE_COLUMNS):
+    for cell, width, title in zip(header_row.cells, COLUMN_WIDTHS, TABLE_COLUMNS, strict=True):
         cell.width = width
         _write_cell(cell, title, bold=True, color=MUTED)
         _shade(cell, GRAY_BG)
@@ -126,7 +126,9 @@ def _add_annotated_table(doc, annotated_log: list[dict]):
             e.get("detail") or "",
         )
         cells = table.add_row().cells
-        for cell, width, value in zip(cells, COLUMN_WIDTHS, values):
+        # values is one short of cells/COLUMN_WIDTHS: the last (Feedback) cell
+        # is written separately below because it has color/italic styling.
+        for cell, width, value in zip(cells, COLUMN_WIDTHS, values, strict=False):
             cell.width = width
             _write_cell(cell, str(value))
         cells[-1].width = COLUMN_WIDTHS[-1]

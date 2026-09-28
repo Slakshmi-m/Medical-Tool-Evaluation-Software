@@ -6,12 +6,12 @@ mostly guard against accidental regressions when the configs are edited
 import unittest
 
 from app.models.scenario_config import (
-    SCENARIOS,
-    get_scenario,
     ABCDE_RANK,
-    VITAL_THRESHOLDS,
-    VITAL_RESPONSE_WINDOW_BY_SEVERITY,
     PATIENT_TALK_EXEMPTION_WINDOW_S,
+    SCENARIOS,
+    VITAL_RESPONSE_WINDOW_BY_SEVERITY,
+    VITAL_THRESHOLDS,
+    get_scenario,
 )
 
 
@@ -84,8 +84,8 @@ class TestVitalThresholds(unittest.TestCase):
 
     def test_all_seven_vital_log_columns_have_thresholds(self):
         self.assertEqual(
-        set(VITAL_THRESHOLDS.keys()), {"GCS", "HR", "RR", "OXY", "MEAN", "SYS", "DIA"}
-    )  
+            set(VITAL_THRESHOLDS.keys()), {"GCS", "HR", "RR", "OXY", "MEAN", "SYS", "DIA"}
+        )
 
 
 class TestVitalActionMapCoverage(unittest.TestCase):

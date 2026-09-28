@@ -90,13 +90,16 @@
 
   @media print {
     h1, .subtitle, .panel.upload-panel, .dropdown { display: none !important; }
-    .print-only { display: block; margin-bottom: 16px; }
-    .print-only h2 { margin: 0 0 4px; }
-    .print-only .meta { color: var(--muted); font-size: 0.85rem; }
+    .print-only { display: block; margin-bottom: 12px; }
+    .print-only .meta { color: var(--muted); font-size: 0.8rem; }
     .wrap { max-width: none; }
-    .panel { box-shadow: none; border: 1px solid #999; }
+    body { padding: 12px 16px; }
+    .panel { box-shadow: none; border: 1px solid #999; break-inside: auto; }
     td.feedback { overflow-wrap: anywhere; }
     .action-col { white-space: normal; }
+    /* Repeat the table header on every printed page and keep each row intact. */
+    thead { display: table-header-group; }
+    tr { page-break-inside: avoid; break-inside: avoid; }
     .stat, tr.flagged, tr.incorrect, tr.not-evaluated {
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
@@ -266,9 +269,9 @@ function render(data) {
   // affected ROWS. Used only for the warning text below, not the stat grid.
   const unmappedTypesCount = (data.unmapped_actions || []).length;
 
+  // Print-only line: just a timestamp -- the panel below already shows the scenario.
   let html = '<div class="print-only">';
-  html += `<h2>VR Evaluation Tool &mdash; Evaluation Report</h2>`;
-  html += `<div class="meta">Scenario: ${escapeHtml(data.scenario || data.scenario_id_used || '?')} &nbsp;|&nbsp; Generated: ${new Date().toLocaleString()}</div>`;
+  html += `<div class="meta">Generated: ${escapeHtml(new Date().toLocaleString())}</div>`;
   html += '</div>';
 
   html += '<div class="panel">';

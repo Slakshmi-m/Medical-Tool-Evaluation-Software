@@ -3,7 +3,7 @@ still fully functional, so it needs the same coverage as anything else."""
 
 import unittest
 
-from app.models.scoring import build_report, DEDUCTIONS
+from app.models.scoring import DEDUCTIONS, build_report
 
 
 class TestBuildReport(unittest.TestCase):
@@ -22,13 +22,17 @@ class TestBuildReport(unittest.TestCase):
         self.assertEqual(report["subscores"]["completeness"], 100)
 
     def test_omission_deducts_from_completeness_only(self):
-        findings = [{"code": "OMISSION", "action": "address_patient", "time_s": None, "note": "missing"}]
+        findings = [
+            {"code": "OMISSION", "action": "address_patient", "time_s": None, "note": "missing"}
+        ]
         report = build_report(findings, "Test Scenario")
         self.assertEqual(report["subscores"]["completeness"], 100 - DEDUCTIONS["OMISSION"])
         self.assertEqual(report["subscores"]["safety"], 100)
 
     def test_score_never_goes_below_zero(self):
-        findings = [{"code": "INCORRECT", "action": "x", "time_s": i, "note": "n"} for i in range(10)]
+        findings = [
+            {"code": "INCORRECT", "action": "x", "time_s": i, "note": "n"} for i in range(10)
+        ]
         report = build_report(findings, "Test Scenario")
         self.assertEqual(report["overall_score"], 0)
 
@@ -48,7 +52,9 @@ class TestBuildReport(unittest.TestCase):
         self.assertTrue(any("(1:05)" in line for line in report["feedback"]))
 
     def test_feedback_lines_omit_time_prefix_when_time_unknown(self):
-        findings = [{"code": "OMISSION", "action": "address_patient", "time_s": None, "note": "missing"}]
+        findings = [
+            {"code": "OMISSION", "action": "address_patient", "time_s": None, "note": "missing"}
+        ]
         report = build_report(findings, "Test Scenario")
         self.assertFalse(report["feedback"][0].startswith("("))
 

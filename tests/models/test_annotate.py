@@ -1,17 +1,19 @@
 """Tests for app.models.annotate -- the per-action feedback annotator that
 is now the tool's primary output."""
 
-import unittest
-import sys
 import os
+import sys
+import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
-from tests.helpers import ev
-
 from app.models.annotate import (
-    build_annotated_log, render_annotated_text, summarize_annotated_log, NOT_EVALUATED_NOTE,
+    NOT_EVALUATED_NOTE,
+    build_annotated_log,
+    render_annotated_text,
+    summarize_annotated_log,
 )
 from app.models.scenario_config import get_scenario
+from tests.helpers import ev
 
 
 class TestBuildAnnotatedLog(unittest.TestCase):
@@ -37,14 +39,28 @@ class TestBuildAnnotatedLog(unittest.TestCase):
 
     def test_finding_note_attached_to_matching_event(self):
         events = [ev(0, "pulse_check")]
-        findings = [{"action": "pulse_check", "time_s": 0, "code": "CORRECT_BUT_MISORDERED", "note": "test note"}]
+        findings = [
+            {
+                "action": "pulse_check",
+                "time_s": 0,
+                "code": "CORRECT_BUT_MISORDERED",
+                "note": "test note",
+            }
+        ]
         annotated = build_annotated_log(events, findings, self.config)
         self.assertEqual(annotated[0]["feedback"], "test note")
         self.assertEqual(annotated[0]["feedback_code"], "CORRECT_BUT_MISORDERED")
 
     def test_unresolved_omission_attached_to_first_event(self):
         events = [ev(5, "pulse_check"), ev(10, "gcs_check")]
-        findings = [{"action": "address_patient", "time_s": None, "code": "OMISSION", "note": "missing airway step"}]
+        findings = [
+            {
+                "action": "address_patient",
+                "time_s": None,
+                "code": "OMISSION",
+                "note": "missing airway step",
+            }
+        ]
         annotated = build_annotated_log(events, findings, self.config)
         self.assertIn("missing airway step", annotated[0]["feedback"])
         # the second event, unrelated, should be unaffected
@@ -53,13 +69,20 @@ class TestBuildAnnotatedLog(unittest.TestCase):
     def test_multiple_findings_on_one_event_joined_and_most_severe_code_wins(self):
         events = [ev(0, "pulse_check")]
         findings = [
-            {"action": "pulse_check", "time_s": 0, "code": "CORRECT_BUT_MISORDERED", "note": "note1"},
+            {
+                "action": "pulse_check",
+                "time_s": 0,
+                "code": "CORRECT_BUT_MISORDERED",
+                "note": "note1",
+            },
             {"action": "pulse_check", "time_s": 0, "code": "INCORRECT", "note": "note2"},
         ]
         annotated = build_annotated_log(events, findings, self.config)
         self.assertIn("note1", annotated[0]["feedback"])
         self.assertIn("note2", annotated[0]["feedback"])
-        self.assertEqual(annotated[0]["feedback_code"], "INCORRECT")  # higher severity than MISORDERED
+        self.assertEqual(
+            annotated[0]["feedback_code"], "INCORRECT"
+        )  # higher severity than MISORDERED
 
     def test_preserves_original_event_fields(self):
         events = [ev(0, "pulse_check", actor="Siegrid", detail="Radialis")]
@@ -86,11 +109,18 @@ class TestRenderAnnotatedText(unittest.TestCase):
         self.assertEqual(text, "")
 
     def test_line_format_includes_all_fields(self):
-        annotated = [{
-            "time_s": 65, "actor": "Diane", "action": "pulse_check",
-            "action_raw": "Puls messen", "status": "start", "detail": "Radialis",
-            "feedback": None, "feedback_code": None,
-        }]
+        annotated = [
+            {
+                "time_s": 65,
+                "actor": "Diane",
+                "action": "pulse_check",
+                "action_raw": "Puls messen",
+                "status": "start",
+                "detail": "Radialis",
+                "feedback": None,
+                "feedback_code": None,
+            }
+        ]
         text = render_annotated_text(annotated)
         self.assertIn("1:05", text)
         self.assertIn("Diane", text)
@@ -99,20 +129,34 @@ class TestRenderAnnotatedText(unittest.TestCase):
         self.assertIn("Radialis", text)
 
     def test_feedback_appended_after_detail_with_space(self):
-        annotated = [{
-            "time_s": 0, "actor": "Diane", "action": "pulse_check",
-            "action_raw": "Puls messen", "status": "start", "detail": "Radialis",
-            "feedback": "korrekt", "feedback_code": "CORRECT_NO_ISSUE",
-        }]
+        annotated = [
+            {
+                "time_s": 0,
+                "actor": "Diane",
+                "action": "pulse_check",
+                "action_raw": "Puls messen",
+                "status": "start",
+                "detail": "Radialis",
+                "feedback": "korrekt",
+                "feedback_code": "CORRECT_NO_ISSUE",
+            }
+        ]
         text = render_annotated_text(annotated)
         self.assertIn("Radialis korrekt", text)
 
     def test_feedback_becomes_detail_when_detail_empty(self):
-        annotated = [{
-            "time_s": 0, "actor": "Diane", "action": "pulse_check",
-            "action_raw": "Puls messen", "status": "start", "detail": "",
-            "feedback": "korrekt", "feedback_code": "CORRECT_NO_ISSUE",
-        }]
+        annotated = [
+            {
+                "time_s": 0,
+                "actor": "Diane",
+                "action": "pulse_check",
+                "action_raw": "Puls messen",
+                "status": "start",
+                "detail": "",
+                "feedback": "korrekt",
+                "feedback_code": "CORRECT_NO_ISSUE",
+            }
+        ]
         text = render_annotated_text(annotated)
         lines = text.strip().splitlines()
         self.assertTrue(lines[-1].endswith("korrekt"))
@@ -131,8 +175,10 @@ class TestSummarizeAnnotatedLog(unittest.TestCase):
 
     def test_counts_each_category(self):
         counts = summarize_annotated_log(self.log)
-        self.assertEqual(counts, {"total_actions": 5, "korrekt": 1, "flagged": 2,
-                                  "not_evaluated": 1, "no_feedback": 1})
+        self.assertEqual(
+            counts,
+            {"total_actions": 5, "korrekt": 1, "flagged": 2, "not_evaluated": 1, "no_feedback": 1},
+        )
 
     def test_patient_talk_rows_excluded(self):
         counts = summarize_annotated_log(self.log)

@@ -10,7 +10,7 @@ ABCDE_RANK = {"A": 1, "B": 2, "C": 3, "D": 4, "E": 5}
 
 # How long "already talking when the student enters" is allowed to look,
 # relative to the first logged action, before it no longer counts as
-# spontaneous/pre-existing speech (Q1's exemption). 
+# spontaneous/pre-existing speech (Q1's exemption).
 PATIENT_TALK_EXEMPTION_WINDOW_S = 30
 
 # Approximate standard adult clinical reference ranges, used by
@@ -19,18 +19,18 @@ PATIENT_TALK_EXEMPTION_WINDOW_S = 30
 # textbook ranges, not scenario-specific values confirmed by the
 # professor - worth a sanity check if scoring looks off on a given vital.
 VITAL_THRESHOLDS = {
-    "OXY": {"abnormal_low": 94, "critical_low": 90},       # SpO2 %
-    "SYS": {"abnormal_low": 90, "critical_low": 80},       # systolic BP
-    "MEAN": {"abnormal_low": 65, "critical_low": 55},      # MAP
-    "DIA": {"abnormal_low": 60, "critical_low": 50},       # diastolic BP  <- new
+    "OXY": {"abnormal_low": 94, "critical_low": 90},  # SpO2 %
+    "SYS": {"abnormal_low": 90, "critical_low": 80},  # systolic BP
+    "MEAN": {"abnormal_low": 65, "critical_low": 55},  # MAP
+    "DIA": {"abnormal_low": 60, "critical_low": 50},  # diastolic BP  <- new
     "HR": {"abnormal_high": 100, "critical_high": 130, "abnormal_low": 50},
     "RR": {"abnormal_high": 20, "critical_high": 30, "abnormal_low": 10},
     "GCS": {"abnormal_low": 13, "critical_low": 8},
 }
 
 # How long the student has to respond once a vital first crosses into
-# "abnormal" territory before it counts as delayed, in seconds. 
-# This varies by how urgent the scenario's severity level makes things, 
+# "abnormal" territory before it counts as delayed, in seconds.
+# This varies by how urgent the scenario's severity level makes things,
 # so it's keyed by severity here
 # rather than being one constant. Still a first-pass estimate.
 VITAL_RESPONSE_WINDOW_BY_SEVERITY = {3: 60, 2: 90, 1: 120}
@@ -77,14 +77,14 @@ HEMORRHAGE_L3 = {
         "intubation": None,
     },
     "vital_action_map": {
-    "OXY": ["oxygen"],
-    "SYS": ["infusion", "norepinephrine"],
-    "MEAN": ["infusion", "norepinephrine"],
-    "DIA": ["infusion", "norepinephrine"],
-    "HR": ["infusion", "norepinephrine"],
-    "RR": ["oxygen"],
-    "GCS": ["infusion", "norepinephrine"],
-},
+        "OXY": ["oxygen"],
+        "SYS": ["infusion", "norepinephrine"],
+        "MEAN": ["infusion", "norepinephrine"],
+        "DIA": ["infusion", "norepinephrine"],
+        "HR": ["infusion", "norepinephrine"],
+        "RR": ["oxygen"],
+        "GCS": ["infusion", "norepinephrine"],
+    },
     "contraindicated_actions": {
         "ketamine": "no anesthesia induction indicated in this scenario",
         "sufentanil": "no anesthesia induction indicated in this scenario",
@@ -98,7 +98,11 @@ HEMORRHAGE_L3 = {
         "patch_removal": "correct decision, but secondary priority compared to the core ABCDE steps",
     },
     "special_rules": [
-        {"type": "must_follow_any", "action": "ultrasound", "after": ["chest_palpation", "abdomen_palpation"]},
+        {
+            "type": "must_follow_any",
+            "action": "ultrasound",
+            "after": ["chest_palpation", "abdomen_palpation"],
+        },
     ],
 }
 
@@ -131,7 +135,7 @@ PE_L2 = {
         "ecg_3lead": "C",
         "monitoring": None,
         "equipment_fetch": None,
-        "ultrasound": None,   # special_rules below: must follow physical exam
+        "ultrasound": None,  # special_rules below: must follow physical exam
         "defibrillator": None,
         "wells_genfer_score": None,
         "leave_room": None,
@@ -140,18 +144,22 @@ PE_L2 = {
         "gcs_check": "D",
     },
     "vital_action_map": {
-    "OXY": ["oxygen"],
-    "SYS": ["infusion", "norepinephrine"],
-    "MEAN": ["infusion", "norepinephrine"],
-    "DIA": ["infusion", "norepinephrine"],
-    "HR": ["oxygen", "infusion"],
-    "RR": ["oxygen"],
-    "GCS": ["oxygen", "infusion"],
+        "OXY": ["oxygen"],
+        "SYS": ["infusion", "norepinephrine"],
+        "MEAN": ["infusion", "norepinephrine"],
+        "DIA": ["infusion", "norepinephrine"],
+        "HR": ["oxygen", "infusion"],
+        "RR": ["oxygen"],
+        "GCS": ["oxygen", "infusion"],
     },
     "contraindicated_actions": {},
     "low_value_actions": {},
     "special_rules": [
-        {"type": "must_follow_any", "action": "ultrasound", "after": ["chest_palpation", "abdomen_palpation"]},
+        {
+            "type": "must_follow_any",
+            "action": "ultrasound",
+            "after": ["chest_palpation", "abdomen_palpation"],
+        },
     ],
 }
 
@@ -187,13 +195,13 @@ HYPOGLYCEMIA_L1 = {
         "ecg_3lead": "C",
     },
     "vital_action_map": {
-    "GCS": ["glucose_administration", "infusion"],
-    "HR": ["glucose_administration", "infusion"],
-    "RR": ["glucose_administration", "infusion"],
-    "OXY": ["glucose_administration", "infusion"],
-    "SYS": ["glucose_administration", "infusion"],
-    "MEAN": ["glucose_administration", "infusion"],
-    "DIA": ["glucose_administration", "infusion"],
+        "GCS": ["glucose_administration", "infusion"],
+        "HR": ["glucose_administration", "infusion"],
+        "RR": ["glucose_administration", "infusion"],
+        "OXY": ["glucose_administration", "infusion"],
+        "SYS": ["glucose_administration", "infusion"],
+        "MEAN": ["glucose_administration", "infusion"],
+        "DIA": ["glucose_administration", "infusion"],
     },
     "contraindicated_actions": {},
     "low_value_actions": {
@@ -208,12 +216,12 @@ HYPOGLYCEMIA_L1 = {
         "correct_route_actions": ["infusion"],
         "correct_route_requires_detail_keyword": "glukose",
         "note": "blood glucose was critically low; oral glucose is not sufficient - "
-                "IV glucose/infusion is expected instead",
+        "IV glucose/infusion is expected instead",
     },
 }
 
 # --------------------------------------------------------------------------
-# 4.4 Healthy (Level 1) 
+# 4.4 Healthy (Level 1)
 # --------------------------------------------------------------------------
 HEALTHY_L1 = {
     "scenario_id": "healthy_l1",
@@ -242,30 +250,29 @@ HEALTHY_L1 = {
         "temperature_check": "E",
     },
     "vital_action_map": {
-    "OXY": ["oxygen"],
-    "SYS": ["infusion", "norepinephrine"],
-    "MEAN": ["infusion", "norepinephrine"],
-    "DIA": ["infusion", "norepinephrine"],
-    "HR": ["infusion", "norepinephrine"],
-    "RR": ["oxygen"],
-    "GCS": ["infusion", "norepinephrine"],
+        "OXY": ["oxygen"],
+        "SYS": ["infusion", "norepinephrine"],
+        "MEAN": ["infusion", "norepinephrine"],
+        "DIA": ["infusion", "norepinephrine"],
+        "HR": ["infusion", "norepinephrine"],
+        "RR": ["oxygen"],
+        "GCS": ["infusion", "norepinephrine"],
     },
     "contraindicated_actions": {},
     "low_value_actions": {},
     "special_rules": [
-        {"type": "must_follow_any", "action": "neuro_exam", "after": ["address_patient", "check_breathing"]},
+        {
+            "type": "must_follow_any",
+            "action": "neuro_exam",
+            "after": ["address_patient", "check_breathing"],
+        },
     ],
 }
 
-SCENARIOS = {
-    cfg["scenario_id"]: cfg
-    for cfg in [HEMORRHAGE_L3, PE_L2, HYPOGLYCEMIA_L1, HEALTHY_L1]
-}
+SCENARIOS = {cfg["scenario_id"]: cfg for cfg in [HEMORRHAGE_L3, PE_L2, HYPOGLYCEMIA_L1, HEALTHY_L1]}
 
 
 def get_scenario(scenario_id: str) -> dict:
     if scenario_id not in SCENARIOS:
-        raise KeyError(
-            f"Unknown scenario_id '{scenario_id}'. Available: {sorted(SCENARIOS)}"
-        )
+        raise KeyError(f"Unknown scenario_id '{scenario_id}'. Available: {sorted(SCENARIOS)}")
     return SCENARIOS[scenario_id]

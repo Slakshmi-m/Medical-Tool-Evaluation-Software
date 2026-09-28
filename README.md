@@ -32,7 +32,16 @@ app/
   templates/
     index.html                    the frontend: upload form, summary panel, annotated table
 tests/                          189 unit tests, mirroring app/ (see "Running the tests" below)
+
+PROJECT_OVERVIEW.md           the project: data, clinical rules, open questions
+docs/                         the clinical reference the rules are built on
+data/clean_logs/              test inputs + annotations.csv (ground truth)
+tools/exe_build/              packs the app into an .exe for the UKK computers
 ```
+
+**Start with `PROJECT_OVERVIEW.md`.** The source documents it refers to (the
+annotated `.docx` logs, the meeting transcript, the recordings) are in Sciebo,
+not in this repo — what is kept here is the extract.
 
 
 ## What it does
@@ -87,19 +96,8 @@ Postman against the same base URL for the raw API.
    print-to-PDF) or **Word Report** (a landscape `.docx` with the same
    header, summary and color-coded table, editable in Word).
 
-Same-origin only right now (frontend and API share host:port via
-`run.py`) -- no CORS configuration needed.
-
-## Test it in Postman
-
-1. Open Postman → Import → select `postman_collection.json` from this folder.
-2. Run **Health check** first to confirm the server is reachable.
-3. Run **Evaluate — upload PDF log directly** or **upload DOCX log directly**:
-   select a file in the Body tab's `file` field. Scenario is auto-detected
-   from the header unless you fill in the `scenario_id` field.
-4. Look at `annotated_log_text` in the response body.
-5. Try the other pre-built requests, or write your own body against
-   `/evaluate/raw`.
+For the raw API: import `postman_collection.json` into Postman, or hit the
+endpoints listed below directly.
 
 ## Endpoints
 
@@ -156,12 +154,6 @@ report as a `.docx` attachment named
 `evaluation_<scenario_id_used>_<YYYYMMDD-HHMM>.docx`. Nothing is stored
 server-side.
 
-**Validated against real, clean (no-instructor-comment) production logs**
-for all three scenario types — Hemorrhage L3, PE L2, and Healthy L1 — in
-both PDF and DOCX format, through the live restructured server (not just
-direct function calls). Results match the flat-file version exactly:
-same event counts, same `korrekt` counts, `unmapped_actions: []` for all
-three.
 
 ## Running the tests
 
@@ -182,13 +174,20 @@ tests/
   helpers.py    shared event-dict factory used by the Model-layer tests
 ```
 
-Model tests use synthetic event dicts (no Flask, no I/O). Service tests
-for PDF/DOCX generate small in-memory files with `pypdf`/`python-docx`
-directly, so extraction is tested against real bytes, not mocks. Controller
-tests use Flask's `test_client()` — no live server process needed — and
-include regression tests for the two real bugs found earlier: Rule 2
-attaching a finding to a Stop line instead of its Start line, and
-`rule_low_bg_route` never firing on genuine raw-log-parsed input.
+Model tests use synthetic event dicts (no Flask, no I/O). Service tests for
+PDF/DOCX generate small in-memory files with `pypdf`/`python-docx` directly,
+so extraction is tested against real bytes, not mocks. Controller tests use
+Flask's `test_client()` — no live server process needed.
+
+## Formatting and linting
+
+Ruff is configured in `pyproject.toml`. Install once (`pip install ruff`),
+then before committing:
+
+```bash
+python -m ruff check .    # or: ruff check --fix .
+python -m ruff format .
+```
 
 ## Known limitations (prototype, not production)
 
