@@ -1,0 +1,69 @@
+Modul: Station
+Patient: Lungenarterienembolie (Stufe 2)
+Datum: 31.08.2026
+Start: 16:04:32
+Ende: 16:10:31
+Dauer: 5:58
+Entscheidung: Koronarangiographie mit PCI
+NPC Team: -
+
+Aktion Log:
+16:05:08 | 0:35 | Siegrid | Puls messen | Start | Radialis
+16:05:14 | 0:42 | Siegrid | NPC beauftragen | Start | NPC rufen: Pflege (Sascha)
+16:05:14 | 0:42 | Siegrid | NPC beauftragen | Start | NPC rufen: Medizin (Charlie)
+16:05:18 | 0:45 | Siegrid | Puls messen | Stop | Puls schwach
+16:05:54 | 1:21 | Siegrid | NPC beauftragen | Start | Sascha -> Hole Gegenstand | Notfallkoffer, EKG, Ultraschall, Monitor, Infusionsmaterial
+16:05:54 | 1:22 | Sascha | Hole Gegenstand | Start | Notfallkoffer, EKG, Ultraschall, Monitor, Infusionsmaterial
+16:06:09 | 1:36 | Siegrid | Patient entkleiden | Start |
+16:06:23 | 1:51 | Siegrid | NPC beauftragen | Start | Charlie -> Palpation | Thorax
+16:06:24 | 1:51 | Charlie | Palpation | Start | Thorax
+16:06:29 | 1:56 | Siegrid | Patient entkleiden | Stop |
+16:06:31 | 1:58 | Charlie | Palpation | Stop | stabil
+16:06:36 | 2:03 | Siegrid | PVK | Start | Anlage links
+16:06:41 | 2:08 | Siegrid | PVK | Warning | Nicht auf Desinfektion gewartet
+16:06:43 | 2:10 | Siegrid | PVK | Stop |
+16:06:48 | 2:16 | Siegrid | ReCap | Start | Links
+16:06:53 | 2:21 | Siegrid | ReCap | Stop | Langsam
+16:06:57 | 2:25 | Siegrid | Neurologische Untersuchung | Start |
+16:07:00 | 2:27 | Sascha | Hole Gegenstand | Stop |
+16:07:07 | 2:35 | Siegrid | Neurologische Untersuchung | Stop | Keine Anzeichen für eine Fazialisparese,
+Arme können gehoben werden, Sprache normal
+16:07:07 | 2:35 | Siegrid | NPC beauftragen | Start | Charlie -> Ultraschall |
+16:07:08 | 2:35 | Charlie | Ultraschall | Start |
+16:07:22 | 2:50 | Siegrid | Blutdruckmanschette | Start | Anlage rechts
+16:07:23 | 2:50 | Siegrid | Monitor anbauen | Start |
+16:07:23 | 2:50 | Siegrid | Pulsoxymetrie | Start | Anlage Rechts
+16:07:24 | 2:52 | Siegrid | EKG 3-Kanal | Start | Anlage 3-Kanal
+16:07:26 | 2:54 | Siegrid | EKG 12-Kanal | Start |
+16:07:35 | 3:03 | Siegrid | Infusion | Start | (Gabe) Vollelektrolytlösung, 500ml
+16:08:09 | 3:36 | Siegrid | Monitor anbauen | Stop |
+16:08:13 | 3:40 | Siegrid | Sauerstoffgabe | Start | Anlage Sauerstoffmaske
+16:08:15 | 3:43 | Siegrid | Infusion | Stop |
+16:08:25 | 3:52 | Siegrid | Sauerstoffgabe | Start | Fluss 9,1
+16:08:26 | 3:54 | Siegrid | EKG 12-Kanal | Stop |
+16:08:51 | 4:19 | Charlie | Ultraschall | Stop |
+16:08:52 | 4:19 | Siegrid | NPC beauftragen | Start | Sascha -> Hole Gegenstand | Defibrillator, Stationsmedikamente
+16:08:52 | 4:20 | Sascha | Hole Gegenstand | Start | Defibrillator, Stationsmedikamente
+16:09:22 | 4:50 | Siegrid | Palpation | Start | Thorax
+16:09:27 | 4:55 | Siegrid | Palpation | Stop | stabil
+16:09:59 | 5:26 | Sascha | Hole Gegenstand | Stop |
+16:10:03 | 5:31 | Siegrid | Defibrillator | Start | Defibrillator angeschlossen
+
+Vital Log:
+Uhrzeit | Zeit | GCS | HR | RR | OXY | MEAN | SYS | DIA
+16:05:08 | 0:35 | 15 | 152 | 29 | 82 | 76 | 86 | 65
+16:05:38 | 1:05 | 15 | 150 | 30 | 83 | 76 | 86 | 65
+16:06:08 | 1:36 | 15 | 146 | 31 | 84 | 75 | 86 | 63
+16:06:38 | 2:06 | 15 | 143 | 30 | 85 | 76 | 87 | 64
+16:07:08 | 2:36 | 15 | 140 | 29 | 86 | 76 | 88 | 64
+16:07:38 | 3:06 | 15 | 140 | 29 | 87 | 76 | 88 | 64
+16:08:08 | 3:36 | 15 | 140 | 29 | 88 | 76 | 88 | 64
+16:08:38 | 4:06 | 15 | 138 | 26 | 98 | 76 | 88 | 63
+16:09:08 | 4:36 | 15 | 131 | 24 | 99 | 76 | 90 | 62
+16:09:38 | 5:06 | 15 | 131 | 25 | 100 | 77 | 90 | 62
+16:10:08 | 5:36 | 15 | 132 | 25 | 100 | 77 | 90 | 62
+
+Patient Talk Log:
+16:05:00 | 0:27 | Ich habe mich schon versucht aufzusetzen, weil ich so schwer Luft bekomme, aber mir wird ganz schwindelig.
+16:07:00 | 2:27 | Ich habe das Gefühl, mein Herz rast.
+16:08:37 | 4:04 | Hilfe, das tut so weh!

@@ -1,0 +1,70 @@
+Modul: Station
+Patient: Lungenarterienembolie (Stufe 2)
+Dauer: 9:02
+Entscheidung: Koronarangiographie mit PCI
+Log:
+11:18:15 | 1:59 | Diane | NPC beauftragen | Start | NPC rufen: Medizin ()
+11:18:16 | 1:59 | Diane | NPC beauftragen | Start | NPC rufen: Pflege ()
+11:18:29 | 2:12 | Diane | Patient entkleiden | Start | (
+11:18:32 | 2:15 | Diane | Patient entkleiden | Stop |
+11:18:48 | 2:32 | Diane | NPC beauftragen | Start | Sascha -> Hole Gegenstand | Notfallkoffer, EKG, Ultraschall, Monitor, Infusionsmaterial
+11:18:49 | 2:32 | Sascha | Hole Gegenstand | Start | Notfallkoffer, EKG, Ultraschall, Monitor, Infusionsmaterial
+11:18:55 | 2:39 | Diane | NPC beauftragen | Start | Robin -> PVK | Anlage links (
+11:18:56 | 2:39 | Robin | PVK | Start | Anlage links
+11:19:01 | 2:44 | Diane | Palpation | Start | Thorax (
+11:19:02 | 2:46 | Robin | PVK | Stop |
+11:19:04 | 2:47 | Diane | Palpation | Stop | stabil
+11:19:10 | 2:54 | Diane | Palpation | Start | Abdomen (
+11:19:13 | 2:57 | Diane | Palpation | Stop | weich
+11:19:19 | 3:03 | Diane | GCS | Start | (
+11:19:22 | 3:06 | Diane | GCS | Stop | GCS 15
+11:19:27 | 3:10 | Diane | Neurologische Untersuchung | Start | (
+11:19:28 | 3:12 | Sascha | Hole Gegenstand | Stop |
+11:19:30 | 3:13 | Diane | Neurologische Untersuchung | Stop | Keine Anzeichen für eine Fazialisparese,
+Arme können gehoben werden, Sprache normal
+11:19:33 | 3:17 | Diane | Wells/Genfer-Score | Start |
+11:19:36 | 3:20 | Diane | Wells/Genfer-Score | Stop | Wells 7 | Genfer 11 (
+11:19:39 | 3:23 | Diane | ReCap | Start | Rechts
+11:19:44 | 3:28 | Diane | ReCap | Stop | Langsam
+11:19:46 | 3:30 | Diane | Puls messen | Start | Radialis
+11:19:56 | 3:40 | Diane | Puls messen | Stop | Puls schwach
+11:20:04 | 3:48 | Diane | Monitor anbauen | Start |
+11:20:04 | 3:48 | Diane | EKG 3-Kanal | Start | Anlage 3-Kanal
+11:20:05 | 3:48 | Diane | Blutdruckmanschette | Start | Anlage rechts
+11:20:05 | 3:49 | Diane | Pulsoxymetrie | Start | Anlage Rechts
+11:20:08 | 3:52 | Diane | Monitor anbauen | Stop |
+11:20:17 | 4:01 | Diane | NPC beauftragen | Start | Robin -> Ultraschall |
+11:20:18 | 4:01 | Robin | Ultraschall | Start |
+11:20:25 | 4:08 | Diane | Infusion | Start | (Vorbereiten) Vollelektrolytlösung, 1000ml
+11:20:28 | 4:11 | Diane | Infusion | Stop |
+11:20:31 | 4:14 | Diane | Sauerstoffgabe | Start | Anlage Sauerstoffmaske
+11:20:38 | 4:22 | Diane | Sauerstoffgabe | Start | Fluss 7,2 (
+11:20:49 | 4:33 | Diane | NPC beauftragen | Start | Sascha -> Temperatur messen |
+11:20:50 | 4:33 | Sascha | Temperatur messen | Start |
+11:20:50 | 4:33 | Sascha | Temperatur messen | Cancel | Thermometer nicht verfügbar
+11:21:14 | 4:58 | Diane | NPC beauftragen | Start | Sascha -> Hole Gegenstand | Thermometer, Stethoskop, Defibrillator, Stationsmedikamente
+11:21:14 | 4:58 | Sascha | Hole Gegenstand | Start | Thermometer, Stethoskop, Defibrillator, Stationsmedikamente
+11:21:29 | 5:12 | Diane | NPC beauftragen | Start | Robin -> EKG 12-Kanal |
+11:21:34 | 5:18 | Diane | EKG 12-Kanal | Start |
+11:21:37 | 5:21 | Diane | EKG 12-Kanal | Stop |
+11:21:52 | 5:36 | Sascha | Hole Gegenstand | Stop |
+11:22:02 | 5:45 | Robin | Ultraschall | Stop |
+11:22:14 | 5:58 | Diane | NPC beauftragen | Start | Robin -> Auskultation |  (
+11:22:15 | 5:58 | Robin | Auskultation | Start |
+11:22:19 | 6:03 | Robin | Auskultation | Info | Thorax okay
+11:22:22 | 6:06 | Robin | Auskultation | Info | Abdomen okay
+11:22:23 | 6:07 | Robin | Auskultation | Stop |
+11:22:57 | 6:40 | Sascha | Medikament | Stop |
+11:22:58 | 6:41 | Diane | Infusion | Start | (Gabe) Vollelektrolytlösung, 1000ml (
+11:23:01 | 6:44 | Diane | Infusion | Stop |
+11:23:15 | 6:58 | Diane | Medikament | Stop |
+11:23:17 | 7:01 | Diane | NPC beauftragen | Start | Robin -> Ultraschall |
+11:23:18 | 7:01 | Robin | Ultraschall | Start |
+11:23:39 | 7:22 | Diane | NPC beauftragen | Start | Sascha -> Blutentnahme | BSG, Serum, BGA, EDTA klein, EDTA groß, Citrat
+11:23:39 | 7:23 | Sascha | Blutentnahme | Start | BSG, Serum, BGA, EDTA klein, EDTA groß, Citrat (
+11:23:44 | 7:27 | Sascha | Blutentnahme | Stop |
+11:23:46 | 7:29 | Diane | NPC beauftragen | Start | Robin -> Raum verlassen |
+11:24:09 | 7:52 | Diane | Medikament | Start | Midazolam 5,0 mg
+11:24:15 | 7:58 | Diane | Medikament | Stop |
+11:25:02 | 8:45 | Robin | Ultraschall | Stop |
+11:25:02 | 8:46 | Robin | Raum verlassen | Start |

@@ -26,9 +26,10 @@ env/
 coverage.xml
 htmlcov/
 
-# IDEs
+# IDEs / AI tooling (local settings)
 .vscode/
 .idea/
+.claude/
 *.swp
 *.swo
 
@@ -44,3 +45,15 @@ logs/
 uploads/
 *.pdf
 *.docx
+# (Source .docx/.pdf stay out of the repo anyway - they live in Sciebo.
+#  What the repo keeps is the extract: data/clean_logs/ and docs/.)
+
+# exe build (tools/exe_build) - artefacts, rebuilt by build_exe_onefile.bat
+build_onefile/
+dist_onefile/
+*.exe
+
+# Raw media: audio/video of real people. Never commit these.
+*.m4a
+*.mp4
+*.wav

@@ -1,0 +1,8 @@
+# Default: let git normalise the text files it recognises.
+* text=auto
+
+# Exception: the test inputs and ground truth under data/ must stay byte-exact.
+# strip_annotations.py writes LF on every OS on purpose, so that regenerating
+# them produces no diff. Without this, core.autocrlf=true on Windows checks them
+# out as CRLF and every regeneration marks the whole folder as modified.
+data/** -text

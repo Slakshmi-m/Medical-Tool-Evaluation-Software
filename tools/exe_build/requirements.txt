@@ -1,0 +1,4 @@
+# Extra dependencies for building the .exe (on top of the repo's requirements.txt).
+# waitress = production WSGI server used by launcher.py instead of Flask's dev server.
+pyinstaller>=6.0
+waitress>=3.0

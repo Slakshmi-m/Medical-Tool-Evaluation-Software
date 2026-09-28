@@ -1,0 +1,73 @@
+Modul: Station
+Patient: Hypoglykämie (Stufe 1)
+Dauer: 9:06
+Entscheidung: Auf Station belassen
+Log:
+11:26:35 | 0:58 | Diane | Puls messen | Start | Radialis
+11:26:45 | 1:08 | Diane | Puls messen | Stop | Puls deutlich tastbar
+11:27:30 | 1:53 | Diane | NPC beauftragen | Start | Sascha -> Hole Gegenstand | Notfallkoffer, EKG, Ultraschall, Monitor, Infusionsmaterial
+
+11:27:31 | 1:54 | Sascha | Hole Gegenstand | Start | Notfallkoffer, EKG, Ultraschall, Monitor, Infusionsmaterial
+11:27:36 | 1:59 | Diane | NPC beauftragen | Start | NPC rufen: Medizin ()
+11:27:41 | 2:04 | Diane | Puls messen | Start | Carotis
+11:27:51 | 2:14 | Diane | Puls messen | Stop | Puls deutlich tastbar
+11:27:56 | 2:19 | Diane | Palpation | Start | Thorax
+11:27:59 | 2:22 | Diane | Palpation | Stop | stabil
+11:28:02 | 2:25 | Diane | Palpation | Start | Abdomen
+11:28:05 | 2:28 | Diane | Palpation | Stop | weich
+11:28:07 | 2:30 | Diane | Patient entkleiden | Start |
+11:28:09 | 2:32 | Sascha | Hole Gegenstand | Stop |
+11:28:10 | 2:33 | Diane | Patient entkleiden | Stop |
+11:28:16 | 2:39 | Diane | Atmung prüfen | Start |
+11:28:26 | 2:49 | Diane | Atmung prüfen | Stop |
+11:28:30 | 2:53 | Diane | GCS | Start |
+11:28:33 | 2:56 | Diane | GCS | Stop | GCS 10
+11:28:35 | 2:58 | Diane | Wells/Genfer-Score | Start |
+11:28:38 | 3:01 | Diane | Monitor anbauen | Start |
+11:28:38 | 3:01 | Diane | Wells/Genfer-Score | Stop | Wells 1 | Genfer 2
+11:28:42 | 3:05 | Diane | Monitor anbauen | Stop |
+11:28:45 | 3:08 | Diane | NPC beauftragen | Start | Gabriel -> Pulsoxymetrie | Anlage Links
+11:28:57 | 3:20 | Diane | NPC beauftragen | Start | Sascha -> Pulsoxymetrie | Anlage Links
+11:28:58 | 3:21 | Sascha | Pulsoxymetrie | Start | Anlage Links
+11:28:59 | 3:22 | Diane | Blutdruckmanschette | Start | Anlage rechts
+11:29:00 | 3:23 | Diane | EKG 3-Kanal | Start | Anlage 3-Kanal
+11:29:02 | 3:25 | Sascha | Pulsoxymetrie | Stop |
+11:29:20 | 3:43 | Diane | NPC beauftragen | Start | Gabriel -> Ultraschall |
+11:29:21 | 3:44 | Gabriel | Ultraschall | Start |
+11:29:39 | 4:02 | Diane | NPC beauftragen | Start | Sascha -> Hole Gegenstand | BZ Gerät, Stethoskop, Stationsmedikamente
+11:29:40 | 4:03 | Sascha | Hole Gegenstand | Start | BZ Gerät, Stethoskop, Stationsmedikamente
+11:30:19 | 4:42 | Diane | Infusion | Start | (Vorbereiten) Vollelektrolytlösung, 500ml
+11:30:20 | 4:43 | Sascha | Hole Gegenstand | Stop |
+11:30:22 | 4:45 | Diane | Infusion | Stop |
+11:30:26 | 4:49 | Diane | NPC beauftragen | Start | Sascha -> PVK | Anlage links
+11:30:26 | 4:49 | Sascha | PVK | Start | Anlage links
+11:30:34 | 4:57 | Sascha | PVK | Stop |
+11:30:41 | 5:04 | Diane | NPC beauftragen | Start | Gabriel -> Auskultation |
+11:30:44 | 5:07 | Diane | Blutzucker messen | Start | 18 mg/dL
+11:30:44 | 5:07 | Diane | Blutzucker messen | Start | 18 mg/dL
+11:30:46 | 5:09 | Diane | Blutzucker messen | Start | 18 mg/dL
+11:31:01 | 5:24 | Diane | NPC beauftragen | Start | Sascha -> Hole Gegenstand | Saft, Fruchtzucker
+11:31:01 | 5:24 | Sascha | Hole Gegenstand | Start | Saft, Fruchtzucker
+11:31:04 | 5:27 | Gabriel | Ultraschall | Stop |
+11:31:05 | 5:28 | Gabriel | Auskultation | Start |
+11:31:08 | 5:31 | Gabriel | Auskultation | Info | Thorax okay
+11:31:11 | 5:34 | Gabriel | Auskultation | Info | Abdomen okay
+11:31:12 | 5:35 | Gabriel | Auskultation | Stop |
+11:31:19 | 5:42 | Diane | Infusion | Start | (Gabe) Glukoselösung 20%, 500ml
+11:31:25 | 5:48 | Diane | Infusion | Stop |
+11:31:41 | 6:04 | Sascha | Hole Gegenstand | Stop |
+11:31:57 | 6:20 | Diane | NPC beauftragen | Start | Sascha -> Gabe Traubenzucker/Saft |
+11:31:57 | 6:20 | Sascha | Gabe Traubenzucker/Saft | Start |
+11:32:02 | 6:25 | Diane | Blutzucker messen | Start | 24 mg/dL
+11:32:03 | 6:26 | Sascha | Gabe Traubenzucker/Saft | Stop |
+11:32:15 | 6:38 | Diane | Blutzucker messen | Start | 28 mg/dL
+11:32:15 | 6:38 | Diane | Blutzucker messen | Start | 29 mg/dL
+11:33:08 | 7:31 | Diane | Blutzucker messen | Start | 53 mg/dL
+11:33:10 | 7:33 | Diane | Blutzucker messen | Start | 53 mg/dL
+11:33:19 | 7:42 | Diane | NPC beauftragen | Start | Sascha -> Gabe Traubenzucker/Saft |
+11:33:20 | 7:43 | Sascha | Gabe Traubenzucker/Saft | Start |
+11:33:25 | 7:48 | Sascha | Gabe Traubenzucker/Saft | Stop |
+11:34:01 | 8:24 | Diane | Blutzucker messen | Start | 60 mg/dL
+11:34:01 | 8:24 | Diane | Blutzucker messen | Start | 60 mg/dL
+11:34:27 | 8:50 | Diane | Blutzucker messen | Start | 60 mg/dL
+11:34:29 | 8:52 | Diane | Blutzucker messen | Start | 60 mg/dL

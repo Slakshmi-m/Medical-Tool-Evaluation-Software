@@ -1,0 +1,89 @@
+Modul: Station
+Patient: Blutung (Stufe 3)
+Datum: 31.08.2026
+Start: 15:57:00
+Ende: 16:03:57
+Dauer: 6:56
+Entscheidung: OP
+NPC Team: -
+
+Aktion Log:
+15:57:36 | 0:35 | Siegrid | NPC beauftragen | Start | NPC rufen: Pflege (Sascha)
+15:57:36 | 0:35 | Siegrid | NPC beauftragen | Start | NPC rufen: Pflege (Charlie)
+15:57:45 | 0:44 | Siegrid | GCS | Start |
+15:57:55 | 0:54 | Siegrid | GCS | Stop | GCS 12
+15:57:59 | 0:58 | Siegrid | Puls messen | Start | Radialis
+15:58:09 | 1:08 | Siegrid | Puls messen | Stop | Puls schwach
+15:58:23 | 1:22 | Siegrid | NPC beauftragen | Start | Charlie -> ReCap |
+15:58:34 | 1:34 | Siegrid | Patient entkleiden | Start |
+15:58:34 | 1:34 | Siegrid | Patient entkleiden | Abbrechen | Patient weigert sich
+15:58:36 | 1:35 | Siegrid | Patient entkleiden | Start |
+15:58:36 | 1:35 | Siegrid | Patient entkleiden | Abbrechen | Patient weigert sich
+15:58:41 | 1:40 | Siegrid | NPC beauftragen | Start | Charlie -> Patient entkleiden |
+15:58:42 | 1:41 | Charlie | Patient entkleiden | Start |
+15:58:48 | 1:47 | Siegrid | Palpation | Start | Abdomen
+15:58:53 | 1:52 | Siegrid | Palpation | Stop | weich
+15:58:55 | 1:54 | Siegrid | NPC beauftragen | Start | Sascha -> Raum verlassen |
+15:58:56 | 1:55 | Sascha | Raum verlassen | Start |
+15:59:03 | 2:02 | Charlie | Patient entkleiden | Stop |
+15:59:15 | 2:14 | Siegrid | Palpation | Start | Thorax
+15:59:20 | 2:19 | Siegrid | Palpation | Stop | stabil
+15:59:28 | 2:27 | Siegrid | NPC beauftragen | Start | Charlie -> Hole Gegenstand | Notfallkoffer, EKG, Ultraschall, Monitor, Infusionsmaterial
+15:59:29 | 2:28 | Charlie | Hole Gegenstand | Start | Notfallkoffer, EKG, Ultraschall, Monitor, Infusionsmaterial
+15:59:32 | 2:31 | Siegrid | NPC beauftragen | Start | NPC rufen: Medizin (Robin)
+15:59:41 | 2:40 | Siegrid | Neurologische Untersuchung | Start |
+15:59:51 | 2:50 | Siegrid | Neurologische Untersuchung | Stop | Keine Anzeichen für eine Fazialisparese,
+Arme können gehoben werden, Sprache normal
+15:59:57 | 2:56 | Siegrid | PVK | Start | Anlage rechts
+16:00:04 | 3:03 | Siegrid | PVK | Warning | Nicht auf Desinfektion gewartet
+16:00:07 | 3:06 | Siegrid | PVK | Stop |
+16:00:17 | 3:16 | Siegrid | ReCap | Start | Rechts
+16:00:22 | 3:21 | Siegrid | ReCap | Stop | Langsam
+16:00:31 | 3:30 | Siegrid | Wells/Genfer-Score | Start |
+16:00:35 | 3:34 | Charlie | Hole Gegenstand | Stop |
+16:00:41 | 3:40 | Siegrid | Wells/Genfer-Score | Stop | Wells 1 | Genfer 2
+16:00:42 | 3:42 | Siegrid | Monitor anbauen | Start |
+16:00:43 | 3:42 | Siegrid | EKG 3-Kanal | Start | Anlage 3-Kanal
+16:00:43 | 3:42 | Siegrid | Pulsoxymetrie | Start | Anlage Rechts
+16:00:43 | 3:43 | Siegrid | Blutdruckmanschette | Start | Anlage rechts
+16:00:49 | 3:48 | Siegrid | EKG 12-Kanal | Start |
+16:01:05 | 4:04 | Siegrid | NPC beauftragen | Start | Robin -> Ultraschall |
+16:01:06 | 4:05 | Robin | Ultraschall | Start |
+16:01:28 | 4:28 | Siegrid | Monitor anbauen | Stop |
+16:01:41 | 4:41 | Siegrid | Sauerstoffgabe | Start | Anlage Sauerstoffmaske
+16:01:49 | 4:48 | Siegrid | EKG 12-Kanal | Stop |
+16:01:53 | 4:52 | Siegrid | NPC beauftragen | Start | Charlie -> Umlagern | Schocklagerung
+16:01:53 | 4:52 | Charlie | Umlagern | Start | Schocklagerung
+16:01:56 | 4:55 | Siegrid | Sauerstoffgabe | Start | Fluss 6,7
+16:02:12 | 5:12 | Siegrid | NPC beauftragen | Start | Charlie -> Hole Gegenstand | Defibrillator, Stationsmedikamente
+16:02:15 | 5:14 | Charlie | Umlagern | Stop |
+16:02:15 | 5:14 | Charlie | Hole Gegenstand | Start | Defibrillator, Stationsmedikamente
+16:02:29 | 5:28 | Siegrid | Infusion | Start | (Gabe) Vollelektrolytlösung, 2000ml
+16:02:49 | 5:48 | Robin | Ultraschall | Stop |
+16:03:09 | 6:08 | Siegrid | Infusion | Stop |
+16:03:18 | 6:17 | Siegrid | Sauerstoffgabe | Start | Fluss 10,2
+16:03:23 | 6:22 | Charlie | Hole Gegenstand | Stop |
+16:03:34 | 6:33 | Siegrid | Medikament | Start | Noradrenalin 20,0 µg
+
+Vital Log:
+Uhrzeit | Zeit | GCS | HR | RR | OXY | MEAN | SYS | DIA
+15:57:41 | 0:40 | 13 | 87 | 26 | 93 | 82 | 94 | 67
+15:58:11 | 1:10 | 12 | 88 | 25 | 93 | 81 | 94 | 67
+15:58:41 | 1:40 | 12 | 90 | 25 | 93 | 81 | 93 | 68
+15:59:11 | 2:10 | 12 | 93 | 26 | 93 | 82 | 94 | 69
+15:59:41 | 2:40 | 12 | 96 | 26 | 92 | 82 | 93 | 69
+16:00:11 | 3:10 | 12 | 99 | 26 | 92 | 81 | 92 | 70
+16:00:41 | 3:40 | 12 | 102 | 26 | 92 | 81 | 91 | 70
+16:01:11 | 4:10 | 12 | 106 | 26 | 92 | 81 | 91 | 70
+16:01:41 | 4:40 | 11 | 108 | 26 | 92 | 80 | 90 | 70
+16:02:11 | 5:10 | 11 | 95 | 26 | 98 | 77 | 87 | 66
+16:02:41 | 5:40 | 11 | 91 | 25 | 99 | 74 | 85 | 63
+16:03:11 | 6:10 | 11 | 90 | 26 | 99 | 71 | 81 | 60
+16:03:41 | 6:40 | 10 | 91 | 27 | 100 | 68 | 78 | 57
+
+Patient Talk Log:
+15:57:39 | 0:38 | Ich habe gar keine Kraft mehr.
+15:58:34 | 1:34 | Ich möchte nicht entkleidet werden, hier sind zu viele Männer.
+15:58:36 | 1:35 | Nein, bitte!
+15:59:42 | 2:41 | Muss ich sterben?
+16:01:57 | 4:57 | Alles fühlt sich plötzlich so weich an.
