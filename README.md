@@ -11,7 +11,8 @@ app/
   controllers/                 Controller layer: HTTP routes only
     health_controller.py         GET  /health
     scenario_controller.py       GET  /scenarios, /scenarios/<id>
-    evaluation_controller.py     POST /parse, /evaluate/raw, /evaluate/pdf, /evaluate/docx
+    evaluation_controller.py     POST /parse, /evaluate/raw, /evaluate/pdf, /evaluate/docx, /evaluate/txt
+    report_controller.py         POST /report/docx (evaluation result -> Word report)
     frontend_controller.py       GET  /  (serves the single-page UI)
   models/                       Model layer: domain logic + data, no Flask
                                  imports, no HTTP concerns (framework-agnostic)
@@ -26,17 +27,19 @@ app/
                                    scenario auto-detection from the file header
     pdf_ingest.py                 PDF -> text (pypdf)
     docx_ingest.py                DOCX -> text (python-docx)
+    txt_ingest.py                 TXT -> text (UTF-8/UTF-16/cp1252 decoding)
+    docx_report.py                evaluation result -> .docx report (python-docx)
   templates/
     index.html                    the frontend: upload form, summary panel, annotated table
-tests/                          146 unit tests, mirroring app/ (see "Running the tests" below)
+tests/                          189 unit tests, mirroring app/ (see "Running the tests" below)
 ```
 
 
 ## What it does
 
-Takes a student's VR session log - a **PDF export, DOCX export, or raw
-Action Log text** - plus a scenario type (auto-detected from the file's
-header when you upload a PDF or DOCX), and returns:
+Takes a student's VR session log - a **PDF export, DOCX export, TXT
+export, or raw Action Log text** - plus a scenario type (auto-detected from
+the file's header when you upload a PDF, DOCX or TXT), and returns:
 - **`annotated_log`** — every logged action, each with a `feedback` string:
   `"korrekt"` if nothing was flagged, or the specific issue if it was
   (misordered, delayed, incorrect, unnecessary, or omitted)
@@ -71,13 +74,18 @@ Postman against the same base URL for the raw API.
 ## Using the frontend
 
 1. Go to `http://127.0.0.1:5050/`.
-2. Choose a `.pdf` or `.docx` log file. Leave the scenario field blank to
-   auto-detect from the file's header, or type a scenario_id to override.
-4. Click Evaluate. You'll see a summary panel (total actions, korrekt,
+2. Choose a `.pdf`, `.docx` or `.txt` log file. Leave the scenario field
+   blank to auto-detect from the file's header, or type a scenario_id to
+   override. `.txt` files can be UTF-8, UTF-16 (Notepad "Unicode") or
+   Windows "ANSI" (cp1252) -- the encoding is detected automatically.
+3. Click Evaluate. You'll see a summary panel (total actions, korrekt,
    flagged, unmapped) followed by the full annotated table, color-coded:
    green feedback text for `korrekt`, amber for a flagged issue, red for
    `INCORRECT`, and italic gray for anything not recognized by the
    scenario config.
+4. Save the result from the **Download ▾** menu: **PDF Report** (browser
+   print-to-PDF) or **Word Report** (a landscape `.docx` with the same
+   header, summary and color-coded table, editable in Word).
 
 Same-origin only right now (frontend and API share host:port via
 `run.py`) -- no CORS configuration needed.
@@ -105,6 +113,8 @@ Same-origin only right now (frontend and API share host:port via
 | POST | `/evaluate/raw` | evaluation_controller | raw Action Log text + scenario_id → annotated log |
 | POST | `/evaluate/pdf` | evaluation_controller | upload a log PDF directly → annotated log |
 | POST | `/evaluate/docx` | evaluation_controller | upload a log DOCX directly → annotated log |
+| POST | `/evaluate/txt` | evaluation_controller | upload a log TXT directly → annotated log |
+| POST | `/report/docx` | report_controller | an `/evaluate*` JSON result → downloadable `.docx` report |
 
 
 ### `/evaluate/raw` request body
@@ -128,8 +138,8 @@ automatically out of that same string using the `Vital Log:` /
 The response's `vital_log_readings_found` / `patient_talk_log_entries_found`
 fields confirm how many rows of each were picked up.
 
-### `/evaluate/pdf` and `/evaluate/docx` request (multipart/form-data)
-- `file` — the PDF or DOCX (required)
+### `/evaluate/pdf`, `/evaluate/docx` and `/evaluate/txt` request (multipart/form-data)
+- `file` — the PDF, DOCX or TXT (required)
 - `scenario_id` — optional text field; overrides auto-detection from the
   file's header if you need to force a specific scenario
 
@@ -137,6 +147,14 @@ Response includes `scenario_id_used`, `scenario_id_source` ("form field" or
 "auto-detected from file header"), `header_found`, `vital_log_readings_found`,
 `patient_talk_log_entries_found`, plus `annotated_log` /
 `annotated_log_text` / `findings` / `unmapped_actions` as above.
+
+### `/report/docx` request body
+The JSON response of any `/evaluate*` request, sent back as-is. Only
+`annotated_log` is required; `scenario`, `header_found`, `unmapped_actions`
+and `overall_score` are included in the report when present. Returns the
+report as a `.docx` attachment named
+`evaluation_<scenario_id_used>_<YYYYMMDD-HHMM>.docx`. Nothing is stored
+server-side.
 
 **Validated against real, clean (no-instructor-comment) production logs**
 for all three scenario types — Hemorrhage L3, PE L2, and Healthy L1 — in
@@ -151,14 +169,16 @@ three.
 python -m unittest discover -s tests -v
 ```
 
-151 tests across every file in `app/`, organized to mirror it exactly:
+189 tests across every file in `app/`, organized to mirror it exactly:
 
 ```
 tests/
   models/       test_scenario_config.py, test_rules.py, test_annotate.py, test_scoring.py
-  services/     test_log_parser.py, test_pdf_ingest.py, test_docx_ingest.py
+  services/     test_log_parser.py, test_pdf_ingest.py, test_docx_ingest.py,
+                test_txt_ingest.py, test_docx_report.py
   controllers/  test_health_controller.py, test_scenario_controller.py,
-                test_evaluation_controller.py, test_frontend_controller.py
+                test_evaluation_controller.py, test_report_controller.py,
+                test_frontend_controller.py
   helpers.py    shared event-dict factory used by the Model-layer tests
 ```
 

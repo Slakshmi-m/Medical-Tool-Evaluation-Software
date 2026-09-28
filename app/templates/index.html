@@ -71,11 +71,25 @@
 
   .hidden { display: none; }
   .print-only { display: none; }
-  #downloadBtn { background: #1a7f37; margin-left: 8px; }
+  .dropdown { position: relative; margin-left: 8px; }
+  #downloadBtn { background: #1a7f37; }
   #downloadBtn:hover { background: #166b2f; }
+  #downloadBtn:disabled { background: #8c959f; }
+  .dropdown-menu {
+    position: absolute; top: calc(100% + 4px); left: 0; z-index: 10;
+    min-width: 100%; padding: 4px 0; white-space: nowrap;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 6px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+  }
+  .dropdown-menu button {
+    display: block; width: 100%; text-align: left; border-radius: 0;
+    background: none; color: var(--text); padding: 8px 14px;
+  }
+  .dropdown-menu button:hover, .dropdown-menu button:focus-visible { background: var(--gray-bg); }
+  .dropdown-menu .ext { color: var(--muted); font-size: 0.8rem; margin-left: 6px; }
 
   @media print {
-    h1, .subtitle, .panel.upload-panel, #downloadBtn { display: none !important; }
+    h1, .subtitle, .panel.upload-panel, .dropdown { display: none !important; }
     .print-only { display: block; margin-bottom: 16px; }
     .print-only h2 { margin: 0 0 4px; }
     .print-only .meta { color: var(--muted); font-size: 0.85rem; }
@@ -97,13 +111,19 @@
 
   <div class="panel upload-panel">
     <div class="upload-row">
-      <input type="file" id="fileInput" accept=".pdf,.docx" />
+      <input type="file" id="fileInput" accept=".pdf,.docx,.txt" />
       <input type="text" id="scenarioOverride" placeholder="scenario_id override (optional)" />
       <button id="submitBtn">Evaluate</button>
-      <button id="downloadBtn" class="hidden">Download PDF Report</button>
+      <div class="dropdown hidden" id="downloadMenu">
+        <button id="downloadBtn" aria-haspopup="menu" aria-expanded="false">Download &#9662;</button>
+        <div class="dropdown-menu hidden" id="downloadOptions" role="menu">
+          <button id="downloadPdfOption" role="menuitem">PDF Report<span class="ext">.pdf</span></button>
+          <button id="downloadDocxOption" role="menuitem">Word Report<span class="ext">.docx</span></button>
+        </div>
+      </div>
       <label style="display:none"><input type="checkbox" id="includeScore" /> include score</label>
     </div>
-    <div class="hint">Accepts .pdf or .docx. Scenario is auto-detected from the file's header unless overridden above.</div>
+    <div class="hint">Accepts .pdf, .docx or .txt. Scenario is auto-detected from the file's header unless overridden above.</div>
   </div>
 
   <div id="output"></div>
@@ -115,27 +135,92 @@ const scenarioOverride = document.getElementById('scenarioOverride');
 const submitBtn = document.getElementById('submitBtn');
 const includeScore = document.getElementById('includeScore');
 const output = document.getElementById('output');
+const downloadMenu = document.getElementById('downloadMenu');
 const downloadBtn = document.getElementById('downloadBtn');
+const downloadOptions = document.getElementById('downloadOptions');
+const downloadPdfOption = document.getElementById('downloadPdfOption');
+const downloadDocxOption = document.getElementById('downloadDocxOption');
+const DOWNLOAD_LABEL = downloadBtn.innerHTML;
+const ENDPOINTS = { pdf: '/evaluate/pdf', docx: '/evaluate/docx', txt: '/evaluate/txt' };
+// The last evaluation response, sent back to /report/docx for the Word report
+let lastResult = null;
 
 fileInput.addEventListener('change', () => {
   output.innerHTML = '';
-  downloadBtn.classList.add('hidden');
+  lastResult = null;
+  setDownloadAvailable(false);
 });
 
+function setDownloadAvailable(available) {
+  downloadMenu.classList.toggle('hidden', !available);
+  setMenuOpen(false);
+}
+
+function setMenuOpen(open) {
+  downloadOptions.classList.toggle('hidden', !open);
+  downloadBtn.setAttribute('aria-expanded', String(open));
+}
+
 downloadBtn.addEventListener('click', () => {
+  setMenuOpen(downloadOptions.classList.contains('hidden'));
+});
+
+// Close the menu on any click outside it, or on Escape
+document.addEventListener('click', (e) => {
+  if (!downloadMenu.contains(e.target)) setMenuOpen(false);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') setMenuOpen(false);
+});
+
+downloadPdfOption.addEventListener('click', () => {
+  setMenuOpen(false);
   window.print();
+});
+
+downloadDocxOption.addEventListener('click', async () => {
+  setMenuOpen(false);
+  if (!lastResult) return;
+  downloadBtn.disabled = true;
+  downloadBtn.textContent = 'Preparing…';
+  try {
+    const res = await fetch('/report/docx', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(lastResult),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.error || 'Could not create the Word report');
+    }
+    const disposition = res.headers.get('Content-Disposition') || '';
+    const match = disposition.match(/filename="?([^";]+)"?/);
+    const blobUrl = URL.createObjectURL(await res.blob());
+    const link = document.createElement('a');
+    link.href = blobUrl;
+    link.download = match ? match[1] : 'evaluation_report.docx';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 0);
+  } catch (err) {
+    output.insertAdjacentHTML('afterbegin', `<div class="error">${escapeHtml(err.message)}</div>`);
+  } finally {
+    downloadBtn.disabled = false;
+    downloadBtn.innerHTML = DOWNLOAD_LABEL;
+  }
 });
 
 submitBtn.addEventListener('click', async () => {
   const file = fileInput.files[0];
   if (!file) {
-    output.innerHTML = '<div class="error">Choose a .pdf or .docx file first.</div>';
+    output.innerHTML = '<div class="error">Choose a .pdf, .docx or .txt file first.</div>';
     return;
   }
   const ext = file.name.split('.').pop().toLowerCase();
-  const endpoint = ext === 'pdf' ? '/evaluate/pdf' : ext === 'docx' ? '/evaluate/docx' : null;
+  const endpoint = ENDPOINTS[ext];
   if (!endpoint) {
-    output.innerHTML = '<div class="error">Unsupported file type -- use .pdf or .docx.</div>';
+    output.innerHTML = '<div class="error">Unsupported file type -- use .pdf, .docx or .txt.</div>';
     return;
   }
 
@@ -146,6 +231,8 @@ submitBtn.addEventListener('click', async () => {
   }
 
   submitBtn.disabled = true;
+  lastResult = null;
+  setDownloadAvailable(false);
   output.innerHTML = '<div class="loading">Evaluating…</div>';
 
   try {
@@ -223,7 +310,8 @@ function render(data) {
   html += '</tbody></table></div>';
 
   output.innerHTML = html;
-  downloadBtn.classList.remove('hidden');
+  lastResult = data;
+  setDownloadAvailable(true);
 }
 
 function stat(num, label, cls) {

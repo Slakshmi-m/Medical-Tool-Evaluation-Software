@@ -1,0 +1,96 @@
+"""Tests for app.services.docx_report -- evaluation result -> Word report.
+Each test builds the .docx bytes and reopens them with python-docx, so the
+output is checked as a real document rather than by inspecting the builder."""
+
+import unittest
+from datetime import datetime
+from io import BytesIO
+
+from docx import Document
+from docx.enum.section import WD_ORIENT
+
+from app.services.docx_report import build_report_docx, REPORT_TITLE
+
+
+RESULT = {
+    "scenario": "Hemorrhage (Level 3)",
+    "scenario_id_used": "hemorrhage_l3",
+    "header_found": {"Patient": "Blutung (Stufe 3)", "Datum": "01.01.2026"},
+    "unmapped_actions": [{"action_raw": "Mystery Action"}],
+    "annotated_log": [
+        {"time_s": 5, "actor": "Diane", "action": "talk_to_patient", "action_raw": "Ansprache",
+         "status": "start", "detail": "", "feedback": "korrekt", "feedback_code": "CORRECT_NO_ISSUE"},
+        {"time_s": 8, "actor": "Patient", "action": "patient_talk", "action_raw": "Talking",
+         "status": "", "detail": "Mir ist schwindelig.", "feedback": None, "feedback_code": None},
+        {"time_s": 75, "actor": "Diane", "action": "oral_glucose", "action_raw": "Traubenzucker",
+         "status": "start", "detail": "", "feedback": "wrong route", "feedback_code": "INCORRECT"},
+    ],
+}
+
+
+def _open(result, **kwargs):
+    return Document(BytesIO(build_report_docx(result, **kwargs)))
+
+
+def _all_text(doc):
+    parts = [p.text for p in doc.paragraphs]
+    for table in doc.tables:
+        for row in table.rows:
+            parts.extend(cell.text for cell in row.cells)
+    return "\n".join(parts)
+
+
+class TestBuildReportDocx(unittest.TestCase):
+    def test_title_scenario_and_timestamp_present(self):
+        doc = _open(RESULT, generated_at=datetime(2026, 9, 28, 14, 30))
+        text = _all_text(doc)
+        self.assertIn(REPORT_TITLE, text)
+        self.assertIn("Hemorrhage (Level 3)", text)
+        self.assertIn("2026-09-28 14:30", text)
+
+    def test_annotated_table_has_header_plus_one_row_per_entry(self):
+        doc = _open(RESULT)
+        log_table = doc.tables[-1]
+        self.assertEqual(len(log_table.rows), len(RESULT["annotated_log"]) + 1)
+        self.assertEqual([c.text for c in log_table.rows[0].cells],
+                         ["Time", "Actor", "Action", "Status", "Detail", "Feedback"])
+
+    def test_row_cells_match_entry(self):
+        row = _open(RESULT).tables[-1].rows[3]
+        self.assertEqual([c.text for c in row.cells],
+                         ["1:15", "Diane", "Traubenzucker", "start", "", "wrong route"])
+
+    def test_feedback_and_patient_talk_present(self):
+        text = _all_text(_open(RESULT))
+        self.assertIn("korrekt", text)
+        self.assertIn("wrong route", text)
+        self.assertIn("Mir ist schwindelig.", text)
+
+    def test_summary_counts_exclude_patient_talk(self):
+        summary_numbers = [c.text for c in _open(RESULT).tables[0].rows[0].cells]
+        # total, korrekt, flagged, not evaluated, no feedback
+        self.assertEqual(summary_numbers, ["2", "1", "1", "0", "0"])
+
+    def test_header_fields_and_unmapped_actions_present(self):
+        text = _all_text(_open(RESULT))
+        self.assertIn("Blutung (Stufe 3)", text)
+        self.assertIn("01.01.2026", text)
+        self.assertIn("Mystery Action", text)
+
+    def test_score_shown_only_when_present(self):
+        self.assertNotIn("Score:", _all_text(_open(RESULT)))
+        self.assertIn("Score: 87", _all_text(_open({**RESULT, "overall_score": 87})))
+
+    def test_landscape_page(self):
+        section = _open(RESULT).sections[0]
+        self.assertEqual(section.orientation, WD_ORIENT.LANDSCAPE)
+        self.assertGreater(section.page_width, section.page_height)
+
+    def test_minimal_result_without_optional_fields(self):
+        doc = _open({"annotated_log": []})
+        self.assertIn(REPORT_TITLE, _all_text(doc))
+        self.assertEqual(len(doc.tables[-1].rows), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
