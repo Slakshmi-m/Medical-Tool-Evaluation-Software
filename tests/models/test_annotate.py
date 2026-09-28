@@ -175,8 +175,10 @@ class TestSummarizeAnnotatedLog(unittest.TestCase):
 
     def test_counts_each_category(self):
         counts = summarize_annotated_log(self.log)
-        self.assertEqual(counts, {"total_actions": 5, "korrekt": 1, "flagged": 2,
-                                  "not_evaluated": 1, "no_feedback": 1})
+        self.assertEqual(
+            counts,
+            {"total_actions": 5, "korrekt": 1, "flagged": 2, "not_evaluated": 1, "no_feedback": 1},
+        )
 
     def test_patient_talk_rows_excluded(self):
         counts = summarize_annotated_log(self.log)

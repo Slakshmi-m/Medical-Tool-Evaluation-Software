@@ -135,8 +135,13 @@ def summarize_annotated_log(annotated_log: list[dict]) -> dict:
     the frontend's stat grid so the Word report shows the same numbers.
     """
     action_rows = [e for e in annotated_log if e.get("action") != "patient_talk"]
-    counts = {"total_actions": len(action_rows), "korrekt": 0, "flagged": 0,
-              "not_evaluated": 0, "no_feedback": 0}
+    counts = {
+        "total_actions": len(action_rows),
+        "korrekt": 0,
+        "flagged": 0,
+        "not_evaluated": 0,
+        "no_feedback": 0,
+    }
     for e in action_rows:
         feedback = e.get("feedback")
         if not feedback:

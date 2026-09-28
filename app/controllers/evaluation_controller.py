@@ -237,5 +237,7 @@ def evaluate_txt_endpoint():
         return jsonify({"error": f"could not read .txt: {exc}"}), 400
 
     include_score = request.args.get("include_score", "").lower() == "true"
-    response, status = _run_upload_pipeline(raw_text, request.form.get("scenario_id"), include_score)
+    response, status = _run_upload_pipeline(
+        raw_text, request.form.get("scenario_id"), include_score
+    )
     return jsonify(response), status

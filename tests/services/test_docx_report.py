@@ -9,8 +9,7 @@ from io import BytesIO
 from docx import Document
 from docx.enum.section import WD_ORIENT
 
-from app.services.docx_report import build_report_docx, REPORT_TITLE
-
+from app.services.docx_report import REPORT_TITLE, build_report_docx
 
 RESULT = {
     "scenario": "Hemorrhage (Level 3)",
@@ -18,12 +17,36 @@ RESULT = {
     "header_found": {"Patient": "Blutung (Stufe 3)", "Datum": "01.01.2026"},
     "unmapped_actions": [{"action_raw": "Mystery Action"}],
     "annotated_log": [
-        {"time_s": 5, "actor": "Diane", "action": "talk_to_patient", "action_raw": "Ansprache",
-         "status": "start", "detail": "", "feedback": "korrekt", "feedback_code": "CORRECT_NO_ISSUE"},
-        {"time_s": 8, "actor": "Patient", "action": "patient_talk", "action_raw": "Talking",
-         "status": "", "detail": "Mir ist schwindelig.", "feedback": None, "feedback_code": None},
-        {"time_s": 75, "actor": "Diane", "action": "oral_glucose", "action_raw": "Traubenzucker",
-         "status": "start", "detail": "", "feedback": "wrong route", "feedback_code": "INCORRECT"},
+        {
+            "time_s": 5,
+            "actor": "Diane",
+            "action": "talk_to_patient",
+            "action_raw": "Ansprache",
+            "status": "start",
+            "detail": "",
+            "feedback": "korrekt",
+            "feedback_code": "CORRECT_NO_ISSUE",
+        },
+        {
+            "time_s": 8,
+            "actor": "Patient",
+            "action": "patient_talk",
+            "action_raw": "Talking",
+            "status": "",
+            "detail": "Mir ist schwindelig.",
+            "feedback": None,
+            "feedback_code": None,
+        },
+        {
+            "time_s": 75,
+            "actor": "Diane",
+            "action": "oral_glucose",
+            "action_raw": "Traubenzucker",
+            "status": "start",
+            "detail": "",
+            "feedback": "wrong route",
+            "feedback_code": "INCORRECT",
+        },
     ],
 }
 
@@ -52,13 +75,17 @@ class TestBuildReportDocx(unittest.TestCase):
         doc = _open(RESULT)
         log_table = doc.tables[-1]
         self.assertEqual(len(log_table.rows), len(RESULT["annotated_log"]) + 1)
-        self.assertEqual([c.text for c in log_table.rows[0].cells],
-                         ["Time", "Actor", "Action", "Status", "Detail", "Feedback"])
+        self.assertEqual(
+            [c.text for c in log_table.rows[0].cells],
+            ["Time", "Actor", "Action", "Status", "Detail", "Feedback"],
+        )
 
     def test_row_cells_match_entry(self):
         row = _open(RESULT).tables[-1].rows[3]
-        self.assertEqual([c.text for c in row.cells],
-                         ["1:15", "Diane", "Traubenzucker", "start", "", "wrong route"])
+        self.assertEqual(
+            [c.text for c in row.cells],
+            ["1:15", "Diane", "Traubenzucker", "start", "", "wrong route"],
+        )
 
     def test_feedback_and_patient_talk_present(self):
         text = _all_text(_open(RESULT))

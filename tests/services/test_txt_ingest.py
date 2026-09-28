@@ -5,7 +5,6 @@ import unittest
 
 from app.services.txt_ingest import extract_text
 
-
 LOG_LINE = "11:08:04 | 2:12 | Diane | Blutdruckmanschette | Start | Anlage rechts"
 UMLAUT_LINE = "11:08:10 | 2:18 | Diane | Überprüfung | Start | Größe"
 
@@ -29,8 +28,10 @@ class TestExtractText(unittest.TestCase):
         self.assertEqual(extract_text(UMLAUT_LINE.encode("utf-16")), UMLAUT_LINE)
 
     def test_crlf_lines_split_cleanly(self):
-        content = "Modul: Station\r\nPatient: Blutung (Stufe 3)\r\n".encode("utf-8")
-        self.assertEqual(extract_text(content).splitlines(), ["Modul: Station", "Patient: Blutung (Stufe 3)"])
+        content = b"Modul: Station\r\nPatient: Blutung (Stufe 3)\r\n"
+        self.assertEqual(
+            extract_text(content).splitlines(), ["Modul: Station", "Patient: Blutung (Stufe 3)"]
+        )
 
     def test_empty_file_returns_empty_string(self):
         self.assertEqual(extract_text(b""), "")
