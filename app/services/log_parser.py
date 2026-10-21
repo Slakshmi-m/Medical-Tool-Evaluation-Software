@@ -73,6 +73,9 @@ ACTION_ALIASES = {
     "medikament": "medication_unspecified",
     "pflaster": "patch_removal",
     "gabe traubenzucker/saft": "dextrose_tablets",
+    "atemwegssicherung": "airway_management",
+    "transfusion einleiten": "transfusion",
+    "troponin t messen": "troponin_test",
 }
 
 # action (lowercased) -> list of (substring to look for in `detail`, target code)
@@ -85,6 +88,8 @@ GENERIC_ACTION_DETAIL_RULES = {
     "palpation": [
         ("thorax", "chest_palpation"),
         ("abdomen", "abdomen_palpation"),
+        ("langer röhrenknochen", "long_bone_palpation"),
+        ("becken", "pelvis_palpation"),
     ],
     "medikament": [
         ("ketamin", "ketamine"),
@@ -95,6 +100,8 @@ GENERIC_ACTION_DETAIL_RULES = {
         ("midazolam", "midazolam"),
         ("traubenzucker", "dextrose_tablets"),
         ("glukose", "glucose_administration"),
+        ("aspirin", "aspirin"),
+        ("ppsb", "ppsb"),
     ],
 }
 
@@ -116,7 +123,7 @@ LINE_RE = re.compile(
 # PDF-extracted text (see reassemble_wrapped_lines).
 ENTRY_START_RE = re.compile(r"^\s*\d{1,2}:\d{2}:\d{2}\s*\|\s*\d{1,3}:\d{2}\s*\|")
 
-SECTION_END_MARKERS = ("vital log", "patient talk log", "vital-log")
+SECTION_END_MARKERS = ("vital log", "patient talk log", "voice control log", "vital-log")
 
 GCS_RESULT_RE = re.compile(r"GCS\s*(\d+)", re.IGNORECASE)
 BZ_RESULT_RE = re.compile(r"(\d+(?:[.,]\d+)?)\s*mg\s*/?\s*dl", re.IGNORECASE)
@@ -271,6 +278,10 @@ SCENARIO_HEADER_KEYWORDS = [
     ("lungenembolie", "pe_l2"),
     ("hypoglyk", "hypoglycemia_l1"),
     ("gesund", "healthy_l1"),
+    ("myokardinfarkt", "myocardial_infarction_l2"),
+    ("herzinfarkt", "myocardial_infarction_l2"),
+    ("mediainfarkt", "stroke_l2"),
+    ("schlaganfall", "stroke_l2"),
 ]
 
 HEADER_FIELD_RE = re.compile(
@@ -347,7 +358,7 @@ def parse_vital_log(raw_text: str) -> list[dict]:
             if VITAL_LOG_HEADER_RE.match(line) or line.lower().startswith("vital log"):
                 in_section = True
             continue
-        if line.lower().startswith("patient talk log"):
+        if line.lower().startswith(("patient talk log", "voice control log")):
             break
         m = VITAL_LOG_ROW_RE.match(line)
         if not m:
@@ -391,7 +402,7 @@ def parse_patient_talk_log(raw_text: str) -> list[dict]:
             if line.lower().startswith("patient talk log"):
                 in_section = True
             continue
-        if line.lower().startswith("vital log"):
+        if line.lower().startswith(("vital log", "voice control log")):
             break
         m = PATIENT_TALK_ROW_RE.match(line)
         if not m:

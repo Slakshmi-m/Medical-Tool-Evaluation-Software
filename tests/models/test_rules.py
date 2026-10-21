@@ -178,6 +178,25 @@ class TestRule4VitalResponse(unittest.TestCase):
         events = [ev(500, "pulse_check")]
         self.assertEqual(rule4_vital_response(events, self.config, vitals), [])
 
+    def test_vital_with_empty_action_list_skipped(self):
+        """A vital mapped to [] (pending clinical decision) must not generate
+        any finding even when the reading is abnormal."""
+        config = get_scenario("myocardial_infarction_l2")  # OXY -> []
+        vitals = [
+            {
+                "time_s": 10,
+                "OXY": 85,  # below threshold, but action list is []
+                "SYS": 120,
+                "MEAN": 85,
+                "HR": 90,
+                "RR": 15,
+                "GCS": 15,
+                "DIA": 70,
+            }
+        ]
+        findings = rule4_vital_response([], config, vital_log=vitals)
+        self.assertFalse(any(f.get("action") == "oxygen" for f in findings))
+
     def test_non_oxy_vitals_are_also_checked(self):
         vitals = [
             {

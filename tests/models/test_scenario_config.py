@@ -16,10 +16,17 @@ from app.models.scenario_config import (
 
 
 class TestScenarioRegistry(unittest.TestCase):
-    def test_all_four_scenarios_registered(self):
+    def test_all_six_scenarios_registered(self):
         self.assertEqual(
             set(SCENARIOS.keys()),
-            {"hemorrhage_l3", "pe_l2", "hypoglycemia_l1", "healthy_l1"},
+            {
+                "hemorrhage_l3",
+                "pe_l2",
+                "hypoglycemia_l1",
+                "healthy_l1",
+                "myocardial_infarction_l2",
+                "stroke_l2",
+            },
         )
 
     def test_get_scenario_returns_matching_config(self):
@@ -95,10 +102,48 @@ class TestVitalActionMapCoverage(unittest.TestCase):
                 self.assertEqual(set(cfg["vital_action_map"].keys()), set(VITAL_THRESHOLDS.keys()))
 
     def test_every_mapped_action_list_is_non_empty(self):
-        for scenario_id, cfg in SCENARIOS.items():
+        # MI and Stroke intentionally use [] to mark clinically unresolved
+        # responses — only the original four scenarios are fully specified.
+        fully_specified = {"hemorrhage_l3", "pe_l2", "hypoglycemia_l1", "healthy_l1"}
+        for scenario_id in fully_specified:
+            cfg = SCENARIOS[scenario_id]
             for vital, actions in cfg["vital_action_map"].items():
                 with self.subTest(scenario=scenario_id, vital=vital):
                     self.assertTrue(len(actions) > 0)
+
+    def test_new_scenarios_allow_empty_vital_action_lists(self):
+        """[] entries mark vitals whose clinical response is pending decision."""
+        mi_cfg = get_scenario("myocardial_infarction_l2")
+        self.assertIn([], list(mi_cfg["vital_action_map"].values()))
+
+        stroke_cfg = get_scenario("stroke_l2")
+        self.assertTrue(all(v == [] for v in stroke_cfg["vital_action_map"].values()))
+
+
+class TestNewScenariosSanity(unittest.TestCase):
+    def test_myocardial_infarction_registered(self):
+        cfg = get_scenario("myocardial_infarction_l2")
+        self.assertEqual(cfg["severity_level"], 2)
+        self.assertEqual(cfg["display_name"], "Myokardinfarkt (Stufe 2)")
+
+    def test_stroke_registered(self):
+        cfg = get_scenario("stroke_l2")
+        self.assertEqual(cfg["severity_level"], 2)
+        self.assertEqual(cfg["display_name"], "Mediainfarkt (Stufe 2)")
+
+    def test_new_scenarios_vital_action_map_covers_all_thresholds(self):
+        for scenario_id in ("myocardial_infarction_l2", "stroke_l2"):
+            cfg = get_scenario(scenario_id)
+            with self.subTest(scenario=scenario_id):
+                self.assertEqual(
+                    set(cfg["vital_action_map"].keys()), set(VITAL_THRESHOLDS.keys())
+                )
+
+    def test_myocardial_infarction_bp_actions_defined(self):
+        cfg = get_scenario("myocardial_infarction_l2")
+        for vital in ("SYS", "MEAN", "DIA"):
+            with self.subTest(vital=vital):
+                self.assertEqual(cfg["vital_action_map"][vital], ["infusion", "norepinephrine"])
 
 
 class TestHypoglycemiaLowBgRouteCheck(unittest.TestCase):
