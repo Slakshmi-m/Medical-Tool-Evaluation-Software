@@ -183,7 +183,7 @@ def rule4_vital_response(
 
     for vital, expected_actions in vital_action_map.items():
         thresholds = VITAL_THRESHOLDS.get(vital)
-        if not thresholds:
+        if not thresholds or not expected_actions:
             continue
 
         first_abnormal_time = None

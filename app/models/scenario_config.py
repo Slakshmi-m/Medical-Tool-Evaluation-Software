@@ -75,6 +75,13 @@ HEMORRHAGE_L3 = {
         "equipment_fetch": None,
         "temperature_check": "E",
         "intubation": None,
+        "blood_draw_abg": None,
+        "bga_durchführen": None,
+        "transfusion": "C",
+        "cpr": None,
+        "airway_management": None,
+        "defibrillator": None,
+        "ppsb": None,
     },
     "vital_action_map": {
         "OXY": ["oxygen"],
@@ -88,6 +95,8 @@ HEMORRHAGE_L3 = {
     "contraindicated_actions": {
         "ketamine": "no anesthesia induction indicated in this scenario",
         "sufentanil": "no anesthesia induction indicated in this scenario",
+        # PROVISIONAL: added from one log (Logs_NST_Alaa_NBA.docx). The Blutung K log gives
+        # adrenaline during CPR (11:14), so this is context-dependent. Awaiting Uniklinik answer.
         "epinephrine": "adrenaline perfusor not indicated here; norepinephrine is the appropriate pressor",
     },
     "low_value_actions": {
@@ -142,6 +151,12 @@ PE_L2 = {
         "midazolam": None,
         "temperature_check": "E",
         "gcs_check": "D",
+        "repositioning": None,
+        "bga_durchführen": None,
+        "long_bone_palpation": "C",
+        "pelvis_palpation": "C",
+        "troponin_test": None,
+        "cpr": None,
     },
     "vital_action_map": {
         "OXY": ["oxygen"],
@@ -193,6 +208,10 @@ HYPOGLYCEMIA_L1 = {
         "pulse_ox": "B",
         "bp_cuff": "C",
         "ecg_3lead": "C",
+        "blood_draw_abg": None,
+        "bga_durchführen": None,
+        "neuro_exam": "D",
+        "ecg_12lead": "C",
     },
     "vital_action_map": {
         "GCS": ["glucose_administration", "infusion"],
@@ -248,6 +267,11 @@ HEALTHY_L1 = {
         "blood_draw_abg": "C",
         "bga_durchführen": None,
         "temperature_check": "E",
+        "gcs_check": "D",
+        "pulse_check": "C",
+        "recap": "C",
+        "long_bone_palpation": "C",
+        "repositioning": None,
     },
     "vital_action_map": {
         "OXY": ["oxygen"],
@@ -269,7 +293,118 @@ HEALTHY_L1 = {
     ],
 }
 
-SCENARIOS = {cfg["scenario_id"]: cfg for cfg in [HEMORRHAGE_L3, PE_L2, HYPOGLYCEMIA_L1, HEALTHY_L1]}
+# --------------------------------------------------------------------------
+# 4.5 Myocardial infarction (Level 2)
+# --------------------------------------------------------------------------
+MYOCARDIAL_INFARCTION_L2 = {
+    "scenario_id": "myocardial_infarction_l2",
+    "display_name": "Myokardinfarkt (Stufe 2)",
+    "severity_level": 2,
+    "expected_first_actions": ["address_patient", "check_breathing"],
+    "abcde_map": {
+        "address_patient": "A",
+        "check_breathing": "A",
+        "chest_palpation": "B",
+        "auscultation": "B",
+        "pulse_ox": "B",
+        "oxygen": "B",
+        "pulse_check": "C",
+        "recap": "C",
+        "bp_cuff": "C",
+        "ecg_3lead": "C",
+        "ecg_12lead": "C",
+        "iv_placement": "C",
+        "infusion": "C",
+        "abdomen_palpation": "C",
+        "gcs_check": "D",
+        "neuro_exam": "D",
+        "temperature_check": "E",
+        "call_staff": None,
+        "undress_patient": None,
+        "equipment_fetch": None,
+        "monitoring": None,
+        "repositioning": None,
+        "ultrasound": None,
+        "defibrillator": None,
+        "blood_draw_abg": None,
+        "bga_durchführen": None,
+        "troponin_test": None,
+        "aspirin": None,
+    },
+    # An empty list = "checked on purpose, no response defined yet". Only blood
+    # pressure has an uncontroversial response; the other vitals are near-normal
+    # (HR ~100, RR 19, GCS 14-15) or borderline (SpO2 92-94 %) and need a
+    # clinical decision before a response is expected.
+    "vital_action_map": {
+        "OXY": [],
+        "SYS": ["infusion", "norepinephrine"],
+        "MEAN": ["infusion", "norepinephrine"],
+        "DIA": ["infusion", "norepinephrine"],
+        "HR": [],
+        "RR": [],
+        "GCS": [],
+    },
+    "contraindicated_actions": {},
+    "low_value_actions": {},
+    "special_rules": [],
+}
+
+# --------------------------------------------------------------------------
+# 4.6 Stroke / "Mediainfarkt rechts" (Level 2)
+# --------------------------------------------------------------------------
+STROKE_L2 = {
+    "scenario_id": "stroke_l2",
+    "display_name": "Mediainfarkt (Stufe 2)",
+    "severity_level": 2,
+    "expected_first_actions": ["address_patient", "check_breathing"],
+    "abcde_map": {
+        "address_patient": "A",
+        "check_breathing": "A",
+        "chest_palpation": "B",
+        "auscultation": "B",
+        "pulse_ox": "B",
+        "oxygen": "B",
+        "pulse_check": "C",
+        "recap": "C",
+        "bp_cuff": "C",
+        "ecg_3lead": "C",
+        "iv_placement": "C",
+        "infusion": "C",
+        "abdomen_palpation": "C",
+        "gcs_check": "D",
+        "neuro_exam": "D",
+        "blood_glucose_measurement": "D",
+        "temperature_check": "E",
+        "call_staff": None,
+        "undress_patient": None,
+        "equipment_fetch": None,
+        "monitoring": None,
+        "ultrasound": None,
+        "blood_draw_abg": None,
+    },
+    # The abnormal signs are HIGH blood pressure and a LOW respiratory rate; the
+    # generic thresholds only cover low blood pressure, and no response is
+    # defined for them yet, so every vital is declared with an empty list.
+    "vital_action_map": {
+        "OXY": [], "SYS": [], "MEAN": [], "DIA": [], "HR": [], "RR": [], "GCS": [],
+    },
+    "contraindicated_actions": {},
+    "low_value_actions": {},
+    "special_rules": [],
+}
+
+
+SCENARIOS = {
+    cfg["scenario_id"]: cfg
+    for cfg in [
+        HEMORRHAGE_L3,
+        PE_L2,
+        HYPOGLYCEMIA_L1,
+        HEALTHY_L1,
+        MYOCARDIAL_INFARCTION_L2,
+        STROKE_L2,
+    ]
+}
 
 
 def get_scenario(scenario_id: str) -> dict:

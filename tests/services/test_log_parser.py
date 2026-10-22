@@ -33,6 +33,15 @@ class TestNormalizeAction(unittest.TestCase):
     def test_slash_in_unknown_action_replaced(self):
         self.assertEqual(normalize_action("Foo/Bar"), "foo_bar")
 
+    def test_airway_management_alias(self):
+        self.assertEqual(normalize_action("Atemwegssicherung"), "airway_management")
+
+    def test_transfusion_alias(self):
+        self.assertEqual(normalize_action("Transfusion einleiten"), "transfusion")
+
+    def test_troponin_test_alias(self):
+        self.assertEqual(normalize_action("Troponin T messen"), "troponin_test")
+
 
 class TestDisambiguateGenericAction(unittest.TestCase):
     def test_palpation_thorax(self):
@@ -59,6 +68,30 @@ class TestDisambiguateGenericAction(unittest.TestCase):
         result = _disambiguate_generic_action("bp_cuff", "Blutdruckmanschette", "Anlage rechts")
         self.assertEqual(result, "bp_cuff")
 
+    def test_palpation_long_bone(self):
+        result = _disambiguate_generic_action(
+            "palpation_unspecified", "Palpation", "Langer Röhrenknochen korrekt"
+        )
+        self.assertEqual(result, "long_bone_palpation")
+
+    def test_palpation_pelvis(self):
+        result = _disambiguate_generic_action(
+            "palpation_unspecified", "Palpation", "Becken stabil"
+        )
+        self.assertEqual(result, "pelvis_palpation")
+
+    def test_medikament_aspirin(self):
+        result = _disambiguate_generic_action(
+            "medication_unspecified", "Medikament", "Aspirin 500mg"
+        )
+        self.assertEqual(result, "aspirin")
+
+    def test_medikament_ppsb(self):
+        result = _disambiguate_generic_action(
+            "medication_unspecified", "Medikament", "PPSB 1000 IE"
+        )
+        self.assertEqual(result, "ppsb")
+
     def test_no_keyword_match_falls_back_to_original_code(self):
         result = _disambiguate_generic_action("palpation_unspecified", "Palpation", "stabil")
         self.assertEqual(result, "palpation_unspecified")
@@ -84,6 +117,15 @@ class TestReassembleWrappedLines(unittest.TestCase):
             "Vital Log:\n"
             "Uhrzeit | Zeit | GCS | HR | RR | OXY | MEAN | SYS | DIA\n"
             "11:06:00 | 0:08 | 13 | 87 | 26 | 93 | 82 | 94 | 67"
+        )
+        entries = reassemble_wrapped_lines(text)
+        self.assertEqual(len(entries), 1)
+
+    def test_stops_at_voice_control_log_section(self):
+        text = (
+            "11:05:54 | 0:02 | Diane | GCS | Start |\n"
+            "Voice Control Log:\n"
+            "11:06:00 | 0:08 | some voice command"
         )
         entries = reassemble_wrapped_lines(text)
         self.assertEqual(len(entries), 1)
@@ -188,6 +230,22 @@ class TestDetectScenarioId(unittest.TestCase):
         text = "Patient: Gesund (Stufe 1)"
         self.assertEqual(detect_scenario_id(text), "healthy_l1")
 
+    def test_myocardial_infarction_via_myokardinfarkt(self):
+        text = "Patient: Myokardinfarkt (Stufe 2)"
+        self.assertEqual(detect_scenario_id(text), "myocardial_infarction_l2")
+
+    def test_myocardial_infarction_via_herzinfarkt(self):
+        text = "Patient: Herzinfarkt (Stufe 2)"
+        self.assertEqual(detect_scenario_id(text), "myocardial_infarction_l2")
+
+    def test_stroke_via_mediainfarkt(self):
+        text = "Patient: Mediainfarkt rechts (Stufe 2)"
+        self.assertEqual(detect_scenario_id(text), "stroke_l2")
+
+    def test_stroke_via_schlaganfall(self):
+        text = "Patient: Schlaganfall (Stufe 2)"
+        self.assertEqual(detect_scenario_id(text), "stroke_l2")
+
     def test_returns_none_when_no_match(self):
         text = "Patient: Something Unrecognized (Stufe 9)"
         self.assertIsNone(detect_scenario_id(text))
@@ -223,6 +281,17 @@ class TestParseVitalLog(unittest.TestCase):
         readings = parse_vital_log(text)
         self.assertEqual(len(readings), 1)
 
+    def test_stops_at_voice_control_log(self):
+        text = (
+            "Vital Log:\n"
+            "Uhrzeit | Zeit | GCS | HR | RR | OXY | MEAN | SYS | DIA\n"
+            "15:57:41 | 0:40 | 13 | 87 | 26 | 93 | 82 | 94 | 67\n"
+            "Voice Control Log:\n"
+            "15:57:50 | 0:49 | some command"
+        )
+        readings = parse_vital_log(text)
+        self.assertEqual(len(readings), 1)
+
     def test_trailing_free_text_line_skipped(self):
         text = (
             "Vital Log:\n"
@@ -252,6 +321,16 @@ class TestParsePatientTalkLog(unittest.TestCase):
             "15:57:39 | 0:38 | Ich habe Schmerzen.\n"
             "Vital Log:\n"
             "Uhrzeit | Zeit | GCS | HR | RR | OXY | MEAN | SYS | DIA"
+        )
+        entries = parse_patient_talk_log(text)
+        self.assertEqual(len(entries), 1)
+
+    def test_stops_at_voice_control_log(self):
+        text = (
+            "Patient Talk Log:\n"
+            "15:57:39 | 0:38 | Ich habe Schmerzen.\n"
+            "Voice Control Log:\n"
+            "15:57:50 | 0:49 | some command"
         )
         entries = parse_patient_talk_log(text)
         self.assertEqual(len(entries), 1)
