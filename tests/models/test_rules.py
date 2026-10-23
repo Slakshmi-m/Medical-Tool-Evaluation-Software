@@ -105,11 +105,21 @@ class TestRule2AbcdeOrdering(unittest.TestCase):
 
 
 class TestRule3Contraindication(unittest.TestCase):
+    # rule3_contraindication works purely off the config dicts, so these tests
+    # use an inline config. Ketamine/sufentanil are handled context-sensitively
+    # in resuscitation.py (not via contraindicated_actions in the scenario config).
     def setUp(self):
-        self.config = get_scenario("hemorrhage_l3")
+        self.config = {
+            "contraindicated_actions": {
+                "bad_drug": "contraindicated in this scenario",
+            },
+            "low_value_actions": {
+                "wells_genfer_score": "not necessary in this scenario (Wells/Genfer is a PE risk score)",
+            },
+        }
 
     def test_contraindicated_action_flagged_incorrect(self):
-        events = [ev(0, "ketamine")]
+        events = [ev(0, "bad_drug")]
         findings = rule3_contraindication(events, self.config)
         self.assertEqual(len(findings), 1)
         self.assertEqual(findings[0]["code"], "INCORRECT")
@@ -121,7 +131,7 @@ class TestRule3Contraindication(unittest.TestCase):
         self.assertEqual(findings[0]["code"], "UNNECESSARY_OR_LOW_PRIORITY")
 
     def test_repeated_contraindicated_action_flagged_once(self):
-        events = [ev(0, "ketamine", status="start"), ev(5, "ketamine", status="stop")]
+        events = [ev(0, "bad_drug", status="start"), ev(5, "bad_drug", status="stop")]
         findings = rule3_contraindication(events, self.config)
         self.assertEqual(len(findings), 1)
 
@@ -423,11 +433,16 @@ class TestEvaluateOrchestrator(unittest.TestCase):
     def test_combines_findings_from_multiple_rules(self):
         config = get_scenario("hemorrhage_l3")
         events = [
-            ev(0, "pulse_check"),  # C before A -> Rule 2 finding
+            ev(0, "pulse_check"),  # C before A -> Rule 2 CORRECT_BUT_MISORDERED
             ev(5, "address_patient"),
-            ev(10, "ketamine"),  # Rule 4 finding
+            ev(10, "ketamine"),  # conscious patient -> resuscitation INCORRECT
         ]
-        findings = evaluate(events, config)
+        # GCS=15 makes the patient conscious; rule_induction_drugs_when_conscious
+        # flags ketamine as INCORRECT (induction drugs require GCS <= 8).
+        vital_log = [
+            {"time_s": 5, "OXY": 98, "SYS": 120, "MEAN": 85, "HR": 75, "RR": 15, "GCS": 15}
+        ]
+        findings = evaluate(events, config, vital_log=vital_log)
         codes = {f["code"] for f in findings}
         self.assertIn("CORRECT_BUT_MISORDERED", codes)
         self.assertIn("INCORRECT", codes)
