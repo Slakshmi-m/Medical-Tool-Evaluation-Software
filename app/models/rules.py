@@ -4,13 +4,14 @@ Rule engine:
     CORRECT_NO_ISSUE, CORRECT_BUT_MISORDERED, CORRECT_BUT_DELAYED,
     UNNECESSARY_OR_LOW_PRIORITY, INSUFFICIENT, INCORRECT, OMISSION
 """
-
+from app.models.resuscitation import detect_arrest, evaluate_resuscitation
 from app.models.scenario_config import (
     ABCDE_RANK,
     OXYGEN_FLOW_THRESHOLD_LMIN,
     PATIENT_TALK_EXEMPTION_WINDOW_S,
     VITAL_RESPONSE_WINDOW_BY_SEVERITY,
     VITAL_THRESHOLDS,
+    RESUSCITATION_ACTIONS,
 )
 
 
@@ -414,6 +415,7 @@ def known_actions_for_config(config: dict) -> set:
         known.add(spec.get("trigger_action"))
         known.update(spec.get("wrong_route_actions", set()))
         known.update(spec.get("correct_route_actions", set()))
+    known |= RESUSCITATION_ACTIONS
     return known
 
 
@@ -448,14 +450,28 @@ def evaluate(
     vital_log: list[dict] | None = None,
     patient_talk_log: list[dict] | None = None,
 ) -> list[dict]:
-    """Run all rules and return the combined findings list."""
+    """Run all rules and return the combined findings list.
+
+    If the patient goes into cardiac arrest, the scenario's own rules only see
+    what happened BEFORE the arrest; from the arrest on, only the resuscitation
+    rules (app/models/resuscitation.py) validate what the student does.
+    """
     findings = []
-    findings += rule1_expected_first_actions(events, config, patient_talk_log)
-    findings += rule2_abcde_ordering(events, config)
-    findings += rule4_vital_response(events, config, vital_log)
-    findings += rule3_contraindication(events, config)
-    findings += special_rules(events, config)
-    findings += rule_low_bg_route(events, config)
-    findings += rule_oxygen_flow_adequacy(events, vital_log, config)
+    arrest = detect_arrest(events, vital_log)
+    if arrest:
+        scenario_events = [e for e in events if e["time_s"] < arrest["time_s"]]
+        scenario_vitals = [r for r in (vital_log or []) if r["time_s"] < arrest["time_s"]]
+    else:
+        scenario_events, scenario_vitals = events, vital_log
+
+    if scenario_events:
+        findings += rule1_expected_first_actions(scenario_events, config, patient_talk_log)
+        findings += rule2_abcde_ordering(scenario_events, config)
+        findings += rule4_vital_response(scenario_events, config, scenario_vitals)
+        findings += rule3_contraindication(scenario_events, config)
+        findings += special_rules(scenario_events, config)
+        findings += rule_low_bg_route(scenario_events, config)
+        findings += rule_oxygen_flow_adequacy(scenario_events, scenario_vitals, config)
+    findings += evaluate_resuscitation(events, vital_log, arrest)
     findings.sort(key=lambda f: (f["time_s"] is None, f["time_s"]))
     return findings

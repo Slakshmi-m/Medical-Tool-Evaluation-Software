@@ -1,0 +1,138 @@
+Modul: Station
+Patient: Lungenarterienembolie (Stufe 2)
+Entscheidung: CT-Angiographie
+NPC Team: -
+
+Aktion Log:
+09:38:29 | 0:39 | Character | NPC beauftragen | Start | Charlie -> Hole Gegenstand | Notfallkoffer, EKG, Monitor, Infusionsmaterial, Stationsmedikamente
+09:38:30 | 0:39 | Charlie | Hole Gegenstand | Start | Notfallkoffer, EKG, Monitor, Infusionsmaterial, Stationsmedikamente
+09:38:53 | 1:02 | Character | Atmung prüfen | Start |
+09:39:03 | 1:12 | Character | Atmung prüfen | Stop |
+09:39:05 | 1:15 | Character | Umlagern | Start |
+09:39:07 | 1:17 | Character | Umlagern | Info | Oberkörperhochlagerung
+09:39:16 | 1:25 | Character | NPC beauftragen | Start | Gabriel -> Patient entkleiden |
+09:39:16 | 1:26 | Gabriel | Patient entkleiden | Start |
+09:39:27 | 1:37 | Character | Umlagern | Stop |
+09:39:35 | 1:44 | Charlie | Hole Gegenstand | Stop |
+09:39:39 | 1:49 | Gabriel | Patient entkleiden | Stop |
+09:39:40 | 1:49 | Character | Monitor anbauen | Start |
+09:39:45 | 1:55 | Character | EKG 3-Kanal | Start | Anlage 3-Kanal
+09:39:48 | 1:58 | Character | Pulsoxymetrie | Start | Anlage Rechts
+09:39:48 | 1:58 | Character | Pulsoxymetrie | Start | Anlage Rechts
+09:39:51 | 2:01 | Character | Blutdruckmanschette | Start | Anlage rechts
+09:39:51 | 2:01 | Character | Blutdruckmanschette | Start | Anlage rechts
+09:39:55 | 2:05 | Character | CPR | Start |
+09:39:57 | 2:06 | Character | CPR | Stop |
+09:40:03 | 2:13 | Character | Puls messen | Start | Radialis
+09:40:13 | 2:23 | Character | Puls messen | Stop | Puls schwach
+09:40:15 | 2:25 | Character | ReCap | Start | Rechts
+09:40:20 | 2:30 | Character | ReCap | Stop | Langsam
+09:40:26 | 2:35 | Character | Monitor anbauen | Stop |
+09:40:36 | 2:46 | Character | NPC beauftragen | Start | Charlie -> Sauerstoffgabe | Anlage Sauerstoffmaske
+09:40:37 | 2:47 | Charlie | Sauerstoffgabe | Start | Anlage Sauerstoffmaske
+09:40:42 | 2:52 | Character | NPC beauftragen | Start | Gabriel -> PVK | Anlage links
+09:40:43 | 2:52 | Gabriel | PVK | Start | Anlage links
+09:40:48 | 2:58 | Charlie | Sauerstoffgabe | Stop |
+09:41:13 | 3:22 | Character | Sauerstoffgabe | Start | Fluss 6,3
+09:41:14 | 3:24 | Gabriel | PVK | Stop |
+09:41:17 | 3:27 | Character | NPC beauftragen | Start | Charlie -> EKG 12-Kanal |
+09:41:18 | 3:27 | Charlie | EKG 12-Kanal | Start |
+09:41:27 | 3:37 | Character | NPC beauftragen | Start | Gabriel -> Infusion | (Gabe) Vollelektrolytlösung, 1000ml
+09:41:27 | 3:37 | Gabriel | Infusion | Start | (Gabe) Vollelektrolytlösung, 1000ml
+09:41:55 | 4:04 | Character | GCS | Start |
+09:42:05 | 4:14 | Character | GCS | Stop | GCS 15
+09:42:09 | 4:18 | Gabriel | Infusion | Stop |
+09:42:13 | 4:22 | Character | Neurologische Untersuchung | Start |
+09:42:21 | 4:30 | Charlie | EKG 12-Kanal | Stop |
+09:42:23 | 4:32 | Character | Neurologische Untersuchung | Stop | Keine Anzeichen für eine Fazialisparese,
+Arme können gehoben werden, Sprache normal
+09:42:38 | 4:47 | Character | NPC beauftragen | Start | Gabriel -> PVK | Anlage rechts
+09:42:38 | 4:48 | Gabriel | PVK | Start | Anlage rechts
+09:42:53 | 5:03 | Character | NPC beauftragen | Start | Charlie -> Hole Gegenstand | Thermometer, Stethoskop, Ultraschall
+09:42:53 | 5:03 | Charlie | Hole Gegenstand | Start | Thermometer, Stethoskop, Ultraschall
+09:43:10 | 5:20 | Gabriel | PVK | Stop |
+09:43:48 | 5:58 | Character | NPC beauftragen | Start | Gabriel -> Blutentnahme | Serum, BGA, EDTA klein, Citrat
+09:43:48 | 5:58 | Gabriel | Blutentnahme | Start | Serum, BGA, EDTA klein, Citrat
+09:43:58 | 6:08 | Charlie | Hole Gegenstand | Stop |
+09:44:14 | 6:23 | Character | Infusion | Start | (Vorbereiten) Vollelektrolytlösung, 500ml
+09:44:25 | 6:35 | Character | Auskultation | Start | Thorax links
+09:44:29 | 6:39 | Character | Auskultation | Start | Thorax rechts
+09:44:30 | 6:39 | Gabriel | Blutentnahme | Stop |
+09:44:34 | 6:43 | Character | Infusion | Stop |
+09:45:05 | 7:15 | Character | NPC beauftragen | Start | Gabriel -> BGA durchführen |
+09:45:06 | 7:15 | Gabriel | BGA durchführen | Start |
+09:45:10 | 7:20 | Character | Auskultation | Start | Thorax links
+09:45:13 | 7:23 | Character | Auskultation | Start | Thorax rechts
+09:45:18 | 7:28 | Character | Auskultation | Start | Abdomen
+09:45:21 | 7:30 | Character | Auskultation | Start | Herz
+09:45:35 | 7:45 | Character | Ultraschall | Start | Parasternaler Längsschnitt
+09:45:44 | 7:53 | Character | Ultraschall | Start | Oberbauch nach kranial
+09:45:48 | 7:57 | Character | Ultraschall | Start | Oberbauch nach kranial
+09:46:02 | 8:11 | Character | Ultraschall | Start | Parasternaler Längsschnitt
+09:46:20 | 8:30 | Character | Temperatur messen | Start | 37,2°C
+09:46:34 | 8:43 | Character | Infusion | Start | (Gabe) Vollelektrolytlösung, 500ml
+09:46:54 | 9:03 | Character | Infusion | Stop |
+09:47:42 | 9:52 | Gabriel | BGA durchführen | Stop |
+
+Vital Log:
+Uhrzeit | Zeit | GCS | HR | RR | OXY | MEAN | SYS | DIA
+09:38:26 | 0:35 | 15 | 152 | 29 | 82 | 76 | 86 | 65
+09:38:56 | 1:05 | 15 | 150 | 30 | 83 | 76 | 86 | 65
+09:39:26 | 1:35 | 15 | 146 | 30 | 84 | 75 | 87 | 63
+09:39:56 | 2:05 | 15 | 142 | 31 | 85 | 76 | 88 | 64
+09:40:26 | 2:35 | 15 | 140 | 30 | 86 | 76 | 88 | 64
+09:40:56 | 3:05 | 15 | 140 | 29 | 87 | 76 | 88 | 64
+09:41:26 | 3:35 | 15 | 136 | 26 | 98 | 76 | 88 | 63
+09:41:56 | 4:05 | 15 | 131 | 24 | 99 | 76 | 89 | 62
+09:42:26 | 4:35 | 15 | 131 | 25 | 100 | 77 | 90 | 62
+09:42:56 | 5:05 | 15 | 132 | 25 | 100 | 77 | 90 | 62
+09:43:26 | 5:35 | 15 | 133 | 26 | 100 | 77 | 90 | 62
+09:43:56 | 6:05 | 15 | 133 | 26 | 100 | 78 | 91 | 64
+09:44:26 | 6:35 | 15 | 134 | 26 | 100 | 77 | 91 | 63
+09:44:56 | 7:05 | 15 | 134 | 27 | 100 | 77 | 90 | 63
+09:45:26 | 7:35 | 15 | 135 | 27 | 100 | 77 | 90 | 63
+09:45:56 | 8:05 | 15 | 135 | 27 | 100 | 77 | 91 | 63
+09:46:26 | 8:35 | 15 | 136 | 27 | 100 | 77 | 91 | 63
+09:46:56 | 9:05 | 15 | 136 | 27 | 100 | 77 | 91 | 63
+09:47:26 | 9:35 | 15 | 136 | 27 | 100 | 77 | 91 | 63
+09:47:56 | 10:05 | 15 | 137 | 27 | 100 | 77 | 91 | 63
+
+Patient Talk Log:
+09:38:05 | 0:15 | Gut, dass Sie kommen, die Schmerzen sind nach der OP eigentlich besser geworden, aber gerade habe ich so ein Stechen in der Brust.
+09:39:55 | 2:05 | Aua, das tut weh!
+09:40:05 | 2:14 | Jetzt tun Sie doch endlich was!
+09:42:29 | 4:39 | Ich schwitze fürchterlich.
+09:44:05 | 6:14 | Jetzt tun Sie doch endlich was!
+09:45:58 | 8:08 | Hilfe, das tut so weh!
+09:48:09 | 10:18 | Mein Bein ist auf einmal so dick und das tut so weh.
+
+Voice Control Log:
+09:38:22 | 0:31 | Ich gucke nicht. Hm. Tja, hol mir mal ein paar Sachen. Wir brauchen den Notfallkoffer.
+09:38:36 | 0:46 | Infusionsmateriae und Medikamente. Gut, dann brauchen wir noch Hilfe.
+09:38:43 | 0:53 | Noch einen pflegerischen NPC.
+09:38:49 | 0:59 | Der uns ein paar Sachen holt. Okay, dann...
+09:39:40 | 1:50 | B. Ja, funktioniert. Seti-Go haben wir noch nicht, weil kein Monitor im Zimmer hat der Kollege gerade gebracht. Okay.
+09:39:43 | 1:53 | Und angebracht.
+09:40:13 | 2:23 | Puls ist schnell und flach.
+09:40:36 | 2:46 | B-Problem. Okay. Und laut Monitor haben wir... Okay. Wir haben ein B und ein C-Problem. So...
+09:40:44 | 2:54 | Verstanden. So, er gibt Sauerstoff. Du, PVK links.
+09:41:01 | 3:11 | Oh man, das ist mal ja. Mama, Mama.
+09:41:16 | 3:25 | Okay. Okay. Okay. So, Sättigung steigt. B wird besser. C ist immer noch ein Problem.
+09:41:56 | 4:06 | Puls. Recap-Zeit ist langsam. Haben wir ein D-Problem?
+09:42:03 | 4:13 | Sie hat ja mit uns gesprochen. Neurologie sollte okay sein.
+09:42:45 | 4:55 | Gut, ich... Jetzt haben wir kein Stethoskop.
+09:42:51 | 5:00 | Mmm.
+09:42:57 | 5:07 | Verstanden. So, hol mir die Sachen.
+09:43:05 | 5:15 | Braucht noch ein Mediziner. So.
+09:43:41 | 5:50 | Wir müssen erstmal das C-Problem in den Griff bekommen. Mh... Mh... Mh...
+09:44:04 | 6:13 | Du nimmst Blut ab. Der andere Dude gleich wieder da ist.
+09:44:15 | 6:24 | Wir sind dabei.
+09:44:31 | 6:41 | Ok.
+09:44:38 | 6:48 | Ehm...
+09:45:05 | 7:15 | Gabriel BGA durchführen.
+09:45:36 | 7:46 | Herz ist schnell. Okay. Gut.
+09:46:17 | 8:27 | Gut. Die Kollegin macht noch eine BGA, die warten wir ab. Und dann fahren wir einfach ins CT.
+09:46:33 | 8:43 | 37,2. Schön. Temperatur ist normal.
+09:46:52 | 9:01 | So, wo bleibt die Kollegin mit der BGA?
+09:47:03 | 9:13 | EFAST durchführt. Niemals.
+09:47:56 | 10:06 | Okay, okay, gut. Gute Oxygenierung. CO2 ist bei 65.

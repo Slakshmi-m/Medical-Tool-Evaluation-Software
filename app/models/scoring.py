@@ -17,13 +17,14 @@ DEDUCTIONS = {
     "INCORRECT": 15,
     "INSUFFICIENT": 10,  # kept for compatibility; rule_low_bg_route now emits
     # INCORRECT/OMISSION directly per the professor's Q2 answer
+    "WRONG_DOSE": 5,
 }
 
 SUBSCORE_BUCKETS = {
     "completeness": {"OMISSION"},
     "sequence": {"CORRECT_BUT_MISORDERED"},
     "timing": {"CORRECT_BUT_DELAYED"},
-    "safety": {"INCORRECT", "UNNECESSARY_OR_LOW_PRIORITY"},
+    "safety": {"INCORRECT", "UNNECESSARY_OR_LOW_PRIORITY","WRONG_DOSE"},
 }
 
 FEEDBACK_TEMPLATES = {
@@ -53,7 +54,7 @@ def build_report(
 
     feedback_lines = []
     for f in findings:
-        template = FEEDBACK_TEMPLATES.get(f["code"], "{note}")
+        template = "{note}" if f.get("on_marker") else FEEDBACK_TEMPLATES.get(f["code"], "{note}")
         line = template.format(action=f["action"], note=f.get("note", ""))
         prefix = f"({_fmt_time(f['time_s'])}) " if f["time_s"] is not None else ""
         tag = " [unconfirmed]" if f.get("low_confidence") else ""

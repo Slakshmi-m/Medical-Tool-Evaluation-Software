@@ -16,10 +16,21 @@ app/
     frontend_controller.py       GET  /  (serves the single-page UI)
   models/                       Model layer: domain logic + data, no Flask
                                  imports, no HTTP concerns (framework-agnostic)
-    scenario_config.py            ABCDE maps, vital-response maps, contraindications,
-                                   the low-BG-route check (see Q1-Q6 below)
-    rules.py                      Rules 1, 2, 4, 5 + special rules + low-BG-route check
-    annotate.py                   findings -> per-action annotated_log / annotated_log_text
+    scenario_config.py            6 scenarios (hemorrhage, PE, hypoglycemia, healthy,
+                                   myocardial infarction, stroke); ABCDE maps,
+                                   vital-response maps, low-BG-route check, and
+                                   shared cardiac-arrest constants (CPR timing,
+                                   adrenaline dose/interval thresholds)
+    rules.py                      Rules 1–5, special_rules, rule_low_bg_route,
+                                   rule_oxygen_flow_adequacy, and the evaluate()
+                                   orchestrator that runs all rules in sequence
+    resuscitation.py              cardiac-arrest detection (from vitals or CPR entry)
+                                   + arrest/drug rules shared by every scenario:
+                                   CPR timing, adrenaline in arrest, norepinephrine
+                                   needs-fluids check, induction drugs on a conscious
+                                   patient, contraindications during CPR
+    annotate.py                   findings -> per-action annotated_log / annotated_log_text;
+                                   arrest marker injection
     scoring.py                    findings -> sub-scores/overall score (opt-in only)
   services/                     Service layer: adapters to the outside world
     log_parser.py                 raw log text -> structured events; German-phrase
@@ -31,7 +42,7 @@ app/
     docx_report.py                evaluation result -> .docx report (python-docx)
   templates/
     index.html                    the frontend: upload form, summary panel, annotated table
-tests/                          189 unit tests, mirroring app/ (see "Running the tests" below)
+tests/                          301 unit tests, mirroring app/ (see "Running the tests" below)
 
 PROJECT_OVERVIEW.md           the project: data, clinical rules, open questions
 docs/                         the clinical reference the rules are built on
@@ -161,16 +172,17 @@ server-side.
 python -m unittest discover -s tests -v
 ```
 
-189 tests across every file in `app/`, organized to mirror it exactly:
+301 tests across every file in `app/`, organized to mirror it exactly:
 
 ```
 tests/
-  models/       test_scenario_config.py, test_rules.py, test_annotate.py, test_scoring.py
+  models/       test_scenario_config.py, test_rules.py, test_annotate.py, test_scoring.py,
+                test_annotate_arrest.py, test_resuscitation.py, test_scoring_on_marker.py
   services/     test_log_parser.py, test_pdf_ingest.py, test_docx_ingest.py,
-                test_txt_ingest.py, test_docx_report.py
+                test_txt_ingest.py, test_docx_report.py, test_dose_and_volume_parsing.py
   controllers/  test_health_controller.py, test_scenario_controller.py,
                 test_evaluation_controller.py, test_report_controller.py,
-                test_frontend_controller.py
+                test_frontend_controller.py, test_arrest_and_vital_notice.py
   helpers.py    shared event-dict factory used by the Model-layer tests
 ```
 

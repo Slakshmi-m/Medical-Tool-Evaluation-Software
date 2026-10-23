@@ -7,7 +7,13 @@ lives in app.models and app.services, called from here.
 
 from flask import Blueprint, jsonify, request
 
-from app.models.annotate import build_annotated_log, merge_patient_talk_log, render_annotated_text
+from app.models.annotate import (
+    add_arrest_marker,
+    build_annotated_log,
+    merge_patient_talk_log,
+    render_annotated_text,
+)
+from app.models.resuscitation import detect_arrest
 from app.models.rules import evaluate, find_unmapped_actions
 from app.models.scenario_config import get_scenario
 from app.models.scoring import build_report
@@ -32,8 +38,10 @@ def _build_response(events, config, vital_log, patient_talk_log, header=None, in
     score is opt-in only, via the Model's build_report."""
     findings = evaluate(events, config, vital_log, patient_talk_log)
     unmapped = find_unmapped_actions(events, config)
-    annotated_log = build_annotated_log(events, findings, config)
+    arrest = detect_arrest(events, vital_log)
+    annotated_log = build_annotated_log(events, findings, config, arrest)
     annotated_log = merge_patient_talk_log(annotated_log, patient_talk_log)
+    annotated_log = add_arrest_marker(annotated_log, arrest, findings)
 
     response = {
         "scenario": config["display_name"],
@@ -42,6 +50,8 @@ def _build_response(events, config, vital_log, patient_talk_log, header=None, in
         "findings": findings,
         "findings_count": len(findings),
         "unmapped_actions": unmapped,
+        "arrest": arrest,
+        "vital_log_missing": not vital_log,
     }
     if unmapped:
         actions_list = ", ".join(f"'{a['action_raw']}'" for a in unmapped)

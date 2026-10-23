@@ -1,0 +1,89 @@
+Modul: Station
+Patient: Gesund (Stufe 1)
+Datum: 22.09.2026
+Start: 11:54:52
+Ende: 12:02:12
+Dauer: 7:19
+Entscheidung: Auf Station belassen
+NPC Team: -
+
+Aktion Log:
+11:55:36 | 0:43 | Stufe 1-Gesund | Neurologische Untersuchung | Start |
+11:55:39 | 0:46 | Stufe 1-Gesund | Neurologische Untersuchung | Stop | Keine Anzeichen für eine Fazialisparese,
+Arme können gehoben werden, Sprache normal
+11:55:44 | 0:51 | Stufe 1-Gesund | GCS | Start |
+11:55:47 | 0:54 | Stufe 1-Gesund | GCS | Stop | GCS 14
+Keine Anzeichen für eine Fazialisparese,
+11:56:12 | 1:19 | Stufe 1-Gesund | Atmung prüfen | Start |
+11:56:22 | 1:29 | Stufe 1-Gesund | Atmung prüfen | Stop |
+11:56:33 | 1:40 | Stufe 1-Gesund | Patient entkleiden | Start |
+11:56:36 | 1:43 | Stufe 1-Gesund | Patient entkleiden | Stop |
+11:56:40 | 1:48 | Stufe 1-Gesund | Puls messen | Start | Radialis
+11:56:50 | 1:58 | Stufe 1-Gesund | Puls messen | Stop | Puls deutlich tastbar
+11:56:55 | 2:02 | Stufe 1-Gesund | ReCap | Start | Rechts
+11:56:57 | 2:04 | Stufe 1-Gesund | ReCap | Stop | Normal
+11:57:13 | 2:20 | Stufe 1-Gesund | GCS | Start |
+11:57:16 | 2:23 | Stufe 1-Gesund | GCS | Stop | GCS 13
+11:57:23 | 2:30 | Stufe 1-Gesund | Palpation | Start | Langer Röhrenknochen rechts
+11:57:26 | 2:33 | Stufe 1-Gesund | Palpation | Stop | stabil
+11:57:30 | 2:37 | Stufe 1-Gesund | Palpation | Start | Langer Röhrenknochen links
+11:57:33 | 2:40 | Stufe 1-Gesund | Palpation | Stop | stabil
+11:58:12 | 3:20 | Stufe 1-Gesund | NPC beauftragen | Start | Kim -> Hole Gegenstand | Notfallkoffer, EKG, Monitor, Infusionsmaterial, Stationsmedikamente
+11:58:13 | 3:20 | Kim | Hole Gegenstand | Start | Notfallkoffer, EKG, Monitor, Infusionsmaterial, Stationsmedikamente
+11:58:41 | 3:48 | Stufe 1-Gesund | Umlagern | Start |
+11:58:44 | 3:51 | Stufe 1-Gesund | Umlagern | Info | Oberkörperhochlagerung
+11:58:47 | 3:54 | Stufe 1-Gesund | Umlagern | Stop |
+11:58:51 | 3:58 | Kim | Hole Gegenstand | Stop |
+11:59:12 | 4:19 | Stufe 1-Gesund | NPC beauftragen | Start | Kim -> PVK | Anlage links
+11:59:12 | 4:19 | Kim | PVK | Start | Anlage links
+11:59:16 | 4:23 | Kim | PVK | Stop |
+11:59:20 | 4:27 | Stufe 1-Gesund | Monitor anbauen | Start |
+11:59:24 | 4:31 | Stufe 1-Gesund | Monitor anbauen | Stop |
+11:59:27 | 4:34 | Stufe 1-Gesund | EKG 3-Kanal | Start | Anlage 3-Kanal
+11:59:31 | 4:38 | Stufe 1-Gesund | Blutdruckmanschette | Start | Anlage rechts
+11:59:31 | 4:38 | Stufe 1-Gesund | Blutdruckmanschette | Start | Anlage rechts
+11:59:34 | 4:41 | Stufe 1-Gesund | Pulsoxymetrie | Start | Anlage Rechts
+11:59:34 | 4:41 | Stufe 1-Gesund | Pulsoxymetrie | Start | Anlage Rechts
+12:00:06 | 5:13 | Stufe 1-Gesund | NPC beauftragen | Start | Kim -> Blutentnahme | Serum, BGA, EDTA klein, Citrat
+12:00:06 | 5:13 | Kim | Blutentnahme | Start | Serum, BGA, EDTA klein, Citrat
+12:00:12 | 5:19 | Kim | Blutentnahme | Stop |
+12:00:44 | 5:51 | Stufe 1-Gesund | NPC beauftragen | Start | Gabriel -> Hole Gegenstand | BZ Gerät, Thermometer, Stethoskop, EKG, Ultraschall
+12:00:44 | 5:51 | Gabriel | Hole Gegenstand | Start | BZ Gerät, Thermometer, Stethoskop, EKG, Ultraschall
+12:01:00 | 6:07 | Stufe 1-Gesund | NPC beauftragen | Start | Kim -> BGA durchführen |
+12:01:01 | 6:08 | Kim | BGA durchführen | Start |
+12:01:22 | 6:29 | Gabriel | Hole Gegenstand | Stop |
+12:01:36 | 6:43 | Stufe 1-Gesund | Temperatur messen | Start | 37,1°C
+12:01:40 | 6:47 | Kim | BGA durchführen | Stop |
+
+Vital Log:
+Uhrzeit | Zeit | GCS | HR | RR | OXY | MEAN | SYS | DIA
+11:55:31 | 0:38 | 13 | 72 | 12 | 97 | 95 | 114 | 74
+11:56:01 | 1:08 | 14 | 72 | 12 | 97 | 95 | 114 | 74
+11:56:31 | 1:38 | 14 | 72 | 12 | 97 | 95 | 114 | 74
+11:57:01 | 2:08 | 14 | 72 | 12 | 97 | 95 | 114 | 74
+11:57:31 | 2:38 | 14 | 72 | 12 | 97 | 95 | 114 | 74
+11:58:01 | 3:08 | 14 | 72 | 12 | 97 | 95 | 114 | 74
+11:58:31 | 3:38 | 13 | 72 | 12 | 97 | 95 | 114 | 74
+11:59:01 | 4:08 | 14 | 72 | 12 | 97 | 95 | 114 | 74
+11:59:31 | 4:38 | 14 | 72 | 12 | 98 | 95 | 114 | 74
+12:00:01 | 5:08 | 14 | 72 | 12 | 98 | 95 | 114 | 74
+12:00:31 | 5:38 | 15 | 72 | 12 | 98 | 95 | 114 | 74
+12:01:01 | 6:08 | 14 | 71 | 12 | 98 | 95 | 114 | 74
+12:01:31 | 6:38 | 14 | 71 | 12 | 98 | 95 | 114 | 74
+12:02:01 | 7:08 | 14 | 71 | 12 | 98 | 95 | 114 | 74
+
+Patient Talk Log:
+11:55:24 | 0:31 | Ach, Hallo.
+11:57:34 | 2:41 | Die Schmerzen sind ja eigentlich schon viel besser.
+11:59:22 | 4:29 | Sind Sie zufrieden mit mir?
+12:01:20 | 6:27 | Wann wird denn das Pflaster gewechselt?
+
+Voice Control Log:
+11:57:10 | 2:17 | A, B, C.
+11:57:39 | 2:46 | Okay.
+11:57:45 | 2:52 | hmmm.
+11:57:51 | 2:58 | He-he-he.
+11:59:41 | 4:48 | Ehm...
+12:01:27 | 6:34 | D. Wir haben neurologisch immer noch alles gut. E. Wer mit entkleidet.
+12:01:28 | 6:35 | Hmm.
+23:57:41 | 17.757.132:02:48 | 830 Sekunden hat er gebraucht, ey.

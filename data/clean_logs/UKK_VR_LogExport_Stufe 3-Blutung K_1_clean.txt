@@ -1,0 +1,199 @@
+Modul: Station
+Patient: Blutung (Stufe 3)
+Entscheidung: OP
+NPC Team: -
+
+Aktion Log:
+11:11:32 | 0:28 | Character | Patient entkleiden | Start |
+11:11:32 | 0:28 | Character | Patient entkleiden | Abbrechen | Patient weigert sich
+11:11:37 | 0:33 | Character | Patient entkleiden | Start |
+11:11:37 | 0:33 | Character | Patient entkleiden | Abbrechen | Patient weigert sich
+11:11:40 | 0:36 | Character | Patient entkleiden | Start |
+11:12:00 | 0:56 | Character | NPC beauftragen | Start | Kim -> Hole Gegenstand | Ultraschall, Monitor, Infusionsmaterial, Stationsmedikamente
+11:12:00 | 0:56 | Character | Patient entkleiden | Stop |
+11:12:00 | 0:56 | Kim | Hole Gegenstand | Start | Ultraschall, Monitor, Infusionsmaterial, Stationsmedikamente
+11:12:02 | 0:58 | Character | NPC beauftragen | Start | Kim -> Hole Gegenstand | EKG, Ultraschall, Monitor, Infusionsmaterial, Stationsmedikamente
+11:12:10 | 1:06 | Character | Atmung prüfen | Start |
+11:12:20 | 1:16 | Character | Atmung prüfen | Stop |
+11:12:26 | 1:22 | Character | Puls messen | Start | Radialis
+11:12:34 | 1:30 | Character | NPC beauftragen | Start | Sascha -> PVK | Anlage links
+11:12:34 | 1:30 | Sascha | PVK | Start | Anlage links
+11:12:36 | 1:32 | Character | Puls messen | Stop | Puls schwach
+11:12:38 | 1:34 | Character | ReCap | Start | Rechts
+11:12:43 | 1:39 | Character | ReCap | Stop | Langsam
+11:13:01 | 1:57 | Character | Palpation | Start | Abdomen
+11:13:05 | 2:01 | Kim | Hole Gegenstand | Stop |
+11:13:06 | 2:02 | Kim | Hole Gegenstand | Start | EKG, Ultraschall, Monitor, Infusionsmaterial, Stationsmedikamente
+11:13:06 | 2:02 | Sascha | PVK | Stop |
+11:13:06 | 2:02 | Character | Palpation | Stop | weich
+11:13:12 | 2:08 | Character | Monitor anbauen | Start |
+11:13:14 | 2:10 | Character | Blutdruckmanschette | Start | Anlage rechts
+11:13:19 | 2:15 | Character | EKG 3-Kanal | Start | Anlage 3-Kanal
+11:13:22 | 2:18 | Character | Pulsoxymetrie | Start | Anlage Rechts
+11:13:22 | 2:18 | Character | Pulsoxymetrie | Start | Anlage Rechts
+11:13:38 | 2:34 | Character | NPC beauftragen | Start | Sascha -> Blutentnahme | Serum, BGA, EDTA klein, EDTA groß, Citrat
+11:13:39 | 2:35 | Sascha | Blutentnahme | Start | Serum, BGA, EDTA klein, EDTA groß, Citrat
+11:13:57 | 2:53 | Character | Infusion | Start | (Gabe) Vollelektrolytlösung, 2000ml
+11:13:58 | 2:54 | Character | Monitor anbauen | Stop |
+11:14:11 | 3:07 | Kim | Hole Gegenstand | Stop |
+11:14:21 | 3:17 | Sascha | Blutentnahme | Stop |
+11:14:33 | 3:29 | Character | NPC beauftragen | Start | Kim -> Hole Gegenstand | Stethoskop, Notfallkoffer, Defibrillator
+11:14:33 | 3:29 | Kim | Hole Gegenstand | Start | Stethoskop, Notfallkoffer, Defibrillator
+11:14:37 | 3:33 | Character | Infusion | Stop |
+11:14:49 | 3:45 | Character | NPC beauftragen | Start | Sascha -> BGA durchführen |
+11:14:50 | 3:46 | Sascha | BGA durchführen | Start |
+11:15:02 | 3:58 | Character | Ultraschall | Start | Parasternaler Längsschnitt
+11:15:05 | 4:01 | Character | Ultraschall | Start | Oberbauch nach kranial
+11:15:11 | 4:07 | Character | Ultraschall | Start | linksseitiger Flankenschnitt
+11:15:20 | 4:16 | Character | Ultraschall | Start | linksseitiger Flankenschnitt
+11:15:27 | 4:23 | Character | Ultraschall | Start | Oberbauch nach kranial
+11:15:36 | 4:32 | Character | Ultraschall | Start | Oberbauch nach kranial
+11:15:38 | 4:34 | Kim | Hole Gegenstand | Stop |
+11:15:49 | 4:45 | Character | Ultraschall | Start | rechtsseitiger Flankenschnitt
+11:15:58 | 4:54 | Character | Ultraschall | Start | rechtsseitiger Flankenschnitt
+11:16:01 | 4:57 | Character | Ultraschall | Start | suprapubischer Längs-Querschnitt
+11:16:22 | 5:18 | Character | Sauerstoffgabe | Start | Anlage Nasenbrille
+11:16:35 | 5:31 | Character | Sauerstoffgabe | Start | Fluss 7,2
+11:16:48 | 5:44 | Character | NPC beauftragen | Start | Kim -> Infusion | (Gabe) Vollelektrolytlösung, 1000ml
+11:16:49 | 5:45 | Kim | Infusion | Start | (Gabe) Vollelektrolytlösung, 1000ml
+11:17:06 | 6:02 | Character | Umlagern | Start |
+11:17:13 | 6:09 | Character | Umlagern | Info | Schocklagerung
+11:17:18 | 6:14 | Character | Auskultation | Start | Thorax rechts
+11:17:20 | 6:16 | Character | Auskultation | Start | Thorax links
+11:17:22 | 6:18 | Character | Auskultation | Start | Herz
+11:17:24 | 6:20 | Character | Auskultation | Start | Abdomen
+11:17:26 | 6:22 | Sascha | BGA durchführen | Stop |
+11:17:29 | 6:25 | Character | Defibrillator | Start | Defibrillator angeschlossen
+11:17:32 | 6:28 | Kim | Infusion | Stop |
+11:17:33 | 6:29 | Character | Umlagern | Stop |
+11:17:43 | 6:39 | Character | NPC beauftragen | Start | Sascha -> Medikament | (Vorbereiten) Noradrenalin 20,0 µg
+11:17:44 | 6:39 | Sascha | Medikament | Start | (Vorbereiten) Noradrenalin 20,0 µg
+11:18:01 | 6:57 | Character | NPC beauftragen | Start | Kim -> Transfusion einleiten |
+11:18:01 | 6:57 | Sascha | Medikament | Stop |
+11:18:01 | 6:57 | Kim | Transfusion einleiten | Start |
+11:18:23 | 7:19 | Character | Medikament | Start | Noradrenalin 20,0 µg
+11:18:32 | 7:28 | Character | NPC beauftragen | Start | Sascha -> Medikament | Noradrenalin 20,0 µg
+11:18:33 | 7:29 | Sascha | Medikament | Start | Noradrenalin 20,0 µg
+11:18:37 | 7:33 | Character | GCS | Start |
+11:18:47 | 7:43 | Character | GCS | Stop | GCS 3
+11:18:51 | 7:47 | Character | Intubation | Start | Anlage
+11:18:51 | 7:47 | Character | Intubation | Abbrechen | Patient wird schon beatmet
+11:18:53 | 7:49 | Character | Sauerstoffgabe | Start | Entfernen Nasenbrille
+11:18:56 | 7:52 | Character | Intubation | Start | Anlage
+11:18:57 | 7:53 | Character | Medikament | Stop |
+11:19:09 | 8:05 | Character | Intubation | Warning | Nicht abgesaugt
+11:19:09 | 8:05 | Character | Intubation | Warning | Fehlintubation: Einseitig
+11:19:15 | 8:11 | Character | Intubation | Info | Kapnometrie
+11:19:22 | 8:18 | Character | Intubation | Stop |
+11:19:30 | 8:26 | Sascha | Medikament | Info | OK von Character
+11:19:30 | 8:26 | Sascha | Medikament | Stop |
+11:19:30 | 8:26 | Character | NPC beauftragen | Start | Sascha -> Antwort: Ja
+11:19:35 | 8:31 | Character | NPC beauftragen | Start | Sascha -> Medikament | Noradrenalin 20,0 µg
+11:19:36 | 8:32 | Sascha | Medikament | Start | Noradrenalin 20,0 µg
+11:19:40 | 8:36 | Character | Auskultation | Start | Thorax rechts
+11:19:42 | 8:38 | Character | Auskultation | Start | Herz
+11:19:43 | 8:39 | Character | Auskultation | Start | Abdomen
+11:19:45 | 8:41 | Character | Auskultation | Start | Thorax rechts
+11:19:48 | 8:44 | Character | Auskultation | Start | Thorax links
+11:19:53 | 8:49 | Character | Auskultation | Start | Thorax rechts
+11:20:05 | 9:01 | Character | GCS | Start |
+11:20:14 | 9:10 | Sascha | Medikament | Info | OK von Character
+11:20:14 | 9:10 | Sascha | Medikament | Stop |
+11:20:14 | 9:10 | Character | NPC beauftragen | Start | Sascha -> Antwort: Ja
+11:20:15 | 9:11 | Character | GCS | Stop | GCS 3
+11:20:20 | 9:16 | Character | NPC beauftragen | Start | Sascha -> PVK | Anlage rechts
+11:20:21 | 9:17 | Sascha | PVK | Start | Anlage rechts
+11:20:31 | 9:27 | Character | CPR | Start |
+11:20:53 | 9:49 | Sascha | PVK | Stop |
+11:20:57 | 9:53 | Character | CPR | Stop |
+11:21:02 | 9:58 | Character | NPC beauftragen | Start | Sascha -> CPR |
+11:21:02 | 9:58 | Sascha | CPR | Start |
+11:21:17 | 10:13 | Character | NPC beauftragen | Start | Gabriel -> Medikament | Noradrenalin 20,0 µg
+11:21:18 | 10:14 | Gabriel | Medikament | Start | Noradrenalin 20,0 µg
+11:21:40 | 10:36 | Character | Medikament | Start | PPSB 2000,0 IE
+11:21:57 | 10:53 | Character | Infusion | Start | (Gabe) Vollelektrolytlösung, 2000ml
+11:22:02 | 10:58 | Gabriel | Medikament | Info | OK von Character
+11:22:02 | 10:58 | Gabriel | Medikament | Stop |
+11:22:02 | 10:58 | Character | NPC beauftragen | Start | Gabriel -> Antwort: Ja
+11:22:14 | 11:10 | Character | Medikament | Stop |
+11:22:17 | 11:13 | Character | NPC beauftragen | Start | Gabriel -> Medikament | Adrenalin 1,0 mg
+11:22:18 | 11:14 | Gabriel | Medikament | Start | Adrenalin 1,0 mg
+11:22:30 | 11:26 | Character | Auskultation | Start | Thorax rechts
+11:22:31 | 11:27 | Character | Auskultation | Start | Thorax links
+11:22:37 | 11:33 | Character | Infusion | Stop |
+11:22:46 | 11:42 | Character | Auskultation | Start | Thorax links
+11:22:50 | 11:46 | Character | Auskultation | Start | Thorax rechts
+11:22:51 | 11:47 | Character | Auskultation | Start | Herz
+11:22:58 | 11:54 | Character | Intubation | Start | Entfernen
+11:23:06 | 12:02 | Character | Atemwegssicherung | Start | Anlage Guedeltubus
+11:23:14 | 12:10 | Character | Sauerstoffgabe | Start | Anlage Beatmungsbeutel
+11:23:17 | 12:13 | Gabriel | Medikament | Info | OK von Character
+11:23:17 | 12:13 | Gabriel | Medikament | Stop |
+11:23:17 | 12:13 | Character | NPC beauftragen | Start | Gabriel -> Antwort: Ja
+11:23:20 | 12:16 | Character | Sauerstoffgabe | Start | Drücken
+11:23:23 | 12:19 | Character | Sauerstoffgabe | Start | Drücken
+11:23:26 | 12:22 | Character | Sauerstoffgabe | Start | Entfernen Beatmungsbeutel
+11:23:28 | 12:24 | Character | Intubation | Start | Anlage
+11:23:36 | 12:32 | Character | Intubation | Warning | Nicht abgesaugt
+11:23:45 | 12:41 | Character | Intubation | Info | Kapnometrie
+11:23:48 | 12:44 | Character | Intubation | Stop |
+11:24:09 | 13:05 | Character | NPC beauftragen | Start | Gabriel -> Medikament | (Vorbereiten) Adrenalin 1,0 mg
+11:24:10 | 13:06 | Gabriel | Medikament | Start | (Vorbereiten) Adrenalin 1,0 mg
+11:24:15 | 13:11 | Character | Auskultation | Start | Thorax rechts
+11:24:18 | 13:14 | Character | Auskultation | Start | Thorax links
+11:24:27 | 13:23 | Gabriel | Medikament | Stop |
+
+Vital Log:
+Uhrzeit | Zeit | GCS | HR | RR | OXY | MEAN | SYS | DIA
+11:11:38 | 0:34 | 12 | 87 | 26 | 93 | 82 | 94 | 67
+11:12:08 | 1:04 | 12 | 88 | 26 | 93 | 81 | 94 | 67
+11:12:38 | 1:34 | 12 | 90 | 26 | 93 | 81 | 93 | 68
+11:13:08 | 2:04 | 12 | 93 | 26 | 93 | 82 | 93 | 69
+11:13:38 | 2:34 | 12 | 96 | 26 | 92 | 82 | 93 | 69
+11:14:08 | 3:04 | 12 | 99 | 26 | 92 | 81 | 92 | 69
+11:14:38 | 3:34 | 12 | 102 | 26 | 92 | 81 | 91 | 69
+11:15:08 | 4:04 | 11 | 104 | 27 | 92 | 81 | 91 | 70
+11:15:38 | 4:34 | 11 | 99 | 28 | 93 | 80 | 90 | 68
+11:16:08 | 5:04 | 11 | 96 | 28 | 93 | 77 | 87 | 66
+11:16:38 | 5:34 | 11 | 96 | 29 | 94 | 74 | 84 | 63
+11:17:08 | 6:04 | 11 | 97 | 27 | 98 | 71 | 80 | 60
+11:17:38 | 6:34 | 11 | 103 | 28 | 99 | 67 | 75 | 58
+11:18:08 | 7:04 | 10 | 109 | 28 | 99 | 58 | 65 | 51
+11:18:38 | 7:34 | 3 | 111 | 28 | 99 | 42 | 47 | 37
+11:19:08 | 8:04 | 3 | 101 | 28 | 98 | 42 | 48 | 36
+11:19:38 | 8:34 | 3 | 95 | 60 | 98 | 42 | 49 | 35
+11:20:08 | 9:04 | 3 | 91 | 45 | 97 | 37 | 43 | 31
+11:20:38 | 9:34 | 3 | 91 | 0 | 95 | 9 | 10 | 9
+11:21:08 | 10:04 | 3 | 91 | 0 | 95 | 9 | 10 | 9
+11:21:38 | 10:34 | 3 | 91 | 0 | 95 | 9 | 10 | 9
+11:22:08 | 11:04 | 3 | 91 | 0 | 95 | 9 | 10 | 9
+11:22:38 | 11:34 | 3 | 91 | 0 | 95 | 9 | 10 | 9
+11:23:08 | 12:04 | 3 | 91 | 0 | 95 | 9 | 10 | 9
+11:23:38 | 12:34 | 3 | 91 | 0 | 95 | 9 | 10 | 9
+11:24:08 | 13:04 | 3 | 91 | 0 | 95 | 9 | 10 | 9
+11:24:38 | 13:34 | 3 | 91 | 0 | 95 | 9 | 10 | 9
+
+Patient Talk Log:
+11:11:23 | 0:19 | Mein Herz rast und ich fühle mich total matt.
+11:11:32 | 0:28 | Ich möchte nicht entkleidet werden, hier sind zu viele Männer.
+11:11:37 | 0:33 | Nein, bitte!
+11:13:49 | 2:45 | Ich fühle mich so schwach.
+11:15:31 | 4:27 | Alles fühlt sich plötzlich so weich an.
+11:17:01 | 5:57 | Muss ich sterben?
+11:18:18 | 7:14 | Uhh... naa... mmm... garr...
+
+Voice Control Log:
+11:12:00 | 0:56 | Und Kim, du holst mir Monitor, Ultraschall, Infusionsmaterial, Medikamente.
+11:12:34 | 1:30 | Sascha. PVK. Linke obere Extremität.
+11:12:37 | 1:33 | Verstand.
+11:14:23 | 3:19 | Ja, hast du jetzt nicht organisiert, ne? Okay, wir brauchen jetzt noch Defibrillator.
+11:15:12 | 4:08 | Gucken wir mal. Sieht, glaub ich, okay aus. Dann gucken wir links.
+11:21:39 | 10:35 | Wir machen Reanimation, No-Adrenalin. Transfusion funktioniert irgendwie leider nicht so gut. Das ist echt schlecht. So, dann würde ich jetzt...
+11:21:55 | 10:51 | Tunk. Das ist nicht gut. Okay, wir haben schon Volumen hängen.
+11:22:14 | 11:10 | Wir brauchen jetzt aber, weil wir eine Reanimationssituation haben, aufgrund einer Blutung brauchen wir auch gleichzeitig noch Adrenalin.
+11:22:35 | 11:31 | Wir haben keinen schockbaren Rhythmus.
+11:22:51 | 11:47 | Wir hatten doch eben noch ein Atemgeräusch. Sättigung ist bei 95.
+11:23:03 | 11:59 | Okay. Haben wir schon wieder eine Fehlintubation. So.
+11:23:08 | 12:04 | Gül-Tugus rein da.
+11:23:32 | 12:28 | Gut. Dann machen wir da nochmal ein Tubus rein.
+11:24:15 | 13:11 | Adrenalin noch mal vor. 1 mg. Verstanden. So, dann gucke ich noch mal, ob wir jetzt eine Beatmung haben.

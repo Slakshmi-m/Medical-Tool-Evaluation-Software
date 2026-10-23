@@ -1,0 +1,155 @@
+Modul: Station
+Patient: Hypoglykämie (Stufe 1)
+Datum: 22.09.2026
+Start: 13:02:14
+Ende: 13:17:19
+Dauer: 15:04
+Entscheidung: Intensivstation
+NPC Team: -
+
+Aktion Log:
+13:03:27 | 1:13 | Character | Atmung prüfen | Start |
+13:03:37 | 1:23 | Character | Atmung prüfen | Stop |
+13:04:04 | 1:49 | Character | NPC beauftragen | Start | Robin -> Hole Gegenstand | Notfallkoffer, Monitor, Infusionsmaterial, Stationsmedikamente
+13:04:04 | 1:50 | Robin | Hole Gegenstand | Start | Notfallkoffer, Monitor, Infusionsmaterial, Stationsmedikamente
+13:04:20 | 2:06 | Character | NPC beauftragen | Start | Sascha -> Patient entkleiden |
+13:04:21 | 2:06 | Sascha | Patient entkleiden | Start |
+13:04:33 | 2:18 | Character | Puls messen | Start | Radialis
+13:04:42 | 2:28 | Sascha | Patient entkleiden | Stop |
+13:04:43 | 2:28 | Character | Puls messen | Stop | Puls deutlich tastbar
+13:04:57 | 2:42 | Character | NPC beauftragen | Start | Sascha -> PVK | Anlage links
+13:04:57 | 2:43 | Sascha | PVK | Start | Anlage links
+13:05:09 | 2:55 | Character | Palpation | Start | Thorax
+13:05:09 | 2:55 | Robin | Hole Gegenstand | Stop |
+13:05:14 | 3:00 | Character | Palpation | Stop | stabil
+13:05:29 | 3:14 | Sascha | PVK | Stop |
+13:05:37 | 3:22 | Character | NPC beauftragen | Start | Robin -> Pulsoxymetrie | Anlage Rechts
+13:05:38 | 3:23 | Robin | Pulsoxymetrie | Start | Anlage Rechts
+13:05:44 | 3:29 | Robin | Pulsoxymetrie | Stop |
+13:05:59 | 3:45 | Character | NPC beauftragen | Start | Sascha -> Blutentnahme | Serum, BGA, EDTA klein, Citrat
+13:06:00 | 3:45 | Sascha | Blutentnahme | Start | Serum, BGA, EDTA klein, Citrat
+13:06:04 | 3:50 | Character | Monitor anbauen | Start |
+13:06:12 | 3:58 | Character | EKG 3-Kanal | Start | Anlage 3-Kanal
+13:06:18 | 4:03 | Character | Blutdruckmanschette | Start | Anlage rechts
+13:06:42 | 4:27 | Sascha | Blutentnahme | Stop |
+13:06:43 | 4:28 | Character | NPC beauftragen | Start | Robin -> BGA durchführen |
+13:06:43 | 4:29 | Robin | BGA durchführen | Start |
+13:06:50 | 4:36 | Character | Monitor anbauen | Stop |
+13:07:11 | 4:56 | Character | Neurologische Untersuchung | Start |
+13:07:21 | 5:06 | Character | Neurologische Untersuchung | Stop | Keine Anzeichen für eine Fazialisparese,
+Arme können gehoben werden, Sprache normal
+13:07:25 | 5:11 | Character | GCS | Start |
+13:07:35 | 5:21 | Character | GCS | Stop | GCS 10
+13:07:40 | 5:26 | Character | NPC beauftragen | Start | Sascha -> PVK | Anlage rechts
+13:07:41 | 5:26 | Sascha | PVK | Start | Anlage rechts
+13:08:13 | 5:58 | Sascha | PVK | Stop |
+13:08:31 | 6:16 | Character | GCS | Start |
+13:08:41 | 6:26 | Character | GCS | Stop | GCS 10
+13:08:55 | 6:40 | Character | NPC beauftragen | Start | Sascha -> Blutzucker messen |
+13:08:55 | 6:40 | Sascha | Blutzucker messen | Start |
+13:08:55 | 6:40 | Sascha | Blutzucker messen | Abbrechen | BZ Gerät nicht verfügbar
+13:09:10 | 6:55 | Character | NPC beauftragen | Start | Sascha -> Hole Gegenstand | BZ Gerät, Thermometer, Stethoskop, EKG
+13:09:10 | 6:55 | Sascha | Hole Gegenstand | Start | BZ Gerät, Thermometer, Stethoskop, EKG
+13:09:18 | 7:04 | Robin | BGA durchführen | Stop |
+13:10:01 | 7:46 | Character | NPC beauftragen | Start | Robin -> Infusion | (Gabe) Glukoselösung 5%, 1000ml
+13:10:01 | 7:46 | Robin | Infusion | Start | (Gabe) Glukoselösung 5%, 1000ml
+13:10:15 | 8:00 | Sascha | Hole Gegenstand | Stop |
+13:10:42 | 8:28 | Robin | Infusion | Stop |
+13:10:44 | 8:30 | Character | NPC beauftragen | Start | Sascha -> Hole Gegenstand | Saft, Fruchtzucker
+13:10:45 | 8:30 | Sascha | Hole Gegenstand | Start | Saft, Fruchtzucker
+13:11:02 | 8:47 | Character | Blutzucker messen | Start | 21 mg/dL
+13:11:42 | 9:27 | Character | NPC beauftragen | Start | Robin -> Infusion | (Gabe) Glukoselösung 40%, 100ml
+13:11:42 | 9:28 | Robin | Infusion | Start | (Gabe) Glukoselösung 40%, 100ml
+13:11:50 | 9:35 | Sascha | Hole Gegenstand | Stop |
+13:12:00 | 9:46 | Character | Neurologische Untersuchung | Start |
+13:12:10 | 9:56 | Character | Neurologische Untersuchung | Stop | Keine Anzeichen für eine Fazialisparese,
+Arme können gehoben werden, Sprache normal
+13:12:14 | 9:59 | Character | GCS | Start |
+13:12:24 | 10:09 | Character | GCS | Stop | GCS 15
+13:12:24 | 10:09 | Robin | Infusion | Stop |
+13:13:16 | 11:02 | Character | Blutzucker messen | Start | 60 mg/dL
+13:13:37 | 11:22 | Character | NPC beauftragen | Start | Sascha -> Gabe Traubenzucker/Saft |
+13:13:38 | 11:23 | Sascha | Gabe Traubenzucker/Saft | Start |
+13:13:54 | 11:40 | Character | NPC beauftragen | Start | Robin -> Temperatur messen |
+13:13:55 | 11:40 | Robin | Temperatur messen | Start |
+13:13:59 | 11:44 | Sascha | Gabe Traubenzucker/Saft | Stop |
+13:14:02 | 11:47 | Character | Temperatur messen | Start | 37,1°C
+13:14:03 | 11:48 | Robin | Temperatur messen | Stop | 37,1°C
+13:14:49 | 12:34 | Character | NPC beauftragen | Start | Robin -> EKG 12-Kanal |
+13:14:49 | 12:35 | Robin | EKG 12-Kanal | Start |
+13:15:36 | 13:21 | Character | NPC beauftragen | Start | Sascha -> BGA durchführen |
+13:15:36 | 13:22 | Sascha | BGA durchführen | Start |
+13:15:48 | 13:33 | Character | Blutzucker messen | Start | 60 mg/dL
+13:15:51 | 13:37 | Robin | EKG 12-Kanal | Stop |
+13:16:10 | 13:55 | Character | NPC beauftragen | Start | Robin -> Blutentnahme | BGA
+13:16:10 | 13:55 | Robin | Blutentnahme | Start | BGA
+13:16:27 | 14:12 | Character | GCS | Start |
+13:16:37 | 14:22 | Character | GCS | Stop | GCS 15
+13:16:50 | 14:36 | Character | Blutzucker messen | Start | 60 mg/dL
+13:16:51 | 14:37 | Robin | Blutentnahme | Stop |
+
+Vital Log:
+Uhrzeit | Zeit | GCS | HR | RR | OXY | MEAN | SYS | DIA
+13:03:03 | 0:48 | 12 | 110 | 12 | 97 | 91 | 110 | 71
+13:03:33 | 1:18 | 11 | 110 | 12 | 97 | 91 | 110 | 71
+13:04:03 | 1:48 | 11 | 110 | 12 | 97 | 91 | 110 | 71
+13:04:33 | 2:18 | 11 | 110 | 12 | 97 | 91 | 110 | 71
+13:05:03 | 2:48 | 10 | 110 | 12 | 97 | 91 | 110 | 71
+13:05:33 | 3:18 | 10 | 110 | 12 | 97 | 91 | 110 | 71
+13:06:03 | 3:48 | 10 | 110 | 12 | 97 | 91 | 110 | 71
+13:06:33 | 4:18 | 10 | 110 | 12 | 97 | 91 | 111 | 71
+13:07:03 | 4:48 | 10 | 109 | 12 | 97 | 91 | 111 | 71
+13:07:33 | 5:18 | 10 | 109 | 12 | 97 | 91 | 111 | 71
+13:08:03 | 5:48 | 10 | 109 | 12 | 97 | 91 | 111 | 71
+13:08:33 | 6:18 | 10 | 109 | 12 | 97 | 91 | 111 | 71
+13:09:03 | 6:48 | 10 | 109 | 12 | 97 | 91 | 111 | 71
+13:09:33 | 7:18 | 10 | 109 | 12 | 97 | 92 | 111 | 71
+13:10:03 | 7:48 | 10 | 109 | 12 | 97 | 92 | 111 | 71
+13:10:33 | 8:18 | 10 | 109 | 12 | 97 | 91 | 110 | 71
+13:11:03 | 8:48 | 11 | 109 | 12 | 97 | 91 | 110 | 70
+13:11:33 | 9:18 | 13 | 109 | 12 | 98 | 92 | 111 | 71
+13:12:03 | 9:48 | 14 | 109 | 12 | 98 | 91 | 110 | 69
+13:12:33 | 10:18 | 15 | 109 | 12 | 97 | 91 | 111 | 70
+13:13:03 | 10:48 | 15 | 109 | 12 | 97 | 92 | 111 | 71
+13:13:33 | 11:18 | 15 | 109 | 12 | 97 | 92 | 112 | 71
+13:14:03 | 11:48 | 15 | 109 | 12 | 98 | 91 | 111 | 70
+13:14:33 | 12:18 | 15 | 109 | 12 | 98 | 91 | 111 | 70
+13:15:03 | 12:48 | 15 | 109 | 12 | 97 | 91 | 111 | 70
+13:15:33 | 13:18 | 15 | 109 | 12 | 97 | 91 | 111 | 70
+13:16:03 | 13:48 | 15 | 109 | 12 | 97 | 91 | 111 | 70
+13:16:33 | 14:18 | 15 | 108 | 12 | 98 | 91 | 111 | 70
+13:17:03 | 14:48 | 15 | 108 | 12 | 98 | 91 | 111 | 70
+
+Patient Talk Log:
+13:03:10 | 0:55 | Mir ist so kalt und mein Herz rast.
+13:04:42 | 2:27 | Mein Herz schlägt auf einmal so schnell.
+13:06:15 | 4:00 | Ich fühle mich so fürchterlich schwach.
+13:07:50 | 5:35 | Wer sind Sie?
+13:10:13 | 7:58 | Haben Sie schon wieder Dienst?
+13:12:21 | 10:06 | Was machen Sie da?
+13:14:33 | 12:18 | Ich habe so einen Hunger.
+13:16:51 | 14:37 | Wo bin ich?
+
+Voice Control Log:
+02:04:27 | 17.757.133:02:13 | Ok, Hypoglycemia Stufe 1. Hochgehen ABCDE. Ok, Start.
+13:03:44 | 1:29 | Hmmmm.
+13:03:56 | 1:42 | hmmm...
+13:04:49 | 2:34 | Mhm.
+13:04:57 | 2:42 | Sascha, PVK, linke obere Extremität.
+13:05:19 | 3:04 | Hmmmm.
+13:05:37 | 3:22 | Robin, 3-Kanal-EKG, SpO2 und Blutdruckmanschette anlegen.
+13:05:53 | 3:39 | Mmh.
+13:06:29 | 4:14 | Heeeeeeeeeeeeee.
+13:07:08 | 4:53 | Fremskrequenz auch gut. Okay. A kein Problem. B kein Problem. C hat Riccardo Normo tun. D...
+13:07:14 | 4:59 | Neurologische Untersuchung.
+13:07:40 | 5:26 | CS. Sascha, hat der Patient bereits einen Zugang?
+13:07:58 | 5:43 | Ich bin Ihr behandelnder Arzt.
+13:08:01 | 5:46 | Sascha, was machst du da?
+13:08:05 | 5:51 | Sascha, was machst du gerade?
+13:09:28 | 7:13 | Ah, du bist zurück. Schön, Robin. Robin, gibt es Auffälligkeiten in der BGA?
+13:10:01 | 7:46 | Okay, Infusion. Robin, G5 1 Liter Infusion über PVK links.
+13:13:31 | 11:17 | BZ60. Okay. G5 läuft. So.
+13:15:36 | 13:21 | Sascha BGA durchführen.
+13:15:52 | 13:37 | Immer noch 60.
+13:16:03 | 13:48 | Robin, Blutab nehmen, rechte obere Extremität, BGA.
+13:16:10 | 13:55 | Robin, nimm an der rechten oberen Extremität einmal Blut ab und mach eine BGA.

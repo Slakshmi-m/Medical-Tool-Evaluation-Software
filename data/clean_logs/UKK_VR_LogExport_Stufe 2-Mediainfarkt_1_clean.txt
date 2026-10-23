@@ -1,0 +1,90 @@
+Modul: Station
+Patient: Mediainfarkt rechts (Stufe 2)
+Entscheidung: CT-Angiographie
+NPC Team: -
+
+Aktion Log:
+10:15:14 | 0:57 | Character | NPC beauftragen | Start | NPC rufen: Pflege (Charlie)
+10:15:20 | 1:03 | Character | GCS | Start |
+10:15:30 | 1:13 | Character | GCS | Stop | GCS 11
+10:15:44 | 1:27 | Character | Neurologische Untersuchung | Start |
+10:15:54 | 1:37 | Character | Neurologische Untersuchung | Stop | Fazialisparese links, linker Arm kann nicht
+gehalten werden, Broca-Aphasie
+10:16:15 | 1:58 | Character | NPC beauftragen | Start | Sascha -> Hole Gegenstand | BZ Gerät, Notfallkoffer, Monitor, Infusionsmaterial, Stationsmedikamente
+10:16:15 | 1:58 | Sascha | Hole Gegenstand | Start | BZ Gerät, Notfallkoffer, Monitor, Infusionsmaterial, Stationsmedikamente
+10:16:20 | 2:03 | Character | NPC beauftragen | Start | Charlie -> Patient entkleiden |
+10:16:21 | 2:04 | Charlie | Patient entkleiden | Start |
+10:16:28 | 2:11 | Character | Atmung prüfen | Start |
+10:16:38 | 2:21 | Character | Atmung prüfen | Stop |
+10:16:42 | 2:25 | Charlie | Patient entkleiden | Stop |
+10:16:44 | 2:27 | Character | Puls messen | Start | Radialis
+10:16:54 | 2:37 | Character | Puls messen | Stop | Puls deutlich tastbar
+10:16:57 | 2:39 | Character | ReCap | Start | Rechts
+10:16:59 | 2:41 | Character | ReCap | Stop | Normal
+10:17:05 | 2:48 | Character | NPC beauftragen | Start | Charlie -> PVK | Anlage rechts
+10:17:05 | 2:48 | Charlie | PVK | Start | Anlage rechts
+10:17:18 | 3:00 | Character | PVK | Start | Anlage links
+10:17:19 | 3:02 | Character | PVK | Abbrechen |
+10:17:20 | 3:03 | Sascha | Hole Gegenstand | Stop |
+10:17:35 | 3:18 | Character | NPC beauftragen | Start | Sascha -> Pulsoxymetrie | Anlage Rechts
+10:17:36 | 3:18 | Sascha | Pulsoxymetrie | Start | Anlage Rechts
+10:17:38 | 3:21 | Charlie | PVK | Stop |
+10:17:41 | 3:23 | Character | Monitor anbauen | Start |
+10:17:42 | 3:25 | Sascha | Pulsoxymetrie | Stop |
+10:17:53 | 3:36 | Character | NPC beauftragen | Start | Charlie -> EKG 3-Kanal | Anlage 3-Kanal
+10:17:54 | 3:37 | Charlie | EKG 3-Kanal | Start | Anlage 3-Kanal
+10:17:57 | 3:40 | Character | Blutdruckmanschette | Start | Anlage rechts
+10:18:12 | 3:55 | Charlie | EKG 3-Kanal | Stop |
+10:18:13 | 3:56 | Character | NPC beauftragen | Start | Sascha -> Blutentnahme | Serum, BGA, EDTA klein, Citrat
+10:18:14 | 3:56 | Sascha | Blutentnahme | Start | Serum, BGA, EDTA klein, Citrat
+10:18:27 | 4:09 | Character | Monitor anbauen | Stop |
+10:18:48 | 4:31 | Character | NPC beauftragen | Start | Charlie -> PVK | Anlage links
+10:18:49 | 4:31 | Charlie | PVK | Start | Anlage links
+10:18:56 | 4:39 | Sascha | Blutentnahme | Stop |
+10:19:14 | 4:57 | Character | NPC beauftragen | Start | Sascha -> Infusion | (Gabe) Vollelektrolytlösung, 1000ml
+10:19:14 | 4:57 | Sascha | Infusion | Start | (Gabe) Vollelektrolytlösung, 1000ml
+10:19:22 | 5:05 | Charlie | PVK | Stop |
+10:19:24 | 5:06 | Character | Blutzucker messen | Start | 126 mg/dL
+10:19:44 | 5:27 | Character | Neurologische Untersuchung | Start |
+10:19:54 | 5:37 | Character | Neurologische Untersuchung | Stop | Fazialisparese links, linker Arm kann nicht
+gehalten werden, Broca-Aphasie
+10:19:56 | 5:38 | Sascha | Infusion | Stop |
+
+Vital Log:
+Uhrzeit | Zeit | GCS | HR | RR | OXY | MEAN | SYS | DIA
+10:14:52 | 0:35 | 10 | 73 | 10 | 98 | 134 | 164 | 102
+10:15:22 | 1:05 | 11 | 72 | 9 | 98 | 132 | 162 | 100
+10:15:52 | 1:35 | 10 | 71 | 9 | 97 | 133 | 163 | 102
+10:16:22 | 2:05 | 11 | 70 | 9 | 97 | 134 | 165 | 101
+10:16:52 | 2:35 | 10 | 70 | 9 | 97 | 136 | 168 | 103
+10:17:22 | 3:05 | 10 | 70 | 9 | 97 | 138 | 170 | 105
+10:17:52 | 3:35 | 10 | 69 | 9 | 97 | 140 | 172 | 106
+10:18:22 | 4:05 | 10 | 69 | 9 | 97 | 141 | 174 | 107
+10:18:52 | 4:35 | 11 | 68 | 9 | 97 | 143 | 176 | 108
+10:19:22 | 5:05 | 11 | 67 | 9 | 97 | 145 | 178 | 110
+10:19:52 | 5:35 | 11 | 67 | 9 | 97 | 146 | 181 | 110
+10:20:22 | 6:05 | 10 | 66 | 9 | 97 | 148 | 183 | 112
+
+Patient Talk Log:
+10:15:04 | 0:47 | Arm... ähh... Bein... ehm... Arzt...
+10:16:52 | 2:35 | Was... Wieso...
+10:18:46 | 4:29 | Ich...
+
+Voice Control Log:
+10:14:30 | 0:13 | Übergabe geht nicht direkt zum Patienten. Gut, hallo. Wir haben jetzt Zimmer 4, Stationsliste.
+10:14:58 | 0:41 | 3,4 ist... Bisschen was gegen Druck. Okay. Hypertonie.
+10:15:04 | 0:47 | Tinzer. Okay. Und dann wollen wir mal.
+10:15:13 | 0:55 | Arm, Arm, Bein, Boom, Aus. Okay. Gut. Dann hätten wir jetzt gerne noch einen weiteren NPC.
+10:15:28 | 1:11 | Gut. Hallo. GCS. So.
+10:16:32 | 2:15 | Schreie entkleiden. Dann gucken wir noch mal nach A und B, nur damit wir es nicht vergessen.
+10:16:47 | 2:30 | A und B is ok.
+10:16:49 | 2:32 | Okay.
+10:16:55 | 2:38 | B ist halt ein bisschen verlangsamt.
+10:16:58 | 2:41 | Puls deutlich tastbar.
+10:17:29 | 3:11 | Zugang links. PV klar. Okay, Moment. Gut, du... Mal gucken.
+10:18:08 | 3:50 | das. Dann haben wir gleich einen Monitor. Dann machst du Blutentnahme.
+10:19:04 | 4:46 | Touring. Wir haben gleich zwei Zugänge. Dann bereiten wir noch eine Infusion vor. Einfach damit wir Flüssigkeit haben.
+10:19:14 | 4:57 | Sascha, Vollelektrolytlösung 1 Liter rechter Zugang.
+10:19:23 | 5:06 | Gut, wir messen noch eben kurz den Blutzucker. Ob das vielleicht daran liegt?
+10:19:50 | 5:33 | D. Definitiv. Faszialis Parese. Wir hatten GCS von 11. Wir haben eine Aphasie.
+10:20:28 | 6:11 | Notfallteam für den Transport in die Angiographie. Wir müssen definitiv eine CT-Angio vom COP machen.

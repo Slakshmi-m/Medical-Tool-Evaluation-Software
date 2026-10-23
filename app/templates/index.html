@@ -53,6 +53,8 @@
 
   .unmapped-list { margin-top: 14px; font-size: 0.82rem; color: var(--muted); }
   .unmapped-list code { background: var(--gray-bg); padding: 2px 5px; border-radius: 4px; }
+  .notice { margin-top: 14px; padding: 10px 14px; border-radius: 8px; font-size: 0.85rem;
+          background: var(--amber-bg); color: var(--amber); }
 
   table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
   th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -63,6 +65,8 @@
   tr.incorrect { background: var(--red-bg); }
   tr.incorrect td.feedback { color: var(--red); }
   tr.not-evaluated td.feedback { color: var(--muted); font-style: italic; }
+  tr.arrest td { background: var(--red-bg); color: var(--red); font-weight: 600; }
+  tr.arrest td.feedback { font-weight: 400; }
   .time-col { color: var(--muted); white-space: nowrap; width: 70px; }
   .action-col { white-space: nowrap; }
 
@@ -257,7 +261,7 @@ submitBtn.addEventListener('click', async () => {
 function render(data) {
   const log = data.annotated_log || [];
   // Excludes patient-talk rows (added by merge_patient_talk_log) 
-  const actionRows = log.filter(e => e.action !== 'patient_talk');
+  const actionRows = log.filter(e => e.action !== 'patient_talk' && e.action !== 'cardiac_arrest');
   // These four filters are mutually exclusive and cover every possible
   // feedback value, so they always sum exactly to actionRows.length 
   const korrektCount = actionRows.filter(e => e.feedback === 'korrekt').length;
@@ -290,6 +294,9 @@ function render(data) {
   html += stat(noFeedbackCount, 'no feedback (stop/etc.)', '');
   html += '</div>';
 
+  if (data.vital_log_missing) {
+    html += '<div class="notice">No Vital Log found: vitals-based checks were skipped.</div>';
+  }
   if (unmappedTypesCount > 0) {
     const names = data.unmapped_actions.map(u => `<code>${escapeHtml(u.action_raw)}</code>`).join(' ');
     html += `<div class="unmapped-list">Not recognized by the scenario config: ${names}</div>`;
@@ -300,7 +307,7 @@ function render(data) {
   html += '<th>Time</th><th>Actor</th><th>Action</th><th>Status</th><th>Detail</th><th>Feedback</th>';
   html += '</tr></thead><tbody>';
   for (const e of log) {
-    const rowClass = rowClassFor(e.feedback, e.feedback_code);
+    const rowClass = e.action === 'cardiac_arrest' ? 'arrest' : rowClassFor(e.feedback, e.feedback_code);
     html += `<tr class="${rowClass}">
       <td class="time-col">${formatTime(e.time_s)}</td>
       <td>${escapeHtml(e.actor || '')}</td>
