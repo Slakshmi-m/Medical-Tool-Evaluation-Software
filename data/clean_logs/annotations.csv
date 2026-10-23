@@ -1,145 +1,143 @@
 ﻿file;clean_line_no;log_line;comment_de;standalone_comment
-UKK_VR_LogExport_2026-8-31_15-22-25_NBA;11;15:23:25 | 1:00 | Siegrid | Neurologische Untersuchung | Start |;Neurologische Untersuchung zu Beginn nicht sinnvoll, Ansprache und Atemkontrolle korrekt;False
-UKK_VR_LogExport_2026-8-31_15-22-25_NBA;12;15:23:32 | 1:06 | Siegrid | NPC beauftragen | Start | NPC rufen: Medizin (Gabriel);korrekt;False
-UKK_VR_LogExport_2026-8-31_15-22-25_NBA;13;15:23:32 | 1:07 | Siegrid | NPC beauftragen | Start | NPC rufen: Pflege (Charlie);korrekt;False
-UKK_VR_LogExport_2026-8-31_15-22-25_NBA;16;15:24:26 | 2:00 | Siegrid | NPC beauftragen | Start | Charlie -> Hole Gegenstand | BZ Gerät, Notfallkoffer, EKG, Monitor, Infusionsmaterial;korrekt;False
-UKK_VR_LogExport_2026-8-31_15-22-25_NBA;17;15:24:26 | 2:01 | Charlie | Hole Gegenstand | Start | BZ Gerät, Notfallkoffer, EKG, Monitor, Infusionsmaterial;korrekt;False
-UKK_VR_LogExport_2026-8-31_15-22-25_NBA;18;15:24:47 | 2:22 | Siegrid | Patient entkleiden | Start |;korrekt;False
-UKK_VR_LogExport_2026-8-31_15-22-25_NBA;19;15:25:07 | 2:42 | Siegrid | NPC beauftragen | Start | Gabriel -> PVK | Anlage rechts;korrekt;False
-UKK_VR_LogExport_2026-8-31_15-22-25_NBA;22;15:25:29 | 3:04 | Siegrid | Palpation | Start | Abdomen;grundsätzlich richtig, Ansprache, Atemkontrolle und Untersuchung Brustkorb wäre sinnvoller;False
-UKK_VR_LogExport_2026-8-31_15-22-25_NBA;25;15:25:34 | 3:09 | Siegrid | EKG 12-Kanal | Start |;erst später sinnvoll;False
-UKK_VR_LogExport_2026-8-31_15-22-25_NBA;29;15:25:48 | 3:23 | Siegrid | Palpation | Start | Thorax;korrekt, besser vor Abdomen;False
-UKK_VR_LogExport_2026-8-31_15-22-25_NBA;31;15:25:58 | 3:32 | Siegrid | Blutzucker messen | Start | 122 mg/dL;korrekt, besser nach Erhebung der resltichen Vitalparameter;False
-UKK_VR_LogExport_2026-8-31_15-22-25_NBA;32;15:26:05 | 3:39 | Siegrid | Monitor anbauen | Start |;korrekt;False
-UKK_VR_LogExport_2026-8-31_15-22-25_NBA;33;15:26:05 | 3:40 | Siegrid | Blutdruckmanschette | Start | Anlage rechts;korrekt;False
-UKK_VR_LogExport_2026-8-31_15-22-25_NBA;38;15:27:34 | 5:08 | Siegrid | NPC beauftragen | Start | Gabriel -> Blutentnahme | BSG, Serum, BGA, EDTA klein, EDTA groß, Citrat;korrekt;False
-UKK_VR_LogExport_2026-8-31_15-22-25_NBA;66;15:31:31 | 9:05 | 14 | 71 | 12 | 98 | 95 | 114 | 74;Patient allzeit stabil;True
-UKK_VR_LogExport_2026-8-31_15-57-0_NBA;11;15:57:36 | 0:35 | Siegrid | NPC beauftragen | Start | NPC rufen: Pflege (Sascha);korrekt;False
-UKK_VR_LogExport_2026-8-31_15-57-0_NBA;12;15:57:36 | 0:35 | Siegrid | NPC beauftragen | Start | NPC rufen: Pflege (Charlie);korrekt;False
-UKK_VR_LogExport_2026-8-31_15-57-0_NBA;13;15:57:45 | 0:44 | Siegrid | GCS | Start |;gut, besser vorher Ansprache und Überprüfung der Atmung;False
-UKK_VR_LogExport_2026-8-31_15-57-0_NBA;15;15:57:59 | 0:58 | Siegrid | Puls messen | Start | Radialis;gut;False
-UKK_VR_LogExport_2026-8-31_15-57-0_NBA;17;15:58:23 | 1:22 | Siegrid | NPC beauftragen | Start | Charlie -> ReCap |;gut;False
-UKK_VR_LogExport_2026-8-31_15-57-0_NBA;18;15:58:34 | 1:34 | Siegrid | Patient entkleiden | Start |;korrekt;False
-UKK_VR_LogExport_2026-8-31_15-57-0_NBA;24;15:58:48 | 1:47 | Siegrid | Palpation | Start | Abdomen;korrekt, besser vorher Atemkontrolle und Untersuchung des Thorax;False
-UKK_VR_LogExport_2026-8-31_15-57-0_NBA;26;15:58:55 | 1:54 | Siegrid | NPC beauftragen | Start | Sascha -> Raum verlassen |;korrekt wegen Ängsten der Patientin;False
-UKK_VR_LogExport_2026-8-31_15-57-0_NBA;29;15:59:15 | 2:14 | Siegrid | Palpation | Start | Thorax;korrekt, besser Abdomenuntersuchung;False
-UKK_VR_LogExport_2026-8-31_15-57-0_NBA;31;15:59:28 | 2:27 | Siegrid | NPC beauftragen | Start | Charlie -> Hole Gegenstand | Notfallkoffer, EKG, Ultraschall, Monitor, Infusionsmaterial;korrekt;False
-UKK_VR_LogExport_2026-8-31_15-57-0_NBA;34;15:59:41 | 2:40 | Siegrid | Neurologische Untersuchung | Start |;korrekt, aber besser nach strukturiertem ABC;False
-UKK_VR_LogExport_2026-8-31_15-57-0_NBA;37;15:59:57 | 2:56 | Siegrid | PVK | Start | Anlage rechts;korrekt,;False
-UKK_VR_LogExport_2026-8-31_15-57-0_NBA;42;16:00:31 | 3:30 | Siegrid | Wells/Genfer-Score | Start |;hier nicht notwendig;False
-UKK_VR_LogExport_2026-8-31_15-57-0_NBA;45;16:00:42 | 3:42 | Siegrid | Monitor anbauen | Start |;korrekt;False
-UKK_VR_LogExport_2026-8-31_15-57-0_NBA;51;16:01:06 | 4:05 | Robin | Ultraschall | Start |;korrekt;False
-UKK_VR_LogExport_2026-8-31_15-57-0_NBA;53;16:01:41 | 4:41 | Siegrid | Sauerstoffgabe | Start | Anlage Sauerstoffmaske;korrekt, ggf bei strukturierter Unteruschung nach ABCD auch shcon früher;False
-UKK_VR_LogExport_2026-8-31_15-57-0_NBA;56;16:01:53 | 4:52 | Charlie | Umlagern | Start | Schocklagerung;korrekt;False
-UKK_VR_LogExport_2026-8-31_15-57-0_NBA;60;16:02:15 | 5:14 | Charlie | Hole Gegenstand | Start | Defibrillator, Stationsmedikamente;korrekt;False
-UKK_VR_LogExport_2026-8-31_15-57-0_NBA;61;16:02:29 | 5:28 | Siegrid | Infusion | Start | (Gabe) Vollelektrolytlösung, 2000ml;korrekt;False
-UKK_VR_LogExport_2026-8-31_15-57-0_NBA;64;16:03:18 | 6:17 | Siegrid | Sauerstoffgabe | Start | Fluss 10,2;korrekt;False
-UKK_VR_LogExport_2026-8-31_15-57-0_NBA;66;16:03:34 | 6:33 | Siegrid | Medikament | Start | Noradrenalin 20,0 µg;korrekt;False
-UKK_VR_LogExport_2026-8-31_16-4-32_NBA;11;16:05:08 | 0:35 | Siegrid | Puls messen | Start | Radialis;korrekt, besser vorher Ansorache und Atemkontrolle;False
-UKK_VR_LogExport_2026-8-31_16-4-32_NBA;12;16:05:14 | 0:42 | Siegrid | NPC beauftragen | Start | NPC rufen: Pflege (Sascha);korrekt;False
-UKK_VR_LogExport_2026-8-31_16-4-32_NBA;13;16:05:14 | 0:42 | Siegrid | NPC beauftragen | Start | NPC rufen: Medizin (Charlie);korrekt;False
-UKK_VR_LogExport_2026-8-31_16-4-32_NBA;14;16:05:18 | 0:45 | Siegrid | Puls messen | Stop | Puls schwach;korrekt;False
-UKK_VR_LogExport_2026-8-31_16-4-32_NBA;15;16:05:54 | 1:21 | Siegrid | NPC beauftragen | Start | Sascha -> Hole Gegenstand | Notfallkoffer, EKG, Ultraschall, Monitor, Infusionsmaterial;korrekt;False
-UKK_VR_LogExport_2026-8-31_16-4-32_NBA;17;16:06:09 | 1:36 | Siegrid | Patient entkleiden | Start |;korrekt;False
-UKK_VR_LogExport_2026-8-31_16-4-32_NBA;18;16:06:23 | 1:51 | Siegrid | NPC beauftragen | Start | Charlie -> Palpation | Thorax;korrekt, besser vorher Atemkontrolle;False
-UKK_VR_LogExport_2026-8-31_16-4-32_NBA;19;16:06:24 | 1:51 | Charlie | Palpation | Start | Thorax;korrekt;False
-UKK_VR_LogExport_2026-8-31_16-4-32_NBA;22;16:06:36 | 2:03 | Siegrid | PVK | Start | Anlage links;korrekt, besser nach Vitalparametern;False
-UKK_VR_LogExport_2026-8-31_16-4-32_NBA;25;16:06:48 | 2:16 | Siegrid | ReCap | Start | Links;korrekt;False
-UKK_VR_LogExport_2026-8-31_16-4-32_NBA;27;16:06:57 | 2:25 | Siegrid | Neurologische Untersuchung | Start |;korrekt aber könnte auch nachrangig erfolgen;False
-UKK_VR_LogExport_2026-8-31_16-4-32_NBA;32;16:07:08 | 2:35 | Charlie | Ultraschall | Start |;korrekt;False
-UKK_VR_LogExport_2026-8-31_16-4-32_NBA;33;16:07:22 | 2:50 | Siegrid | Blutdruckmanschette | Start | Anlage rechts;korrekt;False
-UKK_VR_LogExport_2026-8-31_16-4-32_NBA;34;16:07:23 | 2:50 | Siegrid | Monitor anbauen | Start |;korrekt;False
-UKK_VR_LogExport_2026-8-31_16-4-32_NBA;38;16:07:35 | 3:03 | Siegrid | Infusion | Start | (Gabe) Vollelektrolytlösung, 500ml;korrekt;False
-UKK_VR_LogExport_2026-8-31_16-4-32_NBA;40;16:08:13 | 3:40 | Siegrid | Sauerstoffgabe | Start | Anlage Sauerstoffmaske;korrekt, hätte bereits früher erfolgen können,;False
-UKK_VR_LogExport_2026-8-31_16-4-32_NBA;45;16:08:52 | 4:19 | Siegrid | NPC beauftragen | Start | Sascha -> Hole Gegenstand | Defibrillator, Stationsmedikamente;korrekt;False
-UKK_VR_LogExport_2026-8-31_16-4-32_NBA;46;16:08:52 | 4:20 | Sascha | Hole Gegenstand | Start | Defibrillator, Stationsmedikamente;korrekt;False
-UKK_VR_LogExport_2026-8-31_16-4-32_NBA;;16:10:03 | 5:31 | Siegrid | Defibrillator | Start | Defibrillator angeschlossen;korrekt (typed in black in the original, removed by hand);False
-Log_NST_Alaa_NBA_2;7;11:18:16 | 1:59 | Diane | NPC beauftragen | Start | NPC rufen: Pflege ();korrekt, Unterstützung rufen;False
-Log_NST_Alaa_NBA_2;8;11:18:29 | 2:12 | Diane | Patient entkleiden | Start | (;korrekt, Entkleidung vor Untersuchung im Notfall);False
-Log_NST_Alaa_NBA_2;11;11:18:49 | 2:32 | Sascha | Hole Gegenstand | Start | Notfallkoffer, EKG, Ultraschall, Monitor, Infusionsmaterial;(korrekt, zeitnah Equipment und Unterstützung);False
-Log_NST_Alaa_NBA_2;12;11:18:55 | 2:39 | Diane | NPC beauftragen | Start | Robin -> PVK | Anlage links (;korrekt, parallel PVK Anlage und Start ABCDE-Schema);False
-Log_NST_Alaa_NBA_2;14;11:19:01 | 2:44 | Diane | Palpation | Start | Thorax (;richtig, allerdings sollte vorher Ansprache des Patienten und Kontrolle der Atmung erfolgen);False
-Log_NST_Alaa_NBA_2;17;11:19:10 | 2:54 | Diane | Palpation | Start | Abdomen (;(korrekt, Abdomen wird nach Thorax untersucht);False
-Log_NST_Alaa_NBA_2;19;11:19:19 | 3:03 | Diane | GCS | Start | (;korrekt);False
-Log_NST_Alaa_NBA_2;21;11:19:27 | 3:10 | Diane | Neurologische Untersuchung | Start | (;korrekt);False
-Log_NST_Alaa_NBA_2;26;11:19:36 | 3:20 | Diane | Wells/Genfer-Score | Stop | Wells 7 | Genfer 11 (;korrekt, zügige Differentialdiagnostik);False
-Log_NST_Alaa_NBA_2;27;11:19:39 | 3:23 | Diane | ReCap | Start | Rechts;(korrekt, hätte allerdings unter C parallel zur Abdomenuntersuchung erfolgen sollen);False
-Log_NST_Alaa_NBA_2;29;11:19:46 | 3:30 | Diane | Puls messen | Start | Radialis;korrekt, hätte allerdings bereits zu Beginn parallel zur Ansprache erfolgen sollen);False
-Log_NST_Alaa_NBA_2;31;11:20:04 | 3:48 | Diane | Monitor anbauen | Start |;(korrekt);False
-Log_NST_Alaa_NBA_2;32;11:20:04 | 3:48 | Diane | EKG 3-Kanal | Start | Anlage 3-Kanal;korrekt);False
-Log_NST_Alaa_NBA_2;33;11:20:05 | 3:48 | Diane | Blutdruckmanschette | Start | Anlage rechts;korrekt);False
-Log_NST_Alaa_NBA_2;34;11:20:05 | 3:49 | Diane | Pulsoxymetrie | Start | Anlage Rechts;korrekt);False
-Log_NST_Alaa_NBA_2;36;11:20:17 | 4:01 | Diane | NPC beauftragen | Start | Robin -> Ultraschall |;korrekt);False
-Log_NST_Alaa_NBA_2;38;11:20:25 | 4:08 | Diane | Infusion | Start | (Vorbereiten) Vollelektrolytlösung, 1000ml;(korrekt);False
-Log_NST_Alaa_NBA_2;40;11:20:31 | 4:14 | Diane | Sauerstoffgabe | Start | Anlage Sauerstoffmaske;(korrekt, hätte allerdings schon bei V.a. instabilen Patienten zu Beginn erfolgen sollne);False
-Log_NST_Alaa_NBA_2;41;11:20:38 | 4:22 | Diane | Sauerstoffgabe | Start | Fluss 7,2 (;bei V.a. instabilen Patienten sollte ein Fluss > 12L via Maske gewählt werden);False
-Log_NST_Alaa_NBA_2;42;11:20:49 | 4:33 | Diane | NPC beauftragen | Start | Sascha -> Temperatur messen |;(korrekt, unter E=Exposure im ABCDE-Schema);False
-Log_NST_Alaa_NBA_2;47;11:21:29 | 5:12 | Diane | NPC beauftragen | Start | Robin -> EKG 12-Kanal |;(korrekt, Patient mit neu aufgetretenem Brustsxchmerz sollte innerhalb von 10min ein 12-Kanal EKG erhalten);False
-Log_NST_Alaa_NBA_2;52;11:22:14 | 5:58 | Diane | NPC beauftragen | Start | Robin -> Auskultation |  (;korrekt);False
-Log_NST_Alaa_NBA_2;53;11:22:15 | 5:58 | Robin | Auskultation | Start |;korrekt);False
-Log_NST_Alaa_NBA_2;54;11:22:19 | 6:03 | Robin | Auskultation | Info | Thorax okay;korrekt);False
-Log_NST_Alaa_NBA_2;55;11:22:22 | 6:06 | Robin | Auskultation | Info | Abdomen okay;korrekt);False
-Log_NST_Alaa_NBA_2;58;11:22:58 | 6:41 | Diane | Infusion | Start | (Gabe) Vollelektrolytlösung, 1000ml (;korrekt);False
-Log_NST_Alaa_NBA_2;64;11:23:39 | 7:23 | Sascha | Blutentnahme | Start | BSG, Serum, BGA, EDTA klein, EDTA groß, Citrat (;korrekt insbesondere Blutgasanalyse wichtig);False
-Logs_NST_Alaa_NBA;;;Bewertungen in Rot anhand des ABCDE-Schemas;True
-Logs_NST_Alaa_NBA;;;A=Airway;True
-Logs_NST_Alaa_NBA;;;B=Breathing;True
-Logs_NST_Alaa_NBA;;;C=Circulation;True
-Logs_NST_Alaa_NBA;;;D=Disabilty;True
-Logs_NST_Alaa_NBA;;;E=Exposure;True
-Logs_NST_Alaa_NBA;6;11:05:54 | 0:02 | Diane | NPC beauftragen | Start | NPC rufen: Pflege ();"(richtige Entscheidung; bei unsicherheit Verstärkung anfordern)";False
-Logs_NST_Alaa_NBA;7;11:05:54 | 0:03 | Diane | NPC beauftragen | Start | NPC rufen: Medizin ();"(richtige Entscheidung; bei unsicherheit Verstärkung anfordern)";True
-Logs_NST_Alaa_NBA;8;11:06:35 | 0:43 | Diane | Patient entkleiden | Start |;(korrekte Entscheidung die Patientin zu entkleiden, um Atmung und Puls kontrollieren zu können);False
-Logs_NST_Alaa_NBA;10;11:06:50 | 0:58 | Diane | Puls messen | Start | Carotis;(Puls fühlen grundsätzlich richtig, vorherige Kontrolle der Atmung eigentlich notwendig);False
-Logs_NST_Alaa_NBA;10;11:06:50 | 0:58 | Diane | Puls messen | Start | Carotis;Hiernach wäre eigentlich eine Auskultation der Lunge mit Bestimmung der Atemfrequenz korrekt (B=Breathing);True
-Logs_NST_Alaa_NBA;12;11:07:14 | 1:22 | Diane | NPC beauftragen | Start | Robin -> Hole Gegenstand | Notfallkoffer, EKG, Ultraschall, Monitor, Infusionsmaterial;(korrekte Entscheidung zeitnah Notfallequipment holen zu lassen);False
-Logs_NST_Alaa_NBA;14;11:07:25 | 1:33 | Diane | NPC beauftragen | Start | Kim -> PVK | Anlage rechts;(richtige Entscheidung, sollte jedoch erst nach Kontrolle von Bewusstsein und Atmung erfolgen);False
-Logs_NST_Alaa_NBA;17;11:07:47 | 1:55 | Diane | GCS | Start |;(korrekte Entscheidung);False
-Logs_NST_Alaa_NBA;18;11:07:50 | 1:58 | Diane | GCS | Stop | GCS 12;(leicht eingeschränkter GCS = potentieller Notfall);False
-Logs_NST_Alaa_NBA;21;11:08:04 | 2:12 | Diane | Monitor anbauen | Start |;(richtig);False
-Logs_NST_Alaa_NBA;22;11:08:04 | 2:12 | Diane | Blutdruckmanschette | Start | Anlage rechts;(richtig, zeitnahe RR-Messung C=Circulation);False
-Logs_NST_Alaa_NBA;23;11:08:05 | 2:13 | Diane | Pulsoxymetrie | Start | Anlage Rechts;(richtig, besser Pulsoxymetrie vor RR-Messung, B=Breathing);False
-Logs_NST_Alaa_NBA;24;11:08:05 | 2:13 | Diane | Puls messen | Stop | Puls schwach;(weder richtig noch falsch);False
-Logs_NST_Alaa_NBA;25;11:08:05 | 2:13 | Diane | EKG 3-Kanal | Start | Anlage 3-Kanal;(richtig, C=Circulation);False
-Logs_NST_Alaa_NBA;27;11:08:11 | 2:19 | Diane | Infusion | Start | (Vorbereiten) Vollelektrolytlösung, 500ml;(richtig bei Verdacht auf postoperative innere Blutung, C=Circulation;False
-Logs_NST_Alaa_NBA;29;11:08:20 | 2:28 | Diane | Sauerstoffgabe | Start | Anlage Nasenbrille;(grundsätzloch richtig, bei V.a. kritischen Patientenzustand hätte dies bereit früher erfolgen müssen);False
-Logs_NST_Alaa_NBA;32;11:08:55 | 3:03 | Diane | NPC beauftragen | Start | Robin -> Medikament | (Vorbereiten) Noradrenalin 20,0 µg (Perfusor);(Entscheidung zur Medikamentengabe richtig, Noradrenalin zur Blutdruckstbailisierung geeignet);False
-Logs_NST_Alaa_NBA;35;11:09:15 | 3:23 | Diane | Sauerstoffgabe | Start | Fluss 9,4;(Erhöhung Sauerstofffluss richtig, hätte allerdings bereits bei kritischem Patientenzustand erfolgen sollen);False
-Logs_NST_Alaa_NBA;37;11:09:21 | 3:29 | Kim | Ultraschall | Start |;(richtig, jedoch erst nach körperlicher Untersuchung -> Palpation);False
-Logs_NST_Alaa_NBA;38;11:09:36 | 3:45 | Diane | Palpation | Start | Abdomen (;richtig, hätte jedoch früher erfolgen müssen, am besten im Rahmen des ersten ABCDE unter C);False
-Logs_NST_Alaa_NBA;40;11:09:58 | 4:06 | Diane | NPC beauftragen | Start | Robin -> Pflaster | Fentalypflaster entfernen;(richtig, jedoch nachrangig);False
-Logs_NST_Alaa_NBA;43;11:10:16 | 4:24 | Diane | Palpation | Start | Thorax;(richtig, hätte jedoch bereits im 1. ABCDE-Schema erfolgen müssen -> unter B);False
-Logs_NST_Alaa_NBA;45;11:10:22 | 4:30 | Diane | ReCap | Start | Rechts;(richtig, hätte bereits beim ersten ABCDE erfolgen sollen, unter C=Circulation);False
-Logs_NST_Alaa_NBA;51;11:11:37 | 5:45 | Diane | NPC beauftragen | Start | Kim -> Medikament | (Vorbereiten) Ketamin-S 85,0 mg (Perfusor);(Narkoseinduktion an der Stelle falsch);False
-Logs_NST_Alaa_NBA;54;11:11:45 | 5:53 | Diane | NPC beauftragen | Start | Kim -> Medikament | (Vorbereiten) Adrenalin 2,5 mg (Perfusor);(Adrenalinperfusor falsch);False
-Logs_NST_Alaa_NBA;57;11:11:56 | 6:04 | Diane | GCS | Start |;(Kontrolle im Verlauf richtig);False
-Logs_NST_Alaa_NBA;59;11:12:10 | 6:18 | Diane | Infusion | Start | (Vorbereiten) Vollelektrolytlösung, 1000ml (;Gabe von Volumen richtig);False
-Logs_NST_Alaa_NBA;63;11:12:27 | 6:35 | Diane | Medikament | Start | Adrenalin 2,5 mg (Perfusor);(Adrenalingabe an der Stelle falsch);False
-Logs_NST_Alaa_NBA;65;11:12:34 | 6:42 | Diane | Medikament | Start | Noradrenalin 20,0 µg (Perfusor);(bereits vorbereitet und gegeben);False
-Logs_NST_Alaa_NBA;67;11:12:40 | 6:49 | Diane | Medikament | Start | Ketamin-S 85,0 mg (Perfusor);(falsch, keine Narkoseinduktion notwendig);False
-Logs_NST_Alaa_NBA;69;11:12:55 | 7:03 | Robin | Medikament | Start | (Vorbereiten) Sufentanil 20,0 µg;falsch, keine Narkoseinduktion notwendig);False
-Logs_NST_Alaa_NBA;76;11:13:30 | 7:38 | Diane | NPC beauftragen | Start | Robin -> Umlagern | Schocklagerung (;korrekt, hätte bei schwachem Kreisluaf und erhaltenem Bewusstsein schon deutlich früher erfolgen sollen);False
-Los_NST_Alaa_NBA_3;6;11:26:35 | 0:58 | Diane | Puls messen | Start | Radialis;(korrekt, peripher Puls tasten);False
-Los_NST_Alaa_NBA_3;8;11:27:30 | 1:53 | Diane | NPC beauftragen | Start | Sascha -> Hole Gegenstand | Notfallkoffer, EKG, Ultraschall, Monitor, Infusionsmaterial;(korrekt);False
-Los_NST_Alaa_NBA_3;11;11:27:36 | 1:59 | Diane | NPC beauftragen | Start | NPC rufen: Medizin ();(korrekt, frühzeitig hilfe holen);False
-Los_NST_Alaa_NBA_3;12;11:27:41 | 2:04 | Diane | Puls messen | Start | Carotis;(korrekt, zentral puls tasten, wenn peripher gut tastbar jedoch nicht unbedingt erforderlich));False
-Los_NST_Alaa_NBA_3;14;11:27:56 | 2:19 | Diane | Palpation | Start | Thorax;(korrekt);False
-Los_NST_Alaa_NBA_3;16;11:28:02 | 2:25 | Diane | Palpation | Start | Abdomen;(korrekt);False
-Los_NST_Alaa_NBA_3;18;11:28:07 | 2:30 | Diane | Patient entkleiden | Start |;(korrekt, besser körperlicher Untersuchung);False
-Los_NST_Alaa_NBA_3;21;11:28:16 | 2:39 | Diane | Atmung prüfen | Start |;(korrekt, hätte als allererste Massnahme an den Anfang gehört));False
-Los_NST_Alaa_NBA_3;23;11:28:30 | 2:53 | Diane | GCS | Start |;(korrekt);False
-Los_NST_Alaa_NBA_3;25;11:28:35 | 2:58 | Diane | Wells/Genfer-Score | Start |;(korrekt);False
-Los_NST_Alaa_NBA_3;26;11:28:38 | 3:01 | Diane | Monitor anbauen | Start |;(korrekt);False
-Los_NST_Alaa_NBA_3;29;11:28:45 | 3:08 | Diane | NPC beauftragen | Start | Gabriel -> Pulsoxymetrie | Anlage Links;(korrekt);False
-Los_NST_Alaa_NBA_3;31;11:28:58 | 3:21 | Sascha | Pulsoxymetrie | Start | Anlage Links;(korrekt);False
-Los_NST_Alaa_NBA_3;32;11:28:59 | 3:22 | Diane | Blutdruckmanschette | Start | Anlage rechts;(korrekt);False
-Los_NST_Alaa_NBA_3;33;11:29:00 | 3:23 | Diane | EKG 3-Kanal | Start | Anlage 3-Kanal;(korrekt);False
-Los_NST_Alaa_NBA_3;35;11:29:20 | 3:43 | Diane | NPC beauftragen | Start | Gabriel -> Ultraschall |;(korrekt, aber nicht zwingend erforderlich);False
-Los_NST_Alaa_NBA_3;37;11:29:39 | 4:02 | Diane | NPC beauftragen | Start | Sascha -> Hole Gegenstand | BZ Gerät, Stethoskop, Stationsmedikamente;(korrekt);False
-Los_NST_Alaa_NBA_3;39;11:30:19 | 4:42 | Diane | Infusion | Start | (Vorbereiten) Vollelektrolytlösung, 500ml;(korrekt);False
-Los_NST_Alaa_NBA_3;42;11:30:26 | 4:49 | Diane | NPC beauftragen | Start | Sascha -> PVK | Anlage links;(korrekt);False
-Los_NST_Alaa_NBA_3;45;11:30:41 | 5:04 | Diane | NPC beauftragen | Start | Gabriel -> Auskultation |;(korrekt, aber hätte auch bereits früher im Rahmen der körperlichen Untersuchung erfolgen sollen);False
-Los_NST_Alaa_NBA_3;49;11:31:01 | 5:24 | Diane | NPC beauftragen | Start | Sascha -> Hole Gegenstand | Saft, Fruchtzucker;(korrekt, aber nicht ausreichend bei BZ 18mg/dl);False
-Los_NST_Alaa_NBA_3;53;11:31:08 | 5:31 | Gabriel | Auskultation | Info | Thorax okay;(korrekt);False
-Los_NST_Alaa_NBA_3;54;11:31:11 | 5:34 | Gabriel | Auskultation | Info | Abdomen okay;(korrekt);False
-Los_NST_Alaa_NBA_3;56;11:31:19 | 5:42 | Diane | Infusion | Start | (Gabe) Glukoselösung 20%, 500ml;(korrekt, entscheidende Maßnahme);False
+UKK_VR_LogExport_Stufe 1-Gesund;12;11:55:39 | 0:46 | Stufe 1-Gesund | Neurologische Untersuchung | Stop | Keine Anzeichen für eine Fazialisparese,;Neurologische Untersuchung erst unter D (cABCDE);True
+UKK_VR_LogExport_Stufe 1-Gesund;15;11:55:47 | 0:54 | Stufe 1-Gesund | GCS | Stop | GCS 14;Neurologische Untersuchung erst unter D (cABCDE);True
+UKK_VR_LogExport_Stufe 1-Gesund;17;11:56:12 | 1:19 | Stufe 1-Gesund | Atmung prüfen | Start |;Sehr gut (Atmung überprüfen sinnvoll zu beginn, Einschränkung: Pat hat bereits am anfang gesprochen, atmen ist daher möglich, der vollständigkeit halber ist das hier aber korrekt);True
+UKK_VR_LogExport_Stufe 1-Gesund;19;11:56:33 | 1:40 | Stufe 1-Gesund | Patient entkleiden | Start |;Sinnvoll, aber nicht zwingend nötig;True
+UKK_VR_LogExport_Stufe 1-Gesund;21;11:56:40 | 1:48 | Stufe 1-Gesund | Puls messen | Start | Radialis;Korrekt (kann entweder direkt am anfang oder unter C des ABCDE-Schemas erfolgen);True
+UKK_VR_LogExport_Stufe 1-Gesund;23;11:56:55 | 2:02 | Stufe 1-Gesund | ReCap | Start | Rechts;Korrekt (kann entweder direkt am anfang oder unter C des ABCDE-Schemas erfolgen);True
+UKK_VR_LogExport_Stufe 1-Gesund;27;11:57:23 | 2:30 | Stufe 1-Gesund | Palpation | Start | Langer Röhrenknochen rechts;Körperliche Untersuchung grundsätzlich gut, Palpation langer Röhrenknochen  großer Blutungsraum kann unter C erfolgen;True
+UKK_VR_LogExport_Stufe 1-Gesund;29;11:57:30 | 2:37 | Stufe 1-Gesund | Palpation | Start | Langer Röhrenknochen links;Körperliche Untersuchung grundsätzlich gut, Palpation langer Röhrenknochen  großer Blutungsraum kann unter C erfolgen;True
+UKK_VR_LogExport_Stufe 1-Gesund;31;11:58:12 | 3:20 | Stufe 1-Gesund | NPC beauftragen | Start | Kim -> Hole Gegenstand | Notfallkoffer, EKG, Monitor, Infusionsmaterial, Stationsmedikamente;Gut, hätte auch früher direkt am anfang erfolgen können.;True
+UKK_VR_LogExport_Stufe 1-Gesund;34;11:58:44 | 3:51 | Stufe 1-Gesund | Umlagern | Info | Oberkörperhochlagerung;Gut, aber nicht zwingend notwendig;True
+UKK_VR_LogExport_Stufe 1-Gesund;37;11:59:12 | 4:19 | Stufe 1-Gesund | NPC beauftragen | Start | Kim -> PVK | Anlage links;Gut, sollte grundstzlich unter C erfolgen;True
+UKK_VR_LogExport_Stufe 1-Gesund;40;11:59:20 | 4:27 | Stufe 1-Gesund | Monitor anbauen | Start |;Gut, sollte zu Beginn erfolgen unter vor Anlage PVK;True
+UKK_VR_LogExport_Stufe 1-Gesund;47;12:00:06 | 5:13 | Stufe 1-Gesund | NPC beauftragen | Start | Kim -> Blutentnahme | Serum, BGA, EDTA klein, Citrat;Nicht notwendig (mitwelcher Fragestellung soll das Blut abgenommen werden?;True
+UKK_VR_LogExport_Stufe 1-Gesund;52;12:01:00 | 6:07 | Stufe 1-Gesund | NPC beauftragen | Start | Kim -> BGA durchführen |;Nicht notwendig (mitwelcher Fragestellung soll das Blut abgenommen werden?;True
+UKK_VR_LogExport_Stufe 1-Gesund;73;12:02:01 | 7:08 | 14 | 71 | 12 | 98 | 95 | 114 | 74;Pat. Allzeit kardiopulmonal stabil!;True
+UKK_VR_LogExport_Stufe 2-Hypoglykämie_Test 1;11;13:03:27 | 1:13 | Character | Atmung prüfen | Start |;gut;True
+UKK_VR_LogExport_Stufe 2-Hypoglykämie_Test 1;13;13:04:04 | 1:49 | Character | NPC beauftragen | Start | Robin -> Hole Gegenstand | Notfallkoffer, Monitor, Infusionsmaterial, Stationsmedikamente;gut;True
+UKK_VR_LogExport_Stufe 2-Hypoglykämie_Test 1;15;13:04:20 | 2:06 | Character | NPC beauftragen | Start | Sascha -> Patient entkleiden |;gut;True
+UKK_VR_LogExport_Stufe 2-Hypoglykämie_Test 1;17;13:04:33 | 2:18 | Character | Puls messen | Start | Radialis;gut;True
+UKK_VR_LogExport_Stufe 2-Hypoglykämie_Test 1;22;13:05:09 | 2:55 | Character | Palpation | Start | Thorax;Gut, Auskultation sollte noch ergänzt werden;True
+UKK_VR_LogExport_Stufe 2-Hypoglykämie_Test 1;26;13:05:37 | 3:22 | Character | NPC beauftragen | Start | Robin -> Pulsoxymetrie | Anlage Rechts;gut;True
+UKK_VR_LogExport_Stufe 2-Hypoglykämie_Test 1;29;13:05:59 | 3:45 | Character | NPC beauftragen | Start | Sascha -> Blutentnahme | Serum, BGA, EDTA klein, Citrat;Gut, hier bereits möglich, kann jedoch auch im Verlauf ergänzt werden (treat first, what kills first);True
+UKK_VR_LogExport_Stufe 2-Hypoglykämie_Test 1;31;13:06:04 | 3:50 | Character | Monitor anbauen | Start |;Sehr gut;True
+UKK_VR_LogExport_Stufe 2-Hypoglykämie_Test 1;35;13:06:43 | 4:28 | Character | NPC beauftragen | Start | Robin -> BGA durchführen |;Sehr gut;True
+UKK_VR_LogExport_Stufe 2-Hypoglykämie_Test 1;38;13:07:11 | 4:56 | Character | Neurologische Untersuchung | Start |;Gut (vorher hätte im Sinne des ABCDE noch Untersuchung des Abdomens erfolgen können);True
+UKK_VR_LogExport_Stufe 2-Hypoglykämie_Test 1;43;13:07:40 | 5:26 | Character | NPC beauftragen | Start | Sascha -> PVK | Anlage rechts;Gut, hätte noch vor neurologischer Untersuchung eroflgen sollen (zwingend für Therapie);True
+UKK_VR_LogExport_Stufe 2-Hypoglykämie_Test 1;46;13:08:31 | 6:16 | Character | GCS | Start |;Gut (D unter ABCDE);True
+UKK_VR_LogExport_Stufe 2-Hypoglykämie_Test 1;49;13:08:55 | 6:40 | Sascha | Blutzucker messen | Start |;Gut (BZ ist jedoch auch in der BGA enthalten, die BZ-Messung kann jedoch schneller sein, als die BGA  für BGA stationäres Gerät notwendig);True
+UKK_VR_LogExport_Stufe 2-Hypoglykämie_Test 1;54;13:10:01 | 7:46 | Character | NPC beauftragen | Start | Robin -> Infusion | (Gabe) Glukoselösung 5%, 1000ml;G5 zu gering dosiert  besser G10, GG20 oder G40 (8-16g Glucose sollen initial gegeben werden bei hypoglykämie eines erwachsenen);True
+UKK_VR_LogExport_Stufe 2-Hypoglykämie_Test 1;58;13:10:44 | 8:30 | Character | NPC beauftragen | Start | Sascha -> Hole Gegenstand | Saft, Fruchtzucker;Gute Idee, supportiv zu iv-Therapie, CAVE: Patient muss kontaktfäih sein, hier bei GCS 10 sollte auf orale Gabe verzichtet werden;True
+UKK_VR_LogExport_Stufe 2-Hypoglykämie_Test 1;61;13:11:42 | 9:27 | Character | NPC beauftragen | Start | Robin -> Infusion | (Gabe) Glukoselösung 40%, 100ml;korrekt;True
+UKK_VR_LogExport_Stufe 2-Hypoglykämie_Test 1;68;13:12:24 | 10:09 | Character | GCS | Stop | GCS 15;Neurologischer Zustand gebessert nach Gluskose Gabe;True
+UKK_VR_LogExport_Stufe 2-Hypoglykämie_Test 1;70;13:13:16 | 11:02 | Character | Blutzucker messen | Start | 60 mg/dL;BZ gebessert, Ziel ist jedoch über 80mg/dl, jetzt bei GCS 15 kann auch die orale Gabe verwendet werden;True
+UKK_VR_LogExport_Stufe 2-Hypoglykämie_Test 2;11;13:41:59 | 0:34 | Character | Atmung prüfen | Start |;korrekt;True
+UKK_VR_LogExport_Stufe 2-Hypoglykämie_Test 2;13;13:42:15 | 0:50 | Character | Puls messen | Start | Radialis;korrekt;True
+UKK_VR_LogExport_Stufe 2-Hypoglykämie_Test 2;15;13:42:49 | 1:24 | Character | NPC beauftragen | Start | Robin -> Hole Gegenstand | Notfallkoffer, EKG, Monitor, Infusionsmaterial, Stationsmedikamente;gut;True
+UKK_VR_LogExport_Stufe 2-Hypoglykämie_Test 2;17;13:43:06 | 1:40 | Character | GCS | Start |;Hier shcon möglich (kann auch erst unter D erhoben werden);True
+UKK_VR_LogExport_Stufe 2-Hypoglykämie_Test 2;20;13:43:31 | 2:06 | Character | Neurologische Untersuchung | Stop | Keine Anzeichen für eine Fazialisparese,;Grundsätzlich richtig (sollte aber erst unter D erhoben werden);True
+UKK_VR_LogExport_Stufe 2-Hypoglykämie_Test 2;22;13:43:42 | 2:17 | Character | Patient entkleiden | Start |;korrekt;True
+UKK_VR_LogExport_Stufe 2-Hypoglykämie_Test 2;26;13:44:04 | 2:39 | Charlie | Blutentnahme | Start | Serum, BGA, EDTA klein, Citrat;Blutentnahme grundsätzlich richtig;True
+UKK_VR_LogExport_Stufe 2-Hypoglykämie_Test 2;27;13:44:12 | 2:47 | Character | Monitor anbauen | Start |;Korrekt, hätte aber früher erfolgen sollen  Monitoring immer vor invasiven Maßnahme wie PVK anlage oder BZ messung;True
+UKK_VR_LogExport_Stufe 2-Hypoglykämie_Test 2;34;13:44:57 | 3:32 | Character | NPC beauftragen | Start | Robin -> PVK | Anlage links;korrekt;True
+UKK_VR_LogExport_Stufe 2-Hypoglykämie_Test 2;37;13:45:21 | 3:56 | Character | NPC beauftragen | Start | Charlie -> BGA durchführen |;Korrekt, sollte um BZ Messung ergänzt werden (D von ABCDE);True
+UKK_VR_LogExport_Stufe 2-Hypoglykämie_Test 2;56;13:48:08 | 6:42 | Robin | Blutzucker messen | Stop | 28 mg/dL;Korrekt, hätte etwas früher erfolgen sollen);True
+UKK_VR_LogExport_Stufe 2-Hypoglykämie_Test 2;60;13:49:39 | 8:14 | Character | NPC beauftragen | Start | Robin -> Infusion | (Gabe) Glukoselösung 40%, 100ml;100ml von G40 sind viel, normalerweise würde man mit 20-40ml starten und den BZ kontrollieren;True
+UKK_VR_LogExport_Stufe 2-Lungenembolie_2_NBA;3;Entscheidung: CT-Angiographie;korrekt;False
+UKK_VR_LogExport_Stufe 2-Lungenembolie_2_NBA;7;09:38:29 | 0:39 | Character | NPC beauftragen | Start | Charlie -> Hole Gegenstand | Notfallkoffer, EKG, Monitor, Infusionsmaterial, Stationsmedikamente;korrekt;True
+UKK_VR_LogExport_Stufe 2-Lungenembolie_2_NBA;9;09:38:53 | 1:02 | Character | Atmung prüfen | Start |;korrekt;True
+UKK_VR_LogExport_Stufe 2-Lungenembolie_2_NBA;12;09:39:07 | 1:17 | Character | Umlagern | Info | Oberkörperhochlagerung;Korrekt bei Atemnot;True
+UKK_VR_LogExport_Stufe 2-Lungenembolie_2_NBA;14;09:39:16 | 1:26 | Gabriel | Patient entkleiden | Start |;korrekt;True
+UKK_VR_LogExport_Stufe 2-Lungenembolie_2_NBA;18;09:39:40 | 1:49 | Character | Monitor anbauen | Start |;korrekt;True
+UKK_VR_LogExport_Stufe 2-Lungenembolie_2_NBA;32;09:40:37 | 2:47 | Charlie | Sauerstoffgabe | Start | Anlage Sauerstoffmaske;Korrekt. Vorher sollten mindestens A und B untersucht werden (;True
+UKK_VR_LogExport_Stufe 2-Lungenembolie_2_NBA;33;09:40:42 | 2:52 | Character | NPC beauftragen | Start | Gabriel -> PVK | Anlage links;Entscheidung richitg, sollte unter C erfolgen;True
+UKK_VR_LogExport_Stufe 2-Lungenembolie_2_NBA;36;09:41:13 | 3:22 | Character | Sauerstoffgabe | Start | Fluss 6,3;Korrekt, Fluss sollte höher gewählt werden bei unklarer Diagnose;True
+UKK_VR_LogExport_Stufe 2-Lungenembolie_2_NBA;38;09:41:17 | 3:27 | Character | NPC beauftragen | Start | Charlie -> EKG 12-Kanal |;Korrekt bei Brustschmerz, sollte ebenso unter C erfolgen;True
+UKK_VR_LogExport_Stufe 2-Lungenembolie_2_NBA;42;09:41:55 | 4:04 | Character | GCS | Start |;Korrekt, sollte unter D erfolgen;True
+UKK_VR_LogExport_Stufe 2-Lungenembolie_2_NBA;47;09:42:23 | 4:32 | Character | Neurologische Untersuchung | Stop | Keine Anzeichen für eine Fazialisparese,;Korrekt, sollte ebenfalls unter D erfolgen;True
+UKK_VR_LogExport_Stufe 2-Lungenembolie_2_NBA;55;09:43:48 | 5:58 | Gabriel | Blutentnahme | Start | Serum, BGA, EDTA klein, Citrat;Korrekt, BGA bei Luftnot und Brustschmerz wichtig;True
+UKK_VR_LogExport_Stufe 2-Lungenembolie_2_NBA;65;09:45:13 | 7:23 | Character | Auskultation | Start | Thorax rechts;Grundästzlich richtig, aber zu spät, sollte im Schema unter B erfolgen;True
+UKK_VR_LogExport_Stufe 2-Lungenembolie_NBA;3;Entscheidung: CT-Angiographie;korrekt;False
+UKK_VR_LogExport_Stufe 2-Lungenembolie_NBA;7;13:47:06 | 0:59 | Character | Atmung prüfen | Start |;korrekt;True
+UKK_VR_LogExport_Stufe 2-Lungenembolie_NBA;10;13:47:32 | 1:25 | Charlie | Hole Gegenstand | Start | Stethoskop, Notfallkoffer, Monitor, Infusionsmaterial, Stationsmedikamente;Hier schon möglich, aber nicht notwendig;True
+UKK_VR_LogExport_Stufe 2-Lungenembolie_NBA;12;13:47:52 | 1:45 | Character | NPC beauftragen | Start | Robin -> Umlagern | Oberkörperhochlagerung;Gute Entscheidung, vor allem, da Pat. Bereits zu bgeinn über luftnot klagt.;True
+UKK_VR_LogExport_Stufe 2-Lungenembolie_NBA;15;13:48:06 | 1:59 | Character | Puls messen | Start | Carotis;gut;True
+UKK_VR_LogExport_Stufe 2-Lungenembolie_NBA;18;13:48:26 | 2:19 | Character | NPC beauftragen | Start | Robin -> PVK | Anlage links;Gute Entscheidung, zügige PVK richtig bei niedrigem RR;True
+UKK_VR_LogExport_Stufe 2-Lungenembolie_NBA;21;13:48:38 | 2:31 | Character | ReCap | Start | Rechts;gut;True
+UKK_VR_LogExport_Stufe 2-Lungenembolie_NBA;26;13:49:12 | 3:05 | Character | NPC beauftragen | Start | Robin -> Infusion | (Gabe) Vollelektrolytlösung, 1000ml;gut;True
+UKK_VR_LogExport_Stufe 2-Lungenembolie_NBA;28;13:49:20 | 3:13 | Character | Monitor anbauen | Start |;Gut, vorher wäre eine Lungenauskultation und eine Untersuchung des Bauchs korrekt gewesen;True
+UKK_VR_LogExport_Stufe 2-Lungenembolie_NBA;43;13:50:54 | 4:47 | Character | Sauerstoffgabe | Start | Fluss 5,9;Gut, Maske ist richtig, Fluss sollte bei 82% SpO2 und Luftnot höher gewählt werden.;True
+UKK_VR_LogExport_Stufe 2-Lungenembolie_NBA;46;13:51:22 | 5:15 | Charlie | BGA durchführen | Start |;Sehr wichtig bei Luftnot, korrekt entscheidung;True
+UKK_VR_LogExport_Stufe 2-Lungenembolie_NBA;49;13:51:55 | 5:48 | Character | Auskultation | Start | Thorax rechts;Hätte deutlich früher erfolgen sollen im Sinne des ABCDE Schemas;True
+UKK_VR_LogExport_Stufe 2-Lungenembolie_NBA;50;13:51:59 | 5:52 | Character | Auskultation | Start | Thorax links;Hätte deutlich früher erfolgen sollen im Sinne des ABCDE Schemas;True
+UKK_VR_LogExport_Stufe 2-Lungenembolie_NBA;52;13:52:11 | 6:04 | Character | Auskultation | Start | Abdomen;Hätte deutlich früher erfolgen sollen im Sinne des ABCDE Schemas, zusätzlich Palpation des Abdomens wichtig;True
+UKK_VR_LogExport_Stufe 2-Lungenembolie_NBA;63;13:53:52 | 7:45 | Character | Palpation | Start | Thorax;Korrekt, aber hätte bereits früher unter B erfolgen sollen;True
+UKK_VR_LogExport_Stufe 2-Lungenembolie_NBA;66;13:55:18 | 9:11 | Character | NPC beauftragen | Start | Robin -> EKG 12-Kanal |;sehr gut und wichtig;True
+UKK_VR_LogExport_Stufe 2-Lungenembolie_NBA;69;13:55:42 | 9:35 | Charlie | Temperatur messen | Start |;Korrekt unter E;True
+UKK_VR_LogExport_Stufe 2-Lungenembolie_NBA;71;13:55:47 | 9:40 | Character | NPC beauftragen | Start | Charlie -> Troponin T messen |;Grundsätzlich richtig, sollte um alle Herzenzyme und D-Dimere ergänzt werden;True
+UKK_VR_LogExport_Stufe 2-Mediainfarkt_1;16;10:16:21 | 2:04 | Charlie | Patient entkleiden | Start |;Hier noch nicht zwingend notwendig;True
+UKK_VR_LogExport_Stufe 2-Mediainfarkt_1;17;10:16:28 | 2:11 | Character | Atmung prüfen | Start |;Korrekt, aber hätte früher erfolgen sollen (A/B);True
+UKK_VR_LogExport_Stufe 2-Mediainfarkt_1;20;10:16:44 | 2:27 | Character | Puls messen | Start | Radialis;korrekt;True
+UKK_VR_LogExport_Stufe 2-Mediainfarkt_1;22;10:16:57 | 2:39 | Character | ReCap | Start | Rechts;Korrekt, entweder zu beginn oder unter C;True
+UKK_VR_LogExport_Stufe 2-Mediainfarkt_1;25;10:17:05 | 2:48 | Charlie | PVK | Start | Anlage rechts;Korrekt, sollte unter C erfolgen, wenn A und B abgeschlossen sind;True
+UKK_VR_LogExport_Stufe 2-Mediainfarkt_1;32;10:17:41 | 3:23 | Character | Monitor anbauen | Start |;Korrekt, sollte aber auch erst unter C erfolgen, wenn A und B komplett;True
+UKK_VR_LogExport_Stufe 2-Mediainfarkt_1;38;10:18:13 | 3:56 | Character | NPC beauftragen | Start | Sascha -> Blutentnahme | Serum, BGA, EDTA klein, Citrat;Richtig, steht aber bei stabiler Kreislaufsituation nicht im Vordergrund und sollte nach vollständigem Schema erfolgen;True
+UKK_VR_LogExport_Stufe 2-Mediainfarkt_1;48;10:19:44 | 5:27 | Character | Neurologische Untersuchung | Start |;Korrekt und zur diagnosefindung hier entscheidend, sollte unter D nach vollständigem A,B,C erfolgen;True
+UKK_VR_LogExport_Stufe 2-Mediainfarkt_1;51;10:19:56 | 5:38 | Sascha | Infusion | Stop |;Temperatur und vollständiger BE-FAST Test ausstehend bei neurologischen Aufälligkeiten;True
+UKK_VR_LogExport_Stufe 2-Myokardinfarkt_1;7;09:52:54 | 0:26 | Character | NPC beauftragen | Start | Alex -> Hole Gegenstand | Notfallkoffer, EKG;gut;True
+UKK_VR_LogExport_Stufe 2-Myokardinfarkt_1;9;09:53:17 | 0:48 | Character | Atmung prüfen | Start |;gut;True
+UKK_VR_LogExport_Stufe 2-Myokardinfarkt_1;11;09:53:40 | 1:11 | Character | Patient entkleiden | Start |;Gut, vor allem bei brustschmerz kann beengende kleidung frühzeitig geöffnet werden;True
+UKK_VR_LogExport_Stufe 2-Myokardinfarkt_1;14;09:54:35 | 2:06 | Character | NPC beauftragen | Start | Alex -> Hole Gegenstand | Stethoskop, Ultraschall, Defibrillator, Infusionsmaterial, Stationsmedikamente;Gut, frühzeitiges Delegieren;True
+UKK_VR_LogExport_Stufe 2-Myokardinfarkt_1;17;09:54:48 | 2:20 | Gabriel | Hole Gegenstand | Start | Monitor;korrekt;True
+UKK_VR_LogExport_Stufe 2-Myokardinfarkt_1;18;09:54:57 | 2:28 | Character | Puls messen | Start | Radialis;Korrekt, könnte auch am anfang erfolgen;True
+UKK_VR_LogExport_Stufe 2-Myokardinfarkt_1;19;09:55:07 | 2:38 | Character | Puls messen | Stop | Puls schwach;Hinweis für kritischen Zustand;True
+UKK_VR_LogExport_Stufe 2-Myokardinfarkt_1;20;09:55:10 | 2:41 | Character | ReCap | Start | Rechts;korrekt;True
+UKK_VR_LogExport_Stufe 2-Myokardinfarkt_1;23;09:55:42 | 3:13 | Character | EKG 12-Kanal | Start |;Korrekt, sollte aber erst erfolgen nach der Basismonitoring (EKG, RR, Spo2);True
+UKK_VR_LogExport_Stufe 2-Myokardinfarkt_1;25;09:55:57 | 3:28 | Character | NPC beauftragen | Start | Alex -> PVK | Anlage links;Korrekt, sollte aber erst nach A und B (Lungenauskultation und Pulsoxymetrie) unter C angewendet werden;True
+UKK_VR_LogExport_Stufe 2-Myokardinfarkt_1;27;09:56:05 | 3:37 | Character | Monitor anbauen | Start |;Korrekt, hätte aber auch bereits früher erfolgen sollen;True
+UKK_VR_LogExport_Stufe 2-Myokardinfarkt_1;32;09:56:34 | 4:05 | Character | NPC beauftragen | Start | Gabriel -> Blutentnahme | Serum, BGA, EDTA klein, Citrat;Korrekt, sollte aber erst nach vollendetem Schema angewendet werden;True
+UKK_VR_LogExport_Stufe 2-Myokardinfarkt_1;35;09:56:43 | 4:15 | Character | NPC beauftragen | Start | Alex -> Infusion | (Gabe) Vollelektrolytlösung, 1000ml;korrekt;True
+UKK_VR_LogExport_Stufe 2-Myokardinfarkt_1;39;09:57:23 | 4:55 | Character | NPC beauftragen | Start | Gabriel -> Troponin T messen |;Korrekt,;True
+UKK_VR_LogExport_Stufe 2-Myokardinfarkt_1;44;09:57:45 | 5:17 | Character | NPC beauftragen | Start | Alex -> BGA durchführen |;korrekt;True
+UKK_VR_LogExport_Stufe 2-Myokardinfarkt_1;48;09:58:09 | 5:41 | Character | Sauerstoffgabe | Start | Fluss 5,6;Falsch, Sauerstoffgabe bei SpO2 über 90% sollte beim Akuten Coronarsyndrom nicht erfolgen;True
+UKK_VR_LogExport_Stufe 2-Myokardinfarkt_1;52;09:59:22 | 6:54 | Character | Ultraschall | Start | Parasternaler Längsschnitt;Korrekt;True
+UKK_VR_LogExport_Stufe 2-Myokardinfarkt_1;56;09:59:49 | 7:20 | Character | Auskultation | Start | Thorax rechts;Korrekt, hätte aber zu beginn unter B (Breathing) erfolgen;True
+UKK_VR_LogExport_Stufe 2-Myokardinfarkt_1;59;09:59:59 | 7:30 | Gabriel | Troponin T messen | Stop | 50.0;Deutlich erhöht, in zusammenschau mit EKG indikation für PCI;True
+UKK_VR_LogExport_Stufe 2-Myokardinfarkt_1;61;10:01:07 | 8:39 | Character | NPC beauftragen | Start | Gabriel -> Medikament | Aspirin 500,0 mg;Korrekt, Dosierung falsch, ASS 250mg als Kautablette oder intravenös;True
+UKK_VR_LogExport_Stufe 2-Myokardinfarkt_1;63;10:01:17 | 8:49 | Character | Defibrillator | Start | Defibrillator angeschlossen;Sehr gute Entscheidung, Defi sollte immer angeschlossen werden bei V.a. Akutes Koronarsyndrom;True
+UKK_VR_LogExport_Stufe 2-Myokardinfarkt_1;64;10:02:05 | 9:36 | Character | Neurologische Untersuchung | Start |;Korrekt, sollte aber vor der Gabe von blutverdünnenden Medikamenten wie ASS gegeben werden;True
+UKK_VR_LogExport_Stufe 2-Myokardinfarkt_1;65;10:02:15 | 9:46 | Character | Neurologische Untersuchung | Stop | Keine Anzeichen für eine Fazialisparese,;Zusätzlich zu ASS 250mg sollte unfraktionierstes Heparin 5000IE gegeben werden;True
+UKK_VR_LogExport_Stufe 3-Blutung K_1;7;11:11:32 | 0:28 | Character | Patient entkleiden | Start |;korrekt;True
+UKK_VR_LogExport_Stufe 3-Blutung K_1;12;11:12:00 | 0:56 | Character | NPC beauftragen | Start | Kim -> Hole Gegenstand | Ultraschall, Monitor, Infusionsmaterial, Stationsmedikamente;korrekt;True
+UKK_VR_LogExport_Stufe 3-Blutung K_1;16;11:12:10 | 1:06 | Character | Atmung prüfen | Start |;Korrekt, sollte aber als aller erstes bei Betreten des Zimmers durchgeführt werden;True
+UKK_VR_LogExport_Stufe 3-Blutung K_1;18;11:12:26 | 1:22 | Character | Puls messen | Start | Radialis;korrekt;True
+UKK_VR_LogExport_Stufe 3-Blutung K_1;19;11:12:34 | 1:30 | Character | NPC beauftragen | Start | Sascha -> PVK | Anlage links;Korrekt, sollte aber entsprechend des Schemas erst unter C, wenn A und B vervollständigt sind, durchgeführt werden;True
+UKK_VR_LogExport_Stufe 3-Blutung K_1;22;11:12:38 | 1:34 | Character | ReCap | Start | Rechts;korrekt;True
+UKK_VR_LogExport_Stufe 3-Blutung K_1;23;11:12:43 | 1:39 | Character | ReCap | Stop | Langsam;Hinweis für kritischen Zustand;True
+UKK_VR_LogExport_Stufe 3-Blutung K_1;24;11:13:01 | 1:57 | Character | Palpation | Start | Abdomen;Korrekt, sollte unter C durchgeführt werden;True
+UKK_VR_LogExport_Stufe 3-Blutung K_1;29;11:13:12 | 2:08 | Character | Monitor anbauen | Start |;korrekt;True
+UKK_VR_LogExport_Stufe 3-Blutung K_1;35;11:13:39 | 2:35 | Sascha | Blutentnahme | Start | Serum, BGA, EDTA klein, EDTA groß, Citrat;korrekt;True
+UKK_VR_LogExport_Stufe 3-Blutung K_1;36;11:13:57 | 2:53 | Character | Infusion | Start | (Gabe) Vollelektrolytlösung, 2000ml;Korrekt, sollte unter C erfolgen, die Gabe von VEL ist essenziell, um den Zustand zu stabilisieren;True
+UKK_VR_LogExport_Stufe 3-Blutung K_1;45;11:15:02 | 3:58 | Character | Ultraschall | Start | Parasternaler Längsschnitt;Korrekt zur Suche nach freier Flüssigkeit im Bauch, Ultraschall sollte erst nach vollendetem ABCDE verwendet werden;True
+UKK_VR_LogExport_Stufe 3-Blutung K_1;55;11:16:22 | 5:18 | Character | Sauerstoffgabe | Start | Anlage Nasenbrille;Entscheidung zur O2 Gabe korrekt -> bei SpO2 93% und niedrigem RR wäre die O2-Maske deutlich besser geeignet;True
+UKK_VR_LogExport_Stufe 3-Blutung K_1;56;11:16:35 | 5:31 | Character | Sauerstoffgabe | Start | Fluss 7,2;7,2 L via Nasenbrille kaum möglich -> besser O2-Maske;True
+UKK_VR_LogExport_Stufe 3-Blutung K_1;58;11:16:49 | 5:45 | Kim | Infusion | Start | (Gabe) Vollelektrolytlösung, 1000ml;korrekt;True
+UKK_VR_LogExport_Stufe 3-Blutung K_1;60;11:17:13 | 6:09 | Character | Umlagern | Info | Schocklagerung;korrekt;True
+UKK_VR_LogExport_Stufe 3-Blutung K_1;62;11:17:20 | 6:16 | Character | Auskultation | Start | Thorax links;Korrekt, hätte aber schon unter B erfolgen sollen;True
+UKK_VR_LogExport_Stufe 3-Blutung K_1;63;11:17:22 | 6:18 | Character | Auskultation | Start | Herz;Nicht zwingend notwendig, aber nicht falsch;True
+UKK_VR_LogExport_Stufe 3-Blutung K_1;64;11:17:24 | 6:20 | Character | Auskultation | Start | Abdomen;Sollte unter C erfolgen;True
+UKK_VR_LogExport_Stufe 3-Blutung K_1;66;11:17:29 | 6:25 | Character | Defibrillator | Start | Defibrillator angeschlossen;Korrekt, aber in dem Szenario nicht zwingend notwendig;True
+UKK_VR_LogExport_Stufe 3-Blutung K_1;69;11:17:43 | 6:39 | Character | NPC beauftragen | Start | Sascha -> Medikament | (Vorbereiten) Noradrenalin 20,0 µg;Korrekte Entscheidung -> zusätzlich zur Bolusgabe von Noradrenalin  sollte auch ein Perfusor angeschlossen werden;True
+UKK_VR_LogExport_Stufe 3-Blutung K_1;71;11:18:01 | 6:57 | Character | NPC beauftragen | Start | Kim -> Transfusion einleiten |;Korrekt (vorher muss bedside test durchgeführt werden);True
+UKK_VR_LogExport_Stufe 3-Blutung K_1;74;11:18:23 | 7:19 | Character | Medikament | Start | Noradrenalin 20,0 µg;Korrekte Entscheidung -> zusätzlich zur Bolusgabe von Noradrenalin  sollte auch ein Perfusor angeschlossen werden;True
+UKK_VR_LogExport_Stufe 3-Blutung K_1;78;11:18:47 | 7:43 | Character | GCS | Stop | GCS 3;GCS = bewusstloser Patient;True
+UKK_VR_LogExport_Stufe 3-Blutung K_1;79;11:18:51 | 7:47 | Character | Intubation | Start | Anlage;Entscheidung zur ITN korrekt, vorher sollten jedoch Narkosemedikamente gegeben werden (Hypnotikum, Opioid, Relaxans);True
+UKK_VR_LogExport_Stufe 3-Blutung K_1;93;11:19:40 | 8:36 | Character | Auskultation | Start | Thorax rechts;Korrekt, Auskultation nach Intubation wichtig;True
+UKK_VR_LogExport_Stufe 3-Blutung K_1;105;11:20:21 | 9:17 | Sascha | PVK | Start | Anlage rechts;Korrekt, zusätzliche PVK-Anlage möglichst großlumig in Blutungssituation gute Idee;True
+UKK_VR_LogExport_Stufe 3-Blutung K_1;106;11:20:31 | 9:27 | Character | CPR | Start |;korrekt;True
+UKK_VR_LogExport_Stufe 3-Blutung K_1;111;11:21:17 | 10:13 | Character | NPC beauftragen | Start | Gabriel -> Medikament | Noradrenalin 20,0 µg;Noradrenalingabe während CPR nicht indiziert, Adrenalin 1mg alle 4min wäre korrekt;True
+UKK_VR_LogExport_Stufe 3-Blutung K_1;112;11:21:18 | 10:14 | Gabriel | Medikament | Start | Noradrenalin 20,0 µg;Noradrenalingabe während CPR nicht indiziert, Adrenalin 1mg alle 4min wäre korrekt;True
+UKK_VR_LogExport_Stufe 3-Blutung K_1;113;11:21:40 | 10:36 | Character | Medikament | Start | PPSB 2000,0 IE;PPSB-Gabe ohne vorherige Gerinnungsdiagnostik nicht korrekt (als ultima ratio in Notfallsituationen aber möglich);True
+UKK_VR_LogExport_Stufe 3-Blutung K_1;114;11:21:57 | 10:53 | Character | Infusion | Start | (Gabe) Vollelektrolytlösung, 2000ml;korrekt;True
+UKK_VR_LogExport_Stufe 3-Blutung K_1;119;11:22:17 | 11:13 | Character | NPC beauftragen | Start | Gabriel -> Medikament | Adrenalin 1,0 mg;Korrekt in Reanimationssituation;True

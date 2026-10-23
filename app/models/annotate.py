@@ -15,14 +15,26 @@ addition, not what's needed for this pass.
 """
 
 from app.models.rules import known_actions_for_config
+from app.models.scenario_config import ARREST_MARKER_ACTION, RESUSCITATION_ACTIONS
 
 NOT_EVALUATED_NOTE = (
     "not evaluated - this action isn't recognized by the current scenario "
     "config, so no rule could check it"
 )
 
+RESUSCITATION_PHASE_NOTE = (
+    "not evaluated - patient in cardiac arrest; only CPR, adrenaline and "
+    "drug choice are checked in the resuscitation phase"
+)
+CPR_WITHOUT_ARREST_NOTE = "not evaluated - CPR was logged, but the vitals show no cardiac arrest"
 
-def build_annotated_log(events: list[dict], findings: list[dict], config: dict) -> list[dict]:
+# Rows in the annotated log that are not student actions (excluded from counts).
+NON_ACTION_ROWS = {"patient_talk", ARREST_MARKER_ACTION}
+
+
+def build_annotated_log(
+    events: list[dict], findings: list[dict], config: dict, arrest: dict | None = None
+) -> list[dict]:
     """Returns a copy of `events`, each with a `feedback` field (string or
     None) and a `feedback_code` field (a findings code, "CORRECT_NO_ISSUE",
     or None for actions not evaluated at all).
@@ -40,6 +52,8 @@ def build_annotated_log(events: list[dict], findings: list[dict], config: dict) 
     findings_by_event: dict[tuple, list[dict]] = {}
     unresolved_findings = []
     for f in findings:
+        if f.get("on_marker"):
+            continue  # about the arrest as a whole; shown on the marker row instead
         if f["time_s"] is None:
             unresolved_findings.append(f)
         else:
@@ -61,6 +75,7 @@ def build_annotated_log(events: list[dict], findings: list[dict], config: dict) 
             # severe code for anything that reads feedback_code programmatically
             severity_order = [
                 "INCORRECT",
+                "WRONG_DOSE",
                 "OMISSION",
                 "CORRECT_BUT_DELAYED",
                 "CORRECT_BUT_MISORDERED",
@@ -71,6 +86,21 @@ def build_annotated_log(events: list[dict], findings: list[dict], config: dict) 
             annotated_event["feedback_code"] = next(
                 (c for c in severity_order if c in codes_present), notes[0]["code"]
             )
+        elif (
+            arrest
+            and e["status"] == "start"
+            and e["time_s"] >= arrest["time_s"]
+            and e["action"] not in RESUSCITATION_ACTIONS
+        ):
+            annotated_event["feedback"] = RESUSCITATION_PHASE_NOTE
+            annotated_event["feedback_code"] = None
+        elif (
+            e["status"] == "start"
+            and e["action"] == "cpr"
+            and (not arrest or e["time_s"] < arrest["time_s"])
+        ):
+            annotated_event["feedback"] = CPR_WITHOUT_ARREST_NOTE
+            annotated_event["feedback_code"] = None
         elif e["status"] == "start" and e["action"] in known_actions:
             annotated_event["feedback"] = "korrekt"
             annotated_event["feedback_code"] = "CORRECT_NO_ISSUE"
@@ -134,7 +164,7 @@ def summarize_annotated_log(annotated_log: list[dict]) -> dict:
     feedback value, so they always sum exactly to total_actions. Mirrors
     the frontend's stat grid so the Word report shows the same numbers.
     """
-    action_rows = [e for e in annotated_log if e.get("action") != "patient_talk"]
+    action_rows = [e for e in annotated_log if e.get("action") not in NON_ACTION_ROWS]
     counts = {
         "total_actions": len(action_rows),
         "korrekt": 0,
@@ -184,5 +214,28 @@ def merge_patient_talk_log(
         for entry in patient_talk_log
     ]
     merged = annotated_log + talk_rows
+    merged.sort(key=lambda e: e["time_s"])
+    return merged
+
+def add_arrest_marker(
+    annotated_log: list[dict], arrest: dict | None, findings: list[dict] | None = None
+) -> list[dict]:
+    """Insert a row at the time the patient went into cardiac arrest. Findings about
+    the arrest as a whole (a CPR or adrenaline that never happened, flagged on_marker)
+    are shown as the marker row's feedback, since no real log line exists for them."""
+    if not arrest:
+        return annotated_log
+    notes = [f for f in (findings or []) if f.get("on_marker")]
+    marker = {
+        "time_s": arrest["time_s"],
+        "actor": "System",
+        "action": ARREST_MARKER_ACTION,
+        "action_raw": "Cardiac arrest",
+        "status": "",
+        "detail": f"Patient in cardiac arrest: {arrest['reason']}",
+        "feedback": "; ".join(f["note"] for f in notes) or None,
+        "feedback_code": "OMISSION" if notes else None,
+    }
+    merged = [marker] + annotated_log  # marker first, so it also sorts before rows at the same second
     merged.sort(key=lambda e: e["time_s"])
     return merged

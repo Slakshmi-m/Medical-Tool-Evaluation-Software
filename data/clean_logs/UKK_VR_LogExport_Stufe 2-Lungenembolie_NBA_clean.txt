@@ -1,0 +1,124 @@
+Modul: Station
+Patient: Lungenarterienembolie (Stufe 2)
+Entscheidung: CT-Angiographie
+NPC Team: -
+
+Aktion Log:
+13:47:06 | 0:59 | Character | Atmung prüfen | Start |
+13:47:16 | 1:09 | Character | Atmung prüfen | Stop |
+13:47:32 | 1:25 | Character | NPC beauftragen | Start | Charlie -> Hole Gegenstand | Stethoskop, Notfallkoffer, Monitor, Infusionsmaterial, Stationsmedikamente
+13:47:32 | 1:25 | Charlie | Hole Gegenstand | Start | Stethoskop, Notfallkoffer, Monitor, Infusionsmaterial, Stationsmedikamente
+13:47:38 | 1:31 | Character | Patient entkleiden | Start |
+13:47:52 | 1:45 | Character | NPC beauftragen | Start | Robin -> Umlagern | Oberkörperhochlagerung
+13:47:53 | 1:46 | Robin | Umlagern | Start | Oberkörperhochlagerung
+13:47:58 | 1:51 | Character | Patient entkleiden | Stop |
+13:48:06 | 1:59 | Character | Puls messen | Start | Carotis
+13:48:14 | 2:07 | Robin | Umlagern | Stop |
+13:48:16 | 2:09 | Character | Puls messen | Stop | Puls schwach
+13:48:26 | 2:19 | Character | NPC beauftragen | Start | Robin -> PVK | Anlage links
+13:48:27 | 2:20 | Robin | PVK | Start | Anlage links
+13:48:37 | 2:30 | Charlie | Hole Gegenstand | Stop |
+13:48:38 | 2:31 | Character | ReCap | Start | Rechts
+13:48:43 | 2:36 | Character | ReCap | Stop | Langsam
+13:48:47 | 2:39 | Character | Puls messen | Start | Radialis
+13:48:57 | 2:49 | Character | Puls messen | Stop | Puls schwach
+13:48:58 | 2:51 | Robin | PVK | Stop |
+13:49:12 | 3:05 | Character | NPC beauftragen | Start | Robin -> Infusion | (Gabe) Vollelektrolytlösung, 1000ml
+13:49:13 | 3:05 | Robin | Infusion | Start | (Gabe) Vollelektrolytlösung, 1000ml
+13:49:20 | 3:13 | Character | Monitor anbauen | Start |
+13:49:24 | 3:17 | Character | EKG 3-Kanal | Start | Anlage 3-Kanal
+13:49:30 | 3:23 | Character | Blutdruckmanschette | Start | Anlage rechts
+13:49:30 | 3:23 | Character | Blutdruckmanschette | Start | Anlage rechts
+13:49:34 | 3:27 | Character | Pulsoxymetrie | Start | Anlage Rechts
+13:49:34 | 3:27 | Character | Pulsoxymetrie | Start | Anlage Rechts
+13:49:45 | 3:38 | Character | NPC beauftragen | Start | Charlie -> PVK | Anlage rechts
+13:49:45 | 3:38 | Charlie | PVK | Start | Anlage rechts
+13:49:54 | 3:47 | Robin | Infusion | Stop |
+13:50:06 | 3:59 | Character | Monitor anbauen | Stop |
+13:50:17 | 4:10 | Charlie | PVK | Stop |
+13:50:19 | 4:12 | Character | NPC beauftragen | Start | Robin -> Blutentnahme | Serum, BGA, EDTA klein, Citrat
+13:50:19 | 4:12 | Robin | Blutentnahme | Start | Serum, BGA, EDTA klein, Citrat
+13:50:38 | 4:31 | Character | Sauerstoffgabe | Start | Anlage Sauerstoffmaske
+
+13:50:54 | 4:47 | Character | Sauerstoffgabe | Start | Fluss 5,9
+13:51:01 | 4:54 | Robin | Blutentnahme | Stop |
+13:51:21 | 5:14 | Character | NPC beauftragen | Start | Charlie -> BGA durchführen |
+13:51:22 | 5:15 | Charlie | BGA durchführen | Start |
+13:51:35 | 5:28 | Character | Puls messen | Start | Radialis
+13:51:45 | 5:38 | Character | Puls messen | Stop | Puls schwach
+13:51:55 | 5:48 | Character | Auskultation | Start | Thorax rechts
+13:51:59 | 5:52 | Character | Auskultation | Start | Thorax links
+13:52:03 | 5:56 | Character | Auskultation | Start | a4
+13:52:11 | 6:04 | Character | Auskultation | Start | Abdomen
+13:52:34 | 6:27 | Character | Palpation | Start | Langer Röhrenknochen rechts
+13:52:39 | 6:32 | Character | Palpation | Stop | stabil
+13:52:43 | 6:36 | Character | Palpation | Start | Langer Röhrenknochen links
+13:52:48 | 6:41 | Character | Palpation | Stop | stabil
+13:53:02 | 6:55 | Character | Atmung prüfen | Start |
+13:53:12 | 7:05 | Character | Atmung prüfen | Stop |
+13:53:15 | 7:08 | Character | GCS | Start |
+13:53:25 | 7:18 | Character | GCS | Stop | GCS 15
+13:53:44 | 7:37 | Character | Palpation | Start | Becken
+13:53:49 | 7:42 | Character | Palpation | Stop | stabil
+13:53:52 | 7:45 | Character | Palpation | Start | Thorax
+13:53:57 | 7:50 | Charlie | BGA durchführen | Stop |
+13:53:57 | 7:50 | Character | Palpation | Stop | stabil
+13:55:18 | 9:11 | Character | NPC beauftragen | Start | Robin -> EKG 12-Kanal |
+13:55:19 | 9:12 | Robin | EKG 12-Kanal | Start |
+13:55:41 | 9:34 | Character | NPC beauftragen | Start | Charlie -> Temperatur messen |
+13:55:42 | 9:35 | Charlie | Temperatur messen | Start |
+13:55:42 | 9:35 | Charlie | Temperatur messen | Abbrechen | Thermometer nicht verfügbar
+13:55:47 | 9:40 | Character | NPC beauftragen | Start | Charlie -> Troponin T messen |
+13:55:48 | 9:41 | Charlie | Troponin T messen | Start |
+13:56:20 | 10:13 | Robin | EKG 12-Kanal | Stop |
+
+Vital Log:
+Uhrzeit | Zeit | GCS | HR | RR | OXY | MEAN | SYS | DIA
+13:46:43 | 0:36 | 15 | 152 | 29 | 82 | 76 | 86 | 65
+13:47:13 | 1:06 | 15 | 150 | 30 | 83 | 76 | 86 | 65
+13:47:43 | 1:36 | 15 | 146 | 30 | 84 | 75 | 86 | 63
+13:48:13 | 2:06 | 15 | 142 | 30 | 85 | 76 | 88 | 64
+13:48:43 | 2:36 | 15 | 140 | 30 | 86 | 76 | 88 | 64
+13:49:13 | 3:06 | 15 | 140 | 30 | 87 | 76 | 88 | 64
+13:49:43 | 3:36 | 15 | 140 | 30 | 88 | 76 | 88 | 64
+13:50:13 | 4:06 | 15 | 140 | 29 | 89 | 76 | 89 | 64
+13:50:43 | 4:36 | 15 | 141 | 29 | 90 | 76 | 89 | 64
+13:51:13 | 5:06 | 15 | 135 | 25 | 98 | 77 | 89 | 63
+13:51:43 | 5:36 | 15 | 133 | 25 | 99 | 77 | 90 | 62
+13:52:13 | 6:06 | 15 | 133 | 25 | 100 | 78 | 91 | 64
+13:52:43 | 6:36 | 15 | 133 | 26 | 100 | 76 | 90 | 62
+13:53:13 | 7:06 | 15 | 133 | 26 | 100 | 75 | 89 | 61
+13:53:43 | 7:36 | 15 | 134 | 26 | 100 | 77 | 90 | 63
+13:54:13 | 8:06 | 15 | 135 | 26 | 100 | 77 | 90 | 63
+13:54:43 | 8:36 | 15 | 135 | 26 | 100 | 77 | 91 | 63
+13:55:13 | 9:06 | 15 | 136 | 27 | 100 | 77 | 91 | 63
+13:55:43 | 9:36 | 15 | 136 | 27 | 100 | 77 | 91 | 63
+13:56:13 | 10:06 | 15 | 136 | 27 | 100 | 77 | 91 | 62
+13:56:43 | 10:36 | 15 | 137 | 27 | 100 | 77 | 91 | 63
+13:57:13 | 11:06 | 15 | 137 | 27 | 100 | 77 | 91 | 62
+13:57:43 | 11:36 | 15 | 137 | 27 | 100 | 77 | 91 | 62
+
+Patient Talk Log:
+13:46:46 | 0:39 | Ich bekomme immer schlechter Luft, helfen Sie mir bitte.
+13:48:56 | 2:49 | Tun Sie doch was, ich bekomme keine Luft!
+13:50:45 | 4:38 | Hilfe, das tut so weh!
+13:52:30 | 6:23 | Mein Bein tut so weh.
+13:54:53 | 8:46 | Hilfe, das tut so weh!
+13:56:50 | 10:43 | Mir wird langsam ein bisschen schwindelig.
+
+Voice Control Log:
+13:46:33 | 0:26 | Zustand nach Magenhochzug. Hypertonie, Adipositas, Refluxerkrankung, Nicotinabusus.
+13:46:37 | 0:30 | Blutdruck erhöht Belastungsdyspneu.
+13:46:46 | 0:39 | Medikamente. Okay, dann wollen wir mal gucken.
+13:47:04 | 0:57 | Einen weiteren pflegerischen NPC. Sie haben mit mir gesprochen. Das heißt...
+13:47:53 | 1:46 | Machst mal eben eine Lagerung.
+13:47:56 | 1:49 | Behochlagerung.
+13:48:08 | 2:01 | Patientin ist entkleidet. Sieht sehr blass aus. Okay.
+13:48:16 | 2:09 | Etwas Tachikat.
+13:48:26 | 2:19 | Puls schwach. Okay, so. Robin PVK linker Arm.
+13:48:42 | 2:35 | Bleibt der Kollege mit dem Ganzen. Gucken wir mal, ob das hier auch so ist. Recap-Zeit.
+13:48:48 | 2:41 | Recap langsam. Nicht gut.
+13:48:56 | 2:49 | Recap langsam, ordentlich schnell.
+13:49:12 | 3:05 | So. Gut. Robin, volle Elektrolytlösung, 1000 ml, linker Zugang.
+13:49:23 | 3:16 | Okay. Monitor.
+13:49:45 | 3:38 | Okay, noch nicht das Dach fertig. Charlie, PVK, rechte Extremität.

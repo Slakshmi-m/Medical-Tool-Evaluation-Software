@@ -128,6 +128,8 @@ SECTION_END_MARKERS = ("vital log", "patient talk log", "voice control log", "vi
 GCS_RESULT_RE = re.compile(r"GCS\s*(\d+)", re.IGNORECASE)
 BZ_RESULT_RE = re.compile(r"(\d+(?:[.,]\d+)?)\s*mg\s*/?\s*dl", re.IGNORECASE)
 OXYGEN_FLOW_RE = re.compile(r"Fluss\s+(\d+(?:[.,]\d+)?)", re.IGNORECASE)
+DOSE_MG_RE = re.compile(r"(\d+(?:[.,]\d+)?)\s*mg(?!\s*/)", re.IGNORECASE)
+VOLUME_ML_RE = re.compile(r"(\d+(?:[.,]\d+)?)\s*ml\b", re.IGNORECASE)
 
 
 def _elapsed_to_seconds(elapsed: str) -> int:
@@ -238,6 +240,12 @@ def parse_action_log(raw_text: str) -> list[dict]:
         flow = OXYGEN_FLOW_RE.search(detail)
         if flow:
             event["result_oxygen_flow_lmin"] = float(flow.group(1).replace(",", "."))
+        dose = DOSE_MG_RE.search(detail)
+        if dose:
+            event["result_dose_mg"] = float(dose.group(1).replace(",", "."))
+        volume = VOLUME_ML_RE.search(detail)
+        if volume:
+            event["result_volume_ml"] = float(volume.group(1).replace(",", "."))
         events.append(event)
 
     events.sort(key=lambda e: e["time_s"])

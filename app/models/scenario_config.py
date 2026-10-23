@@ -36,6 +36,33 @@ VITAL_THRESHOLDS = {
 VITAL_RESPONSE_WINDOW_BY_SEVERITY = {3: 60, 2: 90, 1: 120}
 OXYGEN_FLOW_THRESHOLD_LMIN = 12
 
+
+# --------------------------------------------------------------------------
+# Cardiac arrest and resuscitation - shared by EVERY scenario (agreed with
+# the Uniklinik team; see app/models/resuscitation.py)
+# --------------------------------------------------------------------------
+ARREST_RR_AT_OR_BELOW = 0     # respiratory rate 0
+ARREST_HR_BELOW = 30          # heart rate below 30
+ARREST_SYS_BELOW = 20         # systolic blood pressure below 20
+
+CPR_MAX_DELAY_S = 10               # CPR due within 10 s of the first arrest reading
+CPR_CONFIRMATION_WINDOW_S = 30     # a CPR entry this close before the first arrest
+                                   # reading counts as the start of the arrest
+
+ADRENALINE_DOSE_MG = 1.0
+ADRENALINE_FIRST_DOSE_MAX_S = 180  # first dose within 3 min of CPR starting
+ADRENALINE_MIN_INTERVAL_S = 180    # then every 3-5 min
+ADRENALINE_MAX_INTERVAL_S = 300
+
+NOREPINEPHRINE_MIN_FLUID_ML = 1000   # "1 or 2 litres" read as: at least 1 litre
+
+UNCONSCIOUS_GCS_MAX = 8
+INDUCTION_DRUGS = ("ketamine", "sufentanil")
+
+RESUSCITATION_ACTIONS = {"cpr", "epinephrine", "norepinephrine", "ketamine", "sufentanil"}
+ARREST_MARKER_ACTION = "cardiac_arrest"
+
+
 # --------------------------------------------------------------------------
 # 4.1 Hemorrhage (Level 3)
 # --------------------------------------------------------------------------
@@ -92,13 +119,9 @@ HEMORRHAGE_L3 = {
         "RR": ["oxygen"],
         "GCS": ["infusion", "norepinephrine"],
     },
-    "contraindicated_actions": {
-        "ketamine": "no anesthesia induction indicated in this scenario",
-        "sufentanil": "no anesthesia induction indicated in this scenario",
-        # PROVISIONAL: added from one log (Logs_NST_Alaa_NBA.docx). The Blutung K log gives
-        # adrenaline during CPR (11:14), so this is context-dependent. Awaiting Uniklinik answer.
-        "epinephrine": "adrenaline perfusor not indicated here; norepinephrine is the appropriate pressor",
-    },
+    # Ketamine, sufentanil, adrenaline and noradrenaline depend on the situation, so they
+    # are handled for ALL scenarios in app/models/resuscitation.py.
+    "contraindicated_actions": {},
     "low_value_actions": {
         # instructor's own comment on this action: "hier nicht notwendig"
         # (not necessary here) -- Wells/Genfer is a PE risk score, not
@@ -284,13 +307,7 @@ HEALTHY_L1 = {
     },
     "contraindicated_actions": {},
     "low_value_actions": {},
-    "special_rules": [
-        {
-            "type": "must_follow_any",
-            "action": "neuro_exam",
-            "after": ["address_patient", "check_breathing"],
-        },
-    ],
+    "special_rules": [],
 }
 
 # --------------------------------------------------------------------------

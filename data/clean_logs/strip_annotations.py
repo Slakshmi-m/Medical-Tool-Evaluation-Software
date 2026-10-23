@@ -25,12 +25,15 @@ KNOWN = re.compile(r'^(Modul|Patient|Datum|Start|Ende|Dauer|Entscheidung|NPC Tea
 rows, odd = [], []
 sources = sorted(glob.glob(U + 'annotated_2026-08-31_with_vitals/*.docx') + glob.glob(U + 'annotated_undated_without_vitals/*.docx'))
 if not sources:
+    # Fall back: treat the directory itself as a flat collection of .docx files
+    sources = sorted(glob.glob(U + '*.docx'))
+if not sources:
     sys.exit(
         "No annotated .docx found under " + U + "\n"
-        "These files are not in the repo -- they are source material, kept in Sciebo.\n"
-        "Pass the folder that contains annotated_2026-08-31_with_vitals/ and\n"
-        "annotated_undated_without_vitals/, for example:\n"
-        "  python strip_annotations.py D:/Sciebo/.../data"
+        "Either pass a folder containing annotated_2026-08-31_with_vitals/ and\n"
+        "annotated_undated_without_vitals/ subfolders, or a folder with .docx files\n"
+        "directly inside it, for example:\n"
+        "  python strip_annotations.py /Users/chilu/Uni-klinik\\ Case\\ study/new\\ logs"
     )
 print(f"reading {len(sources)} annotated .docx from {U}")
 for f in sources:

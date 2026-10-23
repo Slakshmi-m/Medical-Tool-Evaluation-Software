@@ -1,0 +1,123 @@
+Modul: Station
+Patient: Myokardinfarkt (Stufe 2)
+Entscheidung: Koronarangiographie mit PCI
+NPC Team: -
+
+Aktion Log:
+09:52:54 | 0:26 | Character | NPC beauftragen | Start | Alex -> Hole Gegenstand | Notfallkoffer, EKG
+09:52:55 | 0:26 | Alex | Hole Gegenstand | Start | Notfallkoffer, EKG
+09:53:17 | 0:48 | Character | Atmung prüfen | Start |
+09:53:27 | 0:58 | Character | Atmung prüfen | Stop |
+09:53:40 | 1:11 | Character | Patient entkleiden | Start |
+09:54:00 | 1:31 | Character | Patient entkleiden | Stop |
+09:54:00 | 1:31 | Alex | Hole Gegenstand | Stop |
+09:54:35 | 2:06 | Character | NPC beauftragen | Start | Alex -> Hole Gegenstand | Stethoskop, Ultraschall, Defibrillator, Infusionsmaterial, Stationsmedikamente
+09:54:35 | 2:06 | Alex | Hole Gegenstand | Start | Stethoskop, Ultraschall, Defibrillator, Infusionsmaterial, Stationsmedikamente
+09:54:48 | 2:19 | Character | NPC beauftragen | Start | Gabriel -> Hole Gegenstand | Monitor
+09:54:48 | 2:20 | Gabriel | Hole Gegenstand | Start | Monitor
+09:54:57 | 2:28 | Character | Puls messen | Start | Radialis
+09:55:07 | 2:38 | Character | Puls messen | Stop | Puls schwach
+09:55:10 | 2:41 | Character | ReCap | Start | Rechts
+09:55:14 | 2:46 | Character | ReCap | Stop | Langsam
+09:55:40 | 3:11 | Alex | Hole Gegenstand | Stop |
+09:55:42 | 3:13 | Character | EKG 12-Kanal | Start |
+09:55:55 | 3:26 | Gabriel | Hole Gegenstand | Stop |
+09:55:57 | 3:28 | Character | NPC beauftragen | Start | Alex -> PVK | Anlage links
+09:55:57 | 3:29 | Alex | PVK | Start | Anlage links
+09:56:05 | 3:37 | Character | Monitor anbauen | Start |
+09:56:10 | 3:41 | Character | Blutdruckmanschette | Start | Anlage rechts
+09:56:12 | 3:43 | Character | Pulsoxymetrie | Start | Anlage Rechts
+09:56:16 | 3:48 | Character | EKG 3-Kanal | Start | Anlage 3-Kanal
+09:56:30 | 4:02 | Alex | PVK | Stop |
+09:56:34 | 4:05 | Character | NPC beauftragen | Start | Gabriel -> Blutentnahme | Serum, BGA, EDTA klein, Citrat
+09:56:34 | 4:06 | Gabriel | Blutentnahme | Start | Serum, BGA, EDTA klein, Citrat
+09:56:42 | 4:13 | Character | EKG 12-Kanal | Stop |
+09:56:43 | 4:15 | Character | NPC beauftragen | Start | Alex -> Infusion | (Gabe) Vollelektrolytlösung, 1000ml
+09:56:44 | 4:15 | Alex | Infusion | Start | (Gabe) Vollelektrolytlösung, 1000ml
+09:56:51 | 4:23 | Character | Monitor anbauen | Stop |
+09:57:17 | 4:48 | Gabriel | Blutentnahme | Stop |
+09:57:23 | 4:55 | Character | NPC beauftragen | Start | Gabriel -> Troponin T messen |
+09:57:24 | 4:55 | Gabriel | Troponin T messen | Start |
+09:57:27 | 4:58 | Alex | Infusion | Stop |
+09:57:31 | 5:03 | Character | Umlagern | Start |
+09:57:34 | 5:05 | Character | Umlagern | Info | Normal
+09:57:45 | 5:17 | Character | NPC beauftragen | Start | Alex -> BGA durchführen |
+09:57:46 | 5:17 | Alex | BGA durchführen | Start |
+09:57:53 | 5:24 | Character | Sauerstoffgabe | Start | Anlage Nasenbrille
+09:57:54 | 5:25 | Character | Umlagern | Stop |
+09:58:09 | 5:41 | Character | Sauerstoffgabe | Start | Fluss 5,6
+09:58:47 | 6:19 | Character | PVK | Start | Anlage rechts
+09:58:59 | 6:30 | Character | PVK | Warning | Nicht auf Desinfektion gewartet
+09:59:03 | 6:34 | Character | PVK | Stop |
+09:59:22 | 6:54 | Character | Ultraschall | Start | Parasternaler Längsschnitt
+09:59:32 | 7:03 | Character | Ultraschall | Start | Oberbauch nach kranial
+09:59:34 | 7:05 | Character | Ultraschall | Start | Oberbauch nach kranial
+09:59:38 | 7:10 | Character | Ultraschall | Start | Parasternaler Längsschnitt
+09:59:49 | 7:20 | Character | Auskultation | Start | Thorax rechts
+09:59:52 | 7:24 | Character | Auskultation | Start | Thorax links
+09:59:56 | 7:28 | Character | Auskultation | Start | Herz
+09:59:59 | 7:30 | Gabriel | Troponin T messen | Stop | 50.0
+10:00:22 | 7:54 | Alex | BGA durchführen | Stop |
+10:01:07 | 8:39 | Character | NPC beauftragen | Start | Gabriel -> Medikament | Aspirin 500,0 mg
+10:01:08 | 8:39 | Gabriel | Medikament | Start | Aspirin 500,0 mg
+10:01:17 | 8:49 | Character | Defibrillator | Start | Defibrillator angeschlossen
+10:02:05 | 9:36 | Character | Neurologische Untersuchung | Start |
+10:02:15 | 9:46 | Character | Neurologische Untersuchung | Stop | Keine Anzeichen für eine Fazialisparese,
+Arme können gehoben werden, Sprache normal
+
+Vital Log:
+Uhrzeit | Zeit | GCS | HR | RR | OXY | MEAN | SYS | DIA
+09:53:04 | 0:35 | 15 | 105 | 19 | 92 | 82 | 99 | 64
+09:53:34 | 1:05 | 15 | 101 | 19 | 93 | 82 | 99 | 64
+09:54:04 | 1:35 | 15 | 98 | 19 | 93 | 82 | 100 | 63
+09:54:34 | 2:05 | 15 | 95 | 19 | 93 | 83 | 100 | 64
+09:55:04 | 2:35 | 15 | 93 | 19 | 93 | 82 | 100 | 62
+09:55:34 | 3:05 | 15 | 91 | 19 | 93 | 82 | 100 | 62
+09:56:04 | 3:35 | 15 | 90 | 19 | 93 | 82 | 100 | 62
+09:56:34 | 4:05 | 15 | 89 | 19 | 94 | 82 | 101 | 61
+09:57:04 | 4:35 | 15 | 88 | 19 | 94 | 82 | 101 | 61
+09:57:34 | 5:05 | 15 | 87 | 19 | 94 | 82 | 101 | 61
+09:58:04 | 5:35 | 14 | 87 | 19 | 94 | 81 | 100 | 60
+09:58:34 | 6:05 | 15 | 84 | 19 | 98 | 82 | 101 | 61
+09:59:04 | 6:35 | 14 | 82 | 19 | 99 | 82 | 102 | 60
+09:59:34 | 7:05 | 14 | 78 | 19 | 99 | 81 | 101 | 59
+10:00:04 | 7:35 | 14 | 77 | 19 | 100 | 82 | 102 | 59
+10:00:34 | 8:05 | 15 | 76 | 19 | 100 | 82 | 102 | 59
+10:01:04 | 8:35 | 15 | 77 | 19 | 100 | 82 | 103 | 59
+10:01:34 | 9:05 | 15 | 78 | 19 | 100 | 82 | 103 | 59
+10:02:04 | 9:35 | 15 | 78 | 19 | 100 | 82 | 103 | 60
+10:02:34 | 10:05 | 14 | 78 | 19 | 100 | 82 | 102 | 59
+
+Patient Talk Log:
+09:52:39 | 0:11 | Mein Kiefer tut weh und mir wird so übel.
+09:54:21 | 1:53 | Diese Schmerzen ziehen bis in den linken Arm.
+09:56:01 | 3:32 | Mir wird gerade ganz komisch.
+09:57:54 | 5:25 | Hilfe, tun Sie bitte etwas, ich habe Angst!
+09:59:57 | 7:28 | Mir wird gerade ganz komisch.
+10:01:49 | 9:20 | Mir ist so schlecht.
+
+Voice Control Log:
+09:52:54 | 0:26 | Okay, nicht gut. So, Alex, du holst mir jetzt Notfallkoffer mit EKG.
+09:52:56 | 0:27 | Monitor.
+09:53:06 | 0:38 | Gut, dann brauchen wir jetzt noch eine zweite Person.
+09:53:45 | 1:17 | Das klingt ja schon eindeutig okay. A und B ist in Ordnung. Dann machen wir jetzt, wenn wir sie entkleidet haben, gleich C.
+09:53:56 | 1:28 | Der Kollege sollte gleich mit den beiden Sachen zurück sein.
+09:54:52 | 2:23 | Jetzt habe ich keinen Monitor. Und zwar den Monitor. Verstanden. So.
+09:55:05 | 2:36 | Langsamer und kräftiger Puls.
+09:55:24 | 2:55 | Stark angeführt. Okay. Puls schwach. Recap langsam. Wir haben auf jeden Fall ein C-Problem zusätzlich mit den Symptomen, die die Patientin äußert. Klingt das ganz stark nach Myokard-Infarkt.
+09:55:29 | 3:01 | und gelb, grün.
+09:55:47 | 3:18 | Okay, du machst das EKG. Du machst...
+09:55:55 | 3:27 | Du machst jetzt bitte...
+09:56:12 | 3:43 | Gut, dann brauchen wir jetzt das hier.
+09:56:32 | 4:03 | Ganz komisch. Dann... Du bereitest... Bitte Blutentnahme.
+09:59:24 | 6:55 | Jetzt kommt natürlich der Alibi-Arzt und guckt einmal, ob wir offentliches Sumo haben.
+09:59:33 | 7:04 | Was, ich hab mit der Wand Bewegungsstörung oder sowas sehen können.
+09:59:39 | 7:10 | Okay, dafür bin ich einfach nicht Experte genug, um das sehen zu können.
+09:59:49 | 7:20 | Gut. Können nicht gut sehen. Wo sind die Kollegen?
+10:00:29 | 8:00 | Wir haben kein Morphin, aber... ja...
+10:00:32 | 8:03 | Mmh.
+10:00:56 | 8:27 | Fenta oder was man so geben könnte. Okay, natürlich Aspirin, Naloxone. Ich weiß nicht, wie viel Aspirin man gibt. Ich wüsste jetzt auch nicht, wie viel. Warte mal, Aspirin 500 mg?
+10:01:01 | 8:33 | Ja.
+10:01:06 | 8:37 | Entravenös.
+10:01:17 | 8:48 | Direkt. Du gibst Heparin, Aspirin. Heparin macht man dann in der Angiol.
+10:02:16 | 9:47 | Ebenen neurologische Untersuchung, aber sie spricht ja mit uns. Difi ist angeschlossen. E. Mh.
