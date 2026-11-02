@@ -13,6 +13,11 @@ class TestFrontendController(unittest.TestCase):
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
 
+    def test_stat_grid_has_no_no_feedback_card(self):
+        response = self.client.get("/")
+        self.assertNotIn(b"no feedback (stop/etc.)", response.data)
+        self.assertIn(b"stat(actionRows.length - noFeedbackCount, 'total actions', '')", response.data)
+
     def test_index_returns_html(self):
         response = self.client.get("/")
         self.assertIn(b"<!DOCTYPE html>", response.data)

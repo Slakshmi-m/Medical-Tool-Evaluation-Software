@@ -42,7 +42,7 @@
   .hint { font-size: 0.78rem; color: var(--muted); margin-top: 8px; }
 
   .summary-grid {
-    display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
   }
   .stat { background: var(--gray-bg); border-radius: 8px; padding: 14px; text-align: center; }
   .stat .num { font-size: 1.6rem; font-weight: 600; }
@@ -263,7 +263,9 @@ function render(data) {
   // Excludes patient-talk rows (added by merge_patient_talk_log) 
   const actionRows = log.filter(e => e.action !== 'patient_talk' && e.action !== 'cardiac_arrest');
   // These four filters are mutually exclusive and cover every possible
-  // feedback value, so they always sum exactly to actionRows.length 
+  // feedback value, so they always sum exactly to actionRows.length.
+  // The stat grid leaves out noFeedbackCount, so its total is the sum of
+  // the three visible categories.
   const korrektCount = actionRows.filter(e => e.feedback === 'korrekt').length;
   const flaggedCount = actionRows.filter(e => e.feedback && e.feedback !== 'korrekt' && !e.feedback.startsWith('not evaluated')).length;
   const notEvaluatedCount = actionRows.filter(e => e.feedback && e.feedback.startsWith('not evaluated')).length;
@@ -287,11 +289,10 @@ function render(data) {
   html += '</div>';
 
   html += '<div class="summary-grid">';
-  html += stat(actionRows.length, 'total actions', '');
+  html += stat(actionRows.length - noFeedbackCount, 'total actions', '');
   html += stat(korrektCount, 'korrekt', 'korrekt');
   html += stat(flaggedCount, 'flagged', 'flagged');
   html += stat(notEvaluatedCount, 'not evaluated', 'unmapped');
-  html += stat(noFeedbackCount, 'no feedback (stop/etc.)', '');
   html += '</div>';
 
   if (data.vital_log_missing) {
