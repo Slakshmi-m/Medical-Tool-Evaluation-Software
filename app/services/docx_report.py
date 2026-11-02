@@ -84,12 +84,12 @@ def _set_landscape_a4(section):
 
 
 def _add_summary_table(doc, counts: dict):
+    # Same cards as the page: rows with no feedback are neither shown nor totalled
     stats = [
-        (counts["total_actions"], "total actions", None),
+        (counts["total_actions"] - counts["no_feedback"], "total actions", None),
         (counts["korrekt"], "korrekt", GREEN),
         (counts["flagged"], "flagged", AMBER),
-        (counts["not_evaluated"], "not evaluated", RED),
-        (counts["no_feedback"], "no feedback (stop/etc.)", None),
+        (counts["not_evaluated"], "not evaluated", MUTED),
     ]
     table = doc.add_table(rows=2, cols=len(stats))
     for i, (num, label, color) in enumerate(stats):

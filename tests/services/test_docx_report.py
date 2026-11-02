@@ -95,8 +95,18 @@ class TestBuildReportDocx(unittest.TestCase):
 
     def test_summary_counts_exclude_patient_talk(self):
         summary_numbers = [c.text for c in _open(RESULT).tables[0].rows[0].cells]
-        # total, korrekt, flagged, not evaluated, no feedback
-        self.assertEqual(summary_numbers, ["2", "1", "1", "0", "0"])
+        # total, korrekt, flagged, not evaluated
+        self.assertEqual(summary_numbers, ["2", "1", "1", "0"])
+
+    def test_summary_leaves_out_rows_with_no_feedback(self):
+        stop_row = {**RESULT["annotated_log"][0], "status": "stop", "feedback": None, "feedback_code": None}
+        result = {**RESULT, "annotated_log": [*RESULT["annotated_log"], stop_row]}
+        table = _open(result).tables[0]
+        self.assertEqual([c.text for c in table.rows[0].cells], ["2", "1", "1", "0"])
+        self.assertEqual(
+            [c.text for c in table.rows[1].cells],
+            ["total actions", "korrekt", "flagged", "not evaluated"],
+        )
 
     def test_header_fields_and_unmapped_actions_present(self):
         text = _all_text(_open(RESULT))
