@@ -42,6 +42,20 @@ class TestFrontendController(unittest.TestCase):
         self.assertIn(b'id="fileInput"', response.data)
         self.assertIn(b'id="submitBtn"', response.data)
 
+    def test_student_summary_is_built_between_stats_and_table(self):
+        html = self.client.get("/").data
+        stats = html.index(b"'total actions'")
+        summary = html.index(b"html += buildStudentSummary(data, {")
+        table = html.index(b"<th>Time</th>")
+        self.assertLess(stats, summary)
+        self.assertLess(summary, table)
+        self.assertIn(b"<h2>Student Summary</h2>", html)
+
+    def test_student_summary_covers_the_whole_session(self):
+        html = self.client.get("/").data
+        for section in (b"Overview", b"What was done", b"Results recorded", b"Cardiac arrest", b"What went well", b"Points to review"):
+            self.assertIn(b"['" + section + b"', summary", html)
+
     def test_file_input_accepts_txt(self):
         response = self.client.get("/")
         self.assertIn(b'accept=".pdf,.docx,.txt"', response.data)

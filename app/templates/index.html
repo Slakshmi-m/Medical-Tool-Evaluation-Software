@@ -51,6 +51,13 @@
   .stat.flagged .num { color: var(--amber); }
   .stat.unmapped .num { color: var(--red); }
 
+  .student-summary h2 { font-size: 1rem; margin: 0 0 10px; }
+  .student-summary h3 { font-size: 0.85rem; margin: 16px 0 4px; }
+  .student-summary p, .student-summary li { font-size: 0.9rem; line-height: 1.5; }
+  .student-summary p { margin: 0 0 8px; }
+  .student-summary ul { margin: 0 0 8px; padding-left: 20px; }
+  .student-summary li { margin-bottom: 4px; }
+
   .unmapped-list { margin-top: 14px; font-size: 0.82rem; color: var(--muted); }
   .unmapped-list code { background: var(--gray-bg); padding: 2px 5px; border-radius: 4px; }
   .notice { margin-top: 14px; padding: 10px 14px; border-radius: 8px; font-size: 0.85rem;
@@ -337,6 +344,13 @@ function render(data) {
   }
   html += '</div>';
 
+  html += buildStudentSummary(data, {
+    total: korrektCount + flaggedCount + notEvaluatedCount,
+    korrekt: korrektCount,
+    flagged: flaggedCount,
+    notEvaluated: notEvaluatedCount,
+  });
+
   html += '<div class="panel"><table><thead><tr>';
   html += '<th>Time</th><th>Actor</th><th>Action</th><th>Status</th><th>Detail</th><th>Feedback</th>';
   html += '</tr></thead><tbody>';
@@ -361,6 +375,212 @@ function render(data) {
 
 function stat(num, label, cls) {
   return `<div class="stat ${cls}"><div class="num">${num}</div><div class="label">${label}</div></div>`;
+}
+
+// Most severe first, the same order annotate.py ranks finding codes in
+const FINDING_LABELS = {
+  INCORRECT: 'Incorrect action',
+  WRONG_DOSE: 'Adrenaline dose or repeat interval',
+  OMISSION: 'Omitted action',
+  CORRECT_BUT_DELAYED: 'Delayed action',
+  CORRECT_BUT_MISORDERED: 'Order of actions',
+  UNNECESSARY_OR_LOW_PRIORITY: 'Unnecessary or low priority',
+  INSUFFICIENT: 'Insufficient treatment',
+};
+const OTHER_FINDING_LABEL = 'Other finding';
+
+// Rows the summary reports separately from the list of actions done
+const TREATMENT_ACTIONS = new Set([
+  'aspirin', 'dextrose_tablets', 'epinephrine', 'glucose_administration', 'infusion', 'juice', 'ketamine',
+  'medication_unspecified', 'midazolam', 'norepinephrine', 'ppsb', 'sufentanil', 'transfusion',
+]);
+const ORGANIZING_ACTIONS = new Set(['call_staff', 'equipment_fetch', 'patient_talk', 'cardiac_arrest']);
+
+function summaryActionLabel(e) {
+  return ACTION_LABELS[e.action] || e.action_raw || e.action;
+}
+
+function joinWithAnd(items) {
+  if (items.length < 2) return items.join('');
+  return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+}
+
+function isPrepareRow(e) {
+  return (e.detail || '').toLowerCase().includes('(vorbereiten)');
+}
+
+function actionCountsSentence(counts) {
+  const parts = [[counts.korrekt, 'korrekt'], [counts.flagged, 'flagged'], [counts.notEvaluated, 'not evaluated']]
+    .filter(([n]) => n > 0)
+    .map(([n, label]) => `${n} ${n === 1 ? 'was' : 'were'} ${label}`);
+  if (parts.length === 0) return 'No actions were assessed.';
+  return `Of ${counts.total} ${counts.total === 1 ? 'action' : 'actions'}, ${joinWithAnd(parts)}.`;
+}
+
+function summaryOverview(data, log, counts) {
+  const header = data.header_found || {};
+  const scenario = data.scenario || data.scenario_id_used;
+  const session = [];
+  if (scenario) {
+    const moduleName = header.Modul ? ` in the ${escapeHtml(header.Modul)} module` : '';
+    session.push(`The student worked through the ${escapeHtml(scenario)} scenario${moduleName}.`);
+  }
+  if (header.Dauer) {
+    session.push(`The session lasted ${escapeHtml(header.Dauer)}.`);
+  } else if (log.length > 0) {
+    session.push(`The log ends at ${formatTime(Math.max(...log.map(e => e.time_s)))}.`);
+  }
+  if (header.Entscheidung) session.push(`The student's decision was ${escapeHtml(header.Entscheidung)}.`);
+
+  const assignments = log.filter(e => e.action === 'call_staff' && e.status === 'start' && /^\S+ -> (?!Antwort:)/.test(e.detail || ''));
+  if (assignments.length > 0) {
+    const names = [...new Set(assignments.map(e => e.detail.split(' ->')[0]))].map(escapeHtml);
+    const times = assignments.length === 1 ? '1 task was' : `${assignments.length} tasks were`;
+    session.push(`${times} assigned to the team (${joinWithAnd(names)}).`);
+  }
+  const patientTalk = log.filter(e => e.action === 'patient_talk');
+  if (patientTalk.length > 0) {
+    const spoke = patientTalk.length === 1 ? 'once' : `${patientTalk.length} times`;
+    session.push(`The patient spoke ${spoke}, first at ${formatTime(patientTalk[0].time_s)}.`);
+  }
+
+  const assessment = [actionCountsSentence(counts)];
+  const unmapped = data.unmapped_actions || [];
+  if (unmapped.length > 0) {
+    assessment.push(`Not recognized by the scenario, so not checked: ${unmapped.map(u => escapeHtml(u.action_raw)).join(', ')}.`);
+  }
+  if (data.vital_log_missing) assessment.push('No Vital Log was found, so vitals-based checks were skipped.');
+
+  return [session, assessment]
+    .filter(sentences => sentences.length > 0)
+    .map(sentences => `<p>${sentences.join(' ')}</p>`)
+    .join('');
+}
+
+function summaryActionsDone(log) {
+  const firstUse = new Map();
+  const treatments = [];
+  const cancelled = [];
+  const warnings = [];
+  for (const e of log) {
+    const label = escapeHtml(summaryActionLabel(e));
+    const detail = escapeHtml(e.detail || '');
+    const time = formatTime(e.time_s);
+    if (e.status === 'cancel' || e.status === 'abbrechen') {
+      cancelled.push(detail ? `${label} at ${time}: ${detail}` : `${label} at ${time}`);
+    } else if (e.status === 'warning') {
+      warnings.push(`${label} at ${time}: ${detail}`);
+    } else if (TREATMENT_ACTIONS.has(e.action)) {
+      if (e.status === 'start' && !isPrepareRow(e)) {
+        treatments.push(`${detail.replace(/^\(Gabe\)\s*/i, '') || label} at ${time}`);
+      }
+    } else if (!ORGANIZING_ACTIONS.has(e.action) && !firstUse.has(e.action)) {
+      // Repositioning is logged with status Info, not Start
+      if (e.status === 'start' || (e.status === 'info' && e.action === 'repositioning')) {
+        firstUse.set(e.action, `${label} (${time})`);
+      }
+    }
+  }
+  const lines = [];
+  if (firstUse.size > 0) lines.push(`Actions in order of first use: ${[...firstUse.values()].join(', ')}.`);
+  if (treatments.length > 0) lines.push(`Medications and fluids given: ${treatments.join('; ')}.`);
+  if (cancelled.length > 0) lines.push(`Cancelled: ${cancelled.join('; ')}.`);
+  if (warnings.length > 0) lines.push(`Warnings logged: ${warnings.join('; ')}.`);
+  return lines.map(line => `<p>${line}</p>`).join('');
+}
+
+// These can log their value on the Start row, with or without a Stop row repeating it
+const RESULT_ON_START_ACTIONS = new Set(['blood_glucose_measurement', 'temperature_check']);
+
+function summaryResults(log) {
+  const isResult = e => e.status === 'stop'
+    || (e.status === 'info' && e.action !== 'repositioning')
+    || (e.status === 'start' && RESULT_ON_START_ACTIONS.has(e.action)
+      && !log.some(r => r.action === e.action && r.status === 'stop' && r.detail === e.detail));
+  const results = log
+    .filter(e => e.detail && !TREATMENT_ACTIONS.has(e.action) && !ORGANIZING_ACTIONS.has(e.action))
+    .filter(isResult)
+    .map(e => {
+      const label = summaryActionLabel(e);
+      return `${escapeHtml(label.charAt(0).toUpperCase() + label.slice(1))}: ${escapeHtml(e.detail)} (${formatTime(e.time_s)})`;
+    });
+  return results.length > 0 ? `<p>${results.join('; ')}.</p>` : '';
+}
+
+function summaryArrest(arrest, log) {
+  if (!arrest) return '';
+  const time = formatTime(arrest.time_s);
+  const sentences = [];
+  if (arrest.source === 'cpr_entry') {
+    sentences.push(`CPR was logged at ${time}, but without a Vital Log the cardiac arrest could not be confirmed.`);
+  } else {
+    sentences.push(`The patient went into cardiac arrest at ${time}.`);
+    if (arrest.reason) sentences.push(`Vital signs: ${escapeHtml(arrest.reason)}.`);
+    const inArrest = log.filter(e => e.status === 'start' && e.time_s >= arrest.time_s);
+    const cpr = inArrest.find(e => e.action === 'cpr');
+    if (cpr) sentences.push(`CPR was started at ${formatTime(cpr.time_s)}.`);
+    const adrenaline = inArrest.filter(e => e.action === 'epinephrine' && !isPrepareRow(e));
+    if (adrenaline.length > 0) {
+      sentences.push(`Adrenaline was given at ${joinWithAnd(adrenaline.map(e => formatTime(e.time_s)))}.`);
+    }
+    const notChecked = log.filter(e => (e.feedback || '').startsWith('not evaluated - patient in cardiac arrest')).length;
+    if (notChecked > 0) {
+      const actions = notChecked === 1 ? '1 other action was' : `${notChecked} other actions were`;
+      sentences.push(`From then on only CPR, adrenaline and drug choice were checked, so ${actions} not evaluated.`);
+    }
+  }
+  return `<p>${sentences.join(' ')}</p>`;
+}
+
+function summaryWentWell(log) {
+  const byAction = new Map();
+  for (const e of log) {
+    if (ORGANIZING_ACTIONS.has(e.action) || !e.feedback || e.feedback.startsWith('not evaluated')) continue;
+    const entry = byAction.get(e.action) || { label: summaryActionLabel(e), alwaysKorrekt: true };
+    if (e.feedback !== 'korrekt') entry.alwaysKorrekt = false;
+    byAction.set(e.action, entry);
+  }
+  const labels = [...byAction.values()].filter(a => a.alwaysKorrekt).map(a => escapeHtml(a.label));
+  return labels.length > 0 ? `<p>Rated korrekt every time they were checked: ${labels.join(', ')}.</p>` : '';
+}
+
+// Lists the findings themselves, not just the flagged rows: they don't line up
+// one to one, and some findings have no row at all (e.g. an arrest with no CPR).
+// Only a session with no findings either is described as having no issues.
+function summaryPointsToReview(findings, flaggedCount) {
+  if (findings.length === 0) return flaggedCount > 0 ? '' : '<p>No issues were flagged.</p>';
+  const severity = Object.keys(FINDING_LABELS);
+  const rank = f => (severity.includes(f.code) ? severity.indexOf(f.code) : severity.length);
+  const items = [...findings]
+    .sort((a, b) => rank(a) - rank(b))
+    .map(f => `<li><strong>${FINDING_LABELS[f.code] || OTHER_FINDING_LABEL}:</strong> ${escapeHtml(humanizeFeedback(f.note))}</li>`)
+    .join('');
+  let intro = '';
+  if (flaggedCount === 0) {
+    const recorded = findings.length === 1 ? '1 session-level finding was' : `${findings.length} session-level findings were`;
+    intro = `<p>No individual action was flagged, but ${recorded} recorded:</p>`;
+  }
+  return `${intro}<ul>${items}</ul>`;
+}
+
+// A factual overview of the session, built only from the evaluation response,
+// with no grade or verdict. Anything missing from the log is left out, so a log
+// with no header still gets a valid summary.
+function buildStudentSummary(data, counts) {
+  const log = data.annotated_log || [];
+  const sections = [
+    ['Overview', summaryOverview(data, log, counts)],
+    ['What was done', summaryActionsDone(log)],
+    ['Results recorded', summaryResults(log)],
+    ['Cardiac arrest', summaryArrest(data.arrest, log)],
+    ['What went well', summaryWentWell(log)],
+    ['Points to review', summaryPointsToReview(data.findings || [], counts.flagged)],
+  ];
+  const body = sections
+    .filter(([, html]) => html)
+    .map(([title, html]) => `<section><h3>${title}</h3><div class="summary-body">${html}</div></section>`)
+    .join('');
+  return `<div class="panel student-summary"><h2>Student Summary</h2><div class="summary-body">${body}</div></div>`;
 }
 
 function rowClassFor(feedback, code) {
