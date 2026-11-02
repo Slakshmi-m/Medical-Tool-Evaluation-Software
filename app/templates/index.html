@@ -369,7 +369,7 @@ submitBtn.addEventListener('click', async () => {
     }
     render(data);
   } catch (err) {
-    output.innerHTML = `<div class="error">${err}</div>`;
+    output.innerHTML = `<div class="error">${escapeHtml(String(err))}</div>`;
   } finally {
     submitBtn.disabled = false;
   }

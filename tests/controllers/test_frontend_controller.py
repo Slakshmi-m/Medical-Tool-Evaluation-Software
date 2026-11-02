@@ -9,6 +9,10 @@ class TestFrontendController(unittest.TestCase):
     def setUp(self):
         self.client = create_app().test_client()
 
+    def test_unexpected_errors_are_escaped(self):
+        html = self.client.get("/").data
+        self.assertIn(b"escapeHtml(String(err))", html)
+
     def test_index_returns_200(self):
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
