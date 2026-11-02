@@ -343,6 +343,172 @@ function formatTime(t) {
   return `${m}:${s}`;
 }
 
+// Display names for the action codes and vital signs quoted in feedback notes
+const ACTION_LABELS = {
+  abdomen_palpation: 'abdominal palpation',
+  address_patient: 'addressing the patient',
+  airway_management: 'airway management',
+  aspirin: 'aspirin',
+  auscultation: 'auscultation',
+  bga_durchführen: 'blood gas analysis',
+  blood_draw_abg: 'blood draw',
+  blood_glucose_measurement: 'blood glucose measurement',
+  bp_cuff: 'blood pressure measurement',
+  check_breathing: 'checking breathing',
+  chest_palpation: 'chest palpation',
+  cpr: 'CPR',
+  defibrillator: 'defibrillator',
+  dextrose_tablets: 'oral glucose',
+  ecg_12lead: '12-lead ECG',
+  ecg_3lead: '3-lead ECG',
+  epinephrine: 'adrenaline',
+  gcs_check: 'GCS check',
+  glucose_administration: 'glucose administration',
+  infusion: 'infusion',
+  intubation: 'intubation',
+  iv_placement: 'IV placement',
+  juice: 'juice',
+  ketamine: 'ketamine',
+  leave_room: 'leaving the room',
+  long_bone_palpation: 'long bone palpation',
+  medication_unspecified: 'medication',
+  midazolam: 'midazolam',
+  monitoring: 'patient monitoring',
+  neuro_exam: 'neurological exam',
+  norepinephrine: 'norepinephrine',
+  oxygen: 'oxygen',
+  palpation_unspecified: 'palpation',
+  patch_removal: 'patch removal',
+  pelvis_palpation: 'pelvic palpation',
+  ppsb: 'PPSB',
+  pulse_check: 'pulse check',
+  pulse_ox: 'pulse oximetry',
+  recap: 'capillary refill check',
+  repositioning: 'repositioning',
+  sufentanil: 'sufentanil',
+  temperature_check: 'temperature check',
+  transfusion: 'transfusion',
+  troponin_test: 'troponin test',
+  ultrasound: 'ultrasound',
+  undress_patient: 'undressing the patient',
+  wells_genfer_score: 'Wells/Genfer score',
+};
+const VITAL_LABELS = {
+  OXY: 'oxygen saturation',
+  SYS: 'systolic blood pressure',
+  DIA: 'diastolic blood pressure',
+  MEAN: 'mean arterial pressure',
+  HR: 'heart rate',
+  RR: 'respiratory rate',
+  GCS: 'GCS',
+};
+
+function actionLabel(code) {
+  return ACTION_LABELS[code] || code.replace(/_/g, ' ');
+}
+
+function vitalLabel(code) {
+  return VITAL_LABELS[code] || code;
+}
+
+// "['pulse_ox', 'oxygen']" -> ['pulse oximetry', 'oxygen']
+function listedActions(list) {
+  return [...list.matchAll(/'([^'\s]+)'/g)].map(m => actionLabel(m[1]));
+}
+
+function joinWithOr(labels) {
+  if (labels.length < 2) return labels.join('');
+  return `${labels.slice(0, -1).join(', ')} or ${labels[labels.length - 1]}`;
+}
+
+function noneGiven(labels) {
+  if (labels.length === 1) return `${labels[0]} was not given`;
+  if (labels.length === 2) return `neither ${labels[0]} nor ${labels[1]} was given`;
+  return `none of ${joinWithOr(labels)} was given`;
+}
+
+// Parsed values are floats: '25.0' -> '25', while '9.1' stays as it is
+function trimNumber(value) {
+  return value.replace(/\.0+$/, '');
+}
+
+// One rewrite per note template in app/models. A '; ' left in the result
+// becomes a sentence break in humanizeFeedback(), so a replacement can use it
+// to end a sentence. Several notes can share a cell, joined with '; ', so no
+// pattern may match across one: times, lists and codes are matched exactly.
+const FEEDBACK_REWRITES = [
+  [/'([^'\s]+)' \((\w)\) should follow '([^'\s]+)' \((\w)\) per ABCDE order, but occurred before it at (\d+:\d{2})/g,
+    (_, a, aStep, b, bStep, time) => `${actionLabel(a)} was started at ${time}, before ${actionLabel(b)}; the ABCDE order puts ${bStep} steps before ${aStep} steps`],
+  [/expected one of (\[[^\]]*\]) early in the session, but none were ever logged/g,
+    (_, list) => {
+      const labels = listedActions(list);
+      const none = labels.length === 1 ? 'it was not' : labels.length === 2 ? 'neither was' : 'none of these was';
+      return `${joinWithOr(labels)} was expected early in the session, but ${none} logged`;
+    }],
+  [/'([^'\s]+)' should be among the first actions, but occurred at position (\d+) \((\d+:\d{2})\)/g,
+    (_, a, position, time) => `${actionLabel(a)} should be among the first actions, but it was entry ${position} in the log, at ${time}`],
+  [/(\w+) became (critically abnormal|abnormal) at (\d+:\d{2}); '([^'\s]+)' didn't follow until (\d+:\d{2}) \((\d+)s later, expected within ~(\d+)s for a severity (\d+) scenario\)/g,
+    (_, vital, level, time, a, responseTime, delay, limit, severity) => `${vitalLabel(vital)} became ${level} at ${time}, but ${actionLabel(a)} did not follow until ${responseTime}; that was ${delay} seconds later, and a severity ${severity} scenario expects it within about ${limit} seconds`],
+  [/(\w+) became (critically abnormal|abnormal) at (\d+:\d{2}) but none of (\[[^\]]*\]) were given during the session/g,
+    (_, vital, level, time, list) => `${vitalLabel(vital)} became ${level} at ${time}, but ${noneGiven(listedActions(list))} during the session`],
+  [/'([^'\s]+)' occurred before any of (\[[^\]]*\]); expected to follow them/g,
+    (_, a, list) => {
+      const labels = listedActions(list);
+      if (labels.length === 1) return `${actionLabel(a)} was started before ${labels[0]}, but it should follow it`;
+      const before = labels.length === 2 ? 'either' : 'any of';
+      return `${actionLabel(a)} was started before ${before} ${joinWithOr(labels)}, but it should follow them`;
+    }],
+  [/oxygen flow set to (\d+(?:\.\d+)?)L\/min, but a critically unstable patient should receive >(\d+(?:\.\d+)?)L\/min via mask/g,
+    (_, flow, minimum) => `oxygen flow was set to ${trimNumber(flow)} L/min, but a critically unstable patient should receive more than ${trimNumber(minimum)} L/min via mask`],
+  [/blood glucose was critically low; oral glucose is not sufficient - IV glucose\/infusion is expected instead/g,
+    'blood glucose was critically low, and oral glucose is not sufficient; IV glucose or an infusion is expected instead'],
+  [/ \(BZ=(\d+(?:\.\d+)?)mg\/dl at (\d+:\d{2})\)/g,
+    (_, value, time) => `; blood glucose was ${trimNumber(value)} mg/dl at ${time}`],
+  [/BZ=(\d+(?:\.\d+)?)mg\/dl is critically low but no glucose was administered by any route afterward/g,
+    (_, value) => `blood glucose of ${trimNumber(value)} mg/dl is critically low, but no glucose was given by any route afterward`],
+  [/not evaluated - patient in cardiac arrest/g, 'not evaluated, because the patient was in cardiac arrest'],
+  [/not evaluated - CPR was logged, but/g, 'not evaluated, because CPR was logged but'],
+  [/not evaluated - /g, 'not evaluated, because '],
+  [/it is wrong \(norepinephrine is the appropriate pressor\)/g, 'it is wrong, and norepinephrine is the appropriate pressor'],
+  [/giving fluids were considered first, before giving noradrenaline \(fluids given so far: (\d+(?:\.\d+)?) ml, at least (\d+(?:\.\d+)?) ml expected\)/g,
+    (_, given, minimum) => `fluids should be considered before giving noradrenaline; ${trimNumber(given)} ml had been given so far, and at least ${trimNumber(minimum)} ml is expected`],
+  [/an unconscious patient \(GCS <= (\d+(?:\.\d+)?)\); GCS was (\d+(?:\.\d+)?)/g,
+    (_, limit, gcs) => `an unconscious patient with a GCS of ${trimNumber(limit)} or lower, but the GCS was ${trimNumber(gcs)}`],
+  [/adrenaline in cardiac arrest is (\d+(?:\.\d+)?) mg \(given: (\d+(?:\.\d+)?) mg\)/g,
+    (_, dose, given) => `adrenaline in cardiac arrest is ${trimNumber(dose)} mg, but ${trimNumber(given)} mg was given`],
+  [/no adrenaline was given during cardiac arrest \(([^)]*) is expected\)/g,
+    (_, expected) => `no adrenaline was given during cardiac arrest, and ${expected} is expected`],
+  [/first adrenaline dose given (\d+) s after CPR started; expected within (\d+) s/g,
+    (_, delay, limit) => `the first adrenaline dose was given ${delay} s after CPR started, but it is expected within ${limit} s`],
+  [/not indicated during CPR; adrenaline 1 mg every 3-5 min is/g, 'not indicated during CPR, but adrenaline 1 mg every 3-5 min is'],
+  [/not necessary in this scenario \(Wells\/Genfer is a PE risk score\)/g, 'not necessary in this scenario, since Wells/Genfer is a PE risk score'],
+];
+
+// Display text for a feedback note. The raw note stays untouched on the event:
+// rowClassFor() and the Word report both depend on it.
+function humanizeFeedback(raw) {
+  if (!raw) return '';
+  if (raw === 'korrekt') return raw;
+  let text = String(raw);
+  for (const [pattern, replacement] of FEEDBACK_REWRITES) {
+    text = text.replace(pattern, replacement);
+  }
+  // A note with no rewrite above still loses its brackets and quoted codes
+  text = text
+    .replace(/'([^'\s]+)'/g, (_, code) => actionLabel(code))
+    .replace(/\b[a-z0-9]+(?:_[a-z0-9]+)+\b/g, actionLabel)
+    .replace(/[[\]{}()]/g, '');
+  return text
+    .split(/;\s+/)
+    .map(sentence => sentence.trim())
+    .filter(Boolean)
+    .map(sentence => {
+      const capitalized = sentence.charAt(0).toUpperCase() + sentence.slice(1);
+      return /[.!?]$/.test(capitalized) ? capitalized : `${capitalized}.`;
+    })
+    .join(' ');
+}
+
 function escapeHtml(s) {
   const div = document.createElement('div');
   div.textContent = s == null ? '' : String(s);
