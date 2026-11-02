@@ -70,6 +70,18 @@
   .time-col { color: var(--muted); white-space: nowrap; width: 70px; }
   .action-col { white-space: nowrap; }
 
+  tr.filtered-out { display: none; }
+  .table-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .table-filters button {
+    background: var(--gray-bg); color: var(--muted); border: 1px solid var(--border);
+    border-radius: 999px; padding: 5px 14px; font-size: 0.8rem;
+  }
+  .table-filters button:hover { background: var(--border); color: var(--text); }
+  .table-filters button[aria-pressed="true"] {
+    background: var(--text); color: var(--panel); border-color: var(--text);
+  }
+  .filter-empty { color: var(--muted); font-size: 0.85rem; padding: 14px 10px 4px; }
+
   .error { color: var(--red); background: var(--red-bg); border-radius: 8px; padding: 12px 16px; font-size: 0.85rem; }
   .loading { color: var(--muted); font-size: 0.85rem; }
 
@@ -93,7 +105,9 @@
   .dropdown-menu .ext { color: var(--muted); font-size: 0.8rem; margin-left: 6px; }
 
   @media print {
-    h1, .subtitle, .panel.upload-panel, .dropdown { display: none !important; }
+    h1, .subtitle, .panel.upload-panel, .dropdown, .table-filters, .filter-empty { display: none !important; }
+    /* A report always lists every row, whichever filter is active on screen. */
+    tr.filtered-out { display: table-row !important; }
     .print-only { display: block; margin-bottom: 12px; }
     .print-only .meta { color: var(--muted); font-size: 0.8rem; }
     .wrap { max-width: none; }
@@ -157,6 +171,25 @@ fileInput.addEventListener('change', () => {
   lastResult = null;
   setDownloadAvailable(false);
 });
+
+// render() rebuilds the filter buttons, so the listener sits on their container
+output.addEventListener('click', (e) => {
+  const button = e.target.closest('.table-filters button');
+  if (button) applyTableFilter(button.dataset.filter);
+});
+
+function applyTableFilter(filter) {
+  output.querySelectorAll('.table-filters button').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.filter === filter));
+  });
+  let visibleRows = 0;
+  output.querySelectorAll('tbody tr').forEach(row => {
+    const visible = filter === 'all' || row.dataset.category === filter;
+    row.classList.toggle('filtered-out', !visible);
+    if (visible) visibleRows++;
+  });
+  output.querySelector('.filter-empty').classList.toggle('hidden', visibleRows > 0);
+}
 
 function setDownloadAvailable(available) {
   downloadMenu.classList.toggle('hidden', !available);
@@ -309,7 +342,7 @@ function render(data) {
   html += '</tr></thead><tbody>';
   for (const e of log) {
     const rowClass = e.action === 'cardiac_arrest' ? 'arrest' : rowClassFor(e.feedback, e.feedback_code);
-    html += `<tr class="${rowClass}">
+    html += `<tr class="${rowClass}" data-category="${categoryFor(e)}">
       <td class="time-col">${formatTime(e.time_s)}</td>
       <td>${escapeHtml(e.actor || '')}</td>
       <td class="action-col">${escapeHtml(e.action_raw || e.action)}</td>
@@ -323,6 +356,7 @@ function render(data) {
   output.innerHTML = html;
   lastResult = data;
   setDownloadAvailable(true);
+  addTableFilters(korrektCount, flaggedCount, notEvaluatedCount);
 }
 
 function stat(num, label, cls) {
@@ -334,6 +368,31 @@ function rowClassFor(feedback, code) {
   if (feedback === 'korrekt') return 'korrekt';
   if (feedback.startsWith('not evaluated')) return 'not-evaluated';
   if (code === 'INCORRECT') return 'incorrect';
+  return 'flagged';
+}
+
+function addTableFilters(korrektCount, flaggedCount, notEvaluatedCount) {
+  const panel = output.querySelector('table').closest('.panel');
+  panel.insertAdjacentHTML('afterbegin', `<div class="table-filters" role="group" aria-label="Filter table rows">
+    ${filterButton('all', 'All')}
+    ${filterButton('korrekt', `korrekt (${korrektCount})`)}
+    ${filterButton('flagged', `flagged (${flaggedCount})`)}
+    ${filterButton('not-evaluated', `not evaluated (${notEvaluatedCount})`)}
+  </div>`);
+  panel.insertAdjacentHTML('beforeend', '<div class="filter-empty hidden">No rows in this category.</div>');
+}
+
+function filterButton(filter, label) {
+  return `<button data-filter="${filter}" aria-pressed="${filter === 'all'}">${label}</button>`;
+}
+
+// The filter a table row belongs to, by the same rules as the stat cards. Rows
+// with no feedback only show under All. The arrest marker isn't counted as an
+// action, but a finding on it (e.g. no CPR was started) still belongs in flagged.
+function categoryFor(e) {
+  if (!e.feedback) return '';
+  if (e.feedback === 'korrekt') return 'korrekt';
+  if (e.feedback.startsWith('not evaluated')) return 'not-evaluated';
   return 'flagged';
 }
 

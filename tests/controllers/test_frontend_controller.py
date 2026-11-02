@@ -30,6 +30,13 @@ class TestFrontendController(unittest.TestCase):
         response = self.client.get("/")
         self.assertIn(b"VR Evaluation Tool", response.data)
 
+    def test_table_has_filters_that_do_not_apply_when_printing(self):
+        response = self.client.get("/")
+        self.assertIn(b"filterButton('korrekt'", response.data)
+        self.assertIn(b"filterButton('flagged'", response.data)
+        self.assertIn(b"filterButton('not-evaluated'", response.data)
+        self.assertIn(b"tr.filtered-out { display: table-row !important; }", response.data)
+
     def test_index_contains_upload_form_elements(self):
         response = self.client.get("/")
         self.assertIn(b'id="fileInput"', response.data)
