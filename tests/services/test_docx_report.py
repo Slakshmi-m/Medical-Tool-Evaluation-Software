@@ -127,6 +127,28 @@ class TestBuildReportDocx(unittest.TestCase):
         self.assertIn("01.01.2026", text)
         self.assertIn("Mystery Action", text)
 
+    def test_student_summary_sits_between_summary_and_annotated_log(self):
+        sections = [
+            {"title": "Overview", "paragraphs": ["The student worked through it."], "items": []},
+            {"title": "Points to review", "paragraphs": [], "items": ["Order of actions: too early."]},
+        ]
+        doc = _open({**RESULT, "summary_sections": sections})
+        headings = [p.text for p in doc.paragraphs if p.style.name.startswith("Heading")]
+        self.assertEqual(
+            headings[headings.index("Summary") :],
+            ["Summary", "Student Summary", "Overview", "Points to review", "Annotated log"],
+        )
+        bullet = next(p for p in doc.paragraphs if p.text == "Order of actions: too early.")
+        self.assertEqual(bullet.style.name, "List Bullet")
+        self.assertIn("The student worked through it.", _all_text(doc))
+
+    def test_student_summary_left_out_when_not_sent_or_malformed(self):
+        for sections in (None, [], "text", ["not an object"]):
+            doc = _open({**RESULT, "summary_sections": sections})
+            self.assertNotIn("Student Summary", _all_text(doc))
+        doc = _open({**RESULT, "summary_sections": [{"title": "Overview", "paragraphs": 3, "items": "x"}]})
+        self.assertIn("Overview", _all_text(doc))
+
     def test_score_shown_only_when_present(self):
         self.assertNotIn("Score:", _all_text(_open(RESULT)))
         self.assertIn("Score: 87", _all_text(_open({**RESULT, "overall_score": 87})))

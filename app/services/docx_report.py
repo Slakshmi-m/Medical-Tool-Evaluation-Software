@@ -67,6 +67,8 @@ def build_report_docx(result: dict, generated_at: datetime | None = None) -> byt
         run = doc.add_paragraph().add_run(f"Not recognized by the scenario config: {names}")
         run.font.color.rgb = MUTED
 
+    _add_student_summary(doc, result.get("summary_sections"))
+
     doc.add_heading("Annotated log", level=2)
     _add_annotated_table(doc, annotated_log)
 
@@ -99,6 +101,26 @@ def _add_summary_table(doc, counts: dict):
         for cell in (num_cell, label_cell):
             cell.paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.CENTER
             _shade(cell, GRAY_BG)
+
+
+def _add_student_summary(doc, sections):
+    """The summary as the page wrote it. Left out when a caller doesn't send one."""
+    if not isinstance(sections, list):
+        return
+    sections = [s for s in sections if isinstance(s, dict)]
+    if not sections:
+        return
+    doc.add_heading("Student Summary", level=2)
+    for section in sections:
+        doc.add_heading(str(section.get("title") or ""), level=3)
+        for text in _as_list(section.get("paragraphs")):
+            doc.add_paragraph(str(text))
+        for text in _as_list(section.get("items")):
+            doc.add_paragraph(str(text), style="List Bullet")
+
+
+def _as_list(value) -> list:
+    return value if isinstance(value, list) else []
 
 
 def _add_annotated_table(doc, annotated_log: list[dict]):
