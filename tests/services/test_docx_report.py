@@ -9,7 +9,7 @@ from io import BytesIO
 from docx import Document
 from docx.enum.section import WD_ORIENT
 
-from app.services.docx_report import REPORT_TITLE, build_report_docx
+from app.services.docx_report import RED, REPORT_TITLE, build_report_docx
 
 RESULT = {
     "scenario": "Hemorrhage (Level 3)",
@@ -86,6 +86,19 @@ class TestBuildReportDocx(unittest.TestCase):
             [c.text for c in row.cells],
             ["1:15", "Diane", "Traubenzucker", "start", "", "wrong route"],
         )
+
+    def test_feedback_uses_the_displayed_sentence_when_sent(self):
+        rows = [{**RESULT["annotated_log"][2], "feedback_display": "Oral glucose was the wrong route."}]
+        table = _open({**RESULT, "annotated_log": rows}).tables[-1]
+        feedback_cell = table.rows[1].cells[-1]
+        self.assertEqual(feedback_cell.text, "Oral glucose was the wrong route.")
+        # The raw feedback still decides the row's look (INCORRECT is red)
+        self.assertEqual(feedback_cell.paragraphs[0].runs[0].font.color.rgb, RED)
+
+    def test_feedback_falls_back_to_the_raw_note(self):
+        rows = [{**RESULT["annotated_log"][2], "feedback_display": ""}]
+        table = _open({**RESULT, "annotated_log": rows}).tables[-1]
+        self.assertEqual(table.rows[1].cells[-1].text, "wrong route")
 
     def test_feedback_and_patient_talk_present(self):
         text = _all_text(_open(RESULT))

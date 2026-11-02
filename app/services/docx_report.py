@@ -132,7 +132,9 @@ def _add_annotated_table(doc, annotated_log: list[dict]):
             cell.width = width
             _write_cell(cell, str(value))
         cells[-1].width = COLUMN_WIDTHS[-1]
-        _write_cell(cells[-1], feedback, color=color, italic=italic)
+        # The raw feedback still decides the colors above; the page may send the
+        # sentence it displays for that feedback, and the report shows the same.
+        _write_cell(cells[-1], str(e.get("feedback_display") or feedback), color=color, italic=italic)
         if background:
             for cell in cells:
                 _shade(cell, background)
