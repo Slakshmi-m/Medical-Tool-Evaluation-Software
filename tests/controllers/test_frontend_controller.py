@@ -22,6 +22,10 @@ class TestFrontendController(unittest.TestCase):
         response = self.client.get("/")
         self.assertIn(b"<!DOCTYPE html>", response.data)
 
+    def test_feedback_column_uses_the_display_text(self):
+        response = self.client.get("/")
+        self.assertIn(b"escapeHtml(humanizeFeedback(e.feedback))", response.data)
+
     def test_index_contains_page_title(self):
         response = self.client.get("/")
         self.assertIn(b"VR Evaluation Tool", response.data)
