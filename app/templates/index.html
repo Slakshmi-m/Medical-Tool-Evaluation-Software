@@ -302,6 +302,20 @@ downloadPdfOption.addEventListener('click', () => {
   window.print();
 });
 
+// The feedback sentences and the summary are written on this page, so they're
+// sent along with the result for the Word report to use. lastResult stays as is.
+function wordReportData(result) {
+  return {
+    ...result,
+    annotated_log: (result.annotated_log || []).map(e => ({ ...e, feedback_display: humanizeFeedback(e.feedback) })),
+    summary_sections: [...output.querySelectorAll('.student-summary section')].map(section => ({
+      title: section.querySelector('h3').textContent,
+      paragraphs: [...section.querySelectorAll('p')].map(p => p.textContent),
+      items: [...section.querySelectorAll('li')].map(li => li.textContent),
+    })),
+  };
+}
+
 downloadDocxOption.addEventListener('click', async () => {
   setMenuOpen(false);
   if (!lastResult) return;
@@ -311,7 +325,7 @@ downloadDocxOption.addEventListener('click', async () => {
     const res = await fetch('/report/docx', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(lastResult),
+      body: JSON.stringify(wordReportData(lastResult)),
     });
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
