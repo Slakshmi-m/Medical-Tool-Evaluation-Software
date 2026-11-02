@@ -60,6 +60,16 @@ class TestFrontendController(unittest.TestCase):
         response = self.client.get("/")
         self.assertIn(b'accept=".pdf,.docx,.txt"', response.data)
 
+    def test_table_header_sticks_on_screen_but_not_when_printing(self):
+        html = self.client.get("/").data
+        self.assertIn(b"position: sticky", html)
+        self.assertIn(b"th, th:nth-child(n) { position: static; width: auto; }", html)
+
+    def test_folded_summary_still_prints_in_full(self):
+        html = self.client.get("/").data
+        self.assertIn(b".summary-body.collapsed { display: none; }", html)
+        self.assertIn(b".summary-body.collapsed { display: block !important; }", html)
+
     def test_index_contains_download_menu_with_pdf_and_word_options(self):
         response = self.client.get("/")
         self.assertIn(b'id="downloadBtn"', response.data)
