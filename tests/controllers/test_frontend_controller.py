@@ -66,6 +66,11 @@ class TestFrontendController(unittest.TestCase):
         self.assertIn(b'id="downloadPdfOption"', response.data)
         self.assertIn(b'id="downloadDocxOption"', response.data)
 
+    def test_error_messages_and_scenario_name_are_escaped(self):
+        html = self.client.get("/").data
+        self.assertIn(b"escapeHtml(data.error || 'Request failed')", html)
+        self.assertIn(b"escapeHtml(data.scenario || data.scenario_id_used || '?')", html)
+
 
 if __name__ == "__main__":
     unittest.main()

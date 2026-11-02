@@ -287,7 +287,7 @@ submitBtn.addEventListener('click', async () => {
     const res = await fetch(url, { method: 'POST', body: formData });
     const data = await res.json();
     if (!res.ok) {
-      output.innerHTML = `<div class="error">${data.error || 'Request failed'}</div>`;
+      output.innerHTML = `<div class="error">${escapeHtml(data.error || 'Request failed')}</div>`;
       return;
     }
     render(data);
@@ -322,7 +322,7 @@ function render(data) {
 
   html += '<div class="panel">';
   html += `<div style="margin-bottom:10px;font-size:0.85rem;color:var(--muted)">
-             Scenario: <strong style="color:var(--text)">${data.scenario || data.scenario_id_used || '?'}</strong>`;
+             Scenario: <strong style="color:var(--text)">${escapeHtml(data.scenario || data.scenario_id_used || '?')}</strong>`;
   if (data.overall_score !== undefined) {
     html += ` &nbsp;|&nbsp; Score: <strong style="color:var(--text)">${data.overall_score}</strong>`;
   }
