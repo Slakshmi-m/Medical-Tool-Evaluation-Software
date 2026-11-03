@@ -282,6 +282,46 @@
       print-color-adjust: exact;
     }
   }
+
+  /* Table badges. Status colours stay clear of the feedback colours, so a status never reads as a rating. */
+  .badge {
+    display: inline-block; max-width: 100%; padding: 2px 9px; border-radius: 999px;
+    border: 1px solid transparent; line-height: 1.45;
+  }
+  .badge-long { padding: 4px 10px; border-radius: 10px; }
+  .badge-korrekt { background: var(--green-bg); color: var(--green); font-weight: 500; }
+  .badge-flagged { background: var(--amber-bg); color: var(--amber); }
+  .badge-incorrect { background: var(--red-bg); color: var(--red); }
+  .badge-not-evaluated { background: #eaeef2; color: #57606a; }
+  .badge-arrest { background: var(--panel); color: var(--red); border-color: var(--red); }
+  .badge-status { font-size: 0.75rem; font-weight: 500; white-space: nowrap; }
+  .badge-start { background: #ddf4ff; color: #0550ae; }
+  .badge-stop { background: #eaeef2; color: #57606a; }
+  .badge-info { background: #f3eefc; color: #6639ba; }
+  .badge-warning { background: #fff1e5; color: #953800; }
+  .badge-cancel { background: #ffeff7; color: #99286e; }
+  /* Wide enough for 'abbrechen' inside its badge. */
+  th:nth-child(4) { width: 108px; }
+  @media screen and (max-width: 820px) {
+    /* The table scrolls sideways here, so its header sticks inside its own scroll area. */
+    .table-scroll { max-height: 80vh; overflow-y: auto; }
+    th { position: sticky; }
+  }
+  @media print {
+    /* Reports size columns to their content, and long words kept the other columns so wide
+       that Feedback was too narrow to read. Smaller text and padding free up its 30%.
+       An inline badge can also split across pages like plain text, where a block can't. */
+    table { font-size: 0.76rem; }
+    th, td { padding: 6px; }
+    .badge-status { font-size: 0.7rem; }
+    .badge { padding: 0 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .badge-long {
+      display: inline; padding: 0 3px; border-radius: 3px;
+      -webkit-box-decoration-break: clone; box-decoration-break: clone;
+    }
+    table th:nth-child(6) { width: 30%; }
+  }
+
   @media print {
     /* Reports size columns to their content, and thead repeats instead of sticking. */
     table { table-layout: auto; }
@@ -677,9 +717,52 @@ function render(data) {
 
   output.innerHTML = html;
   polishResults(log);
+  addTableBadges();
   lastResult = data;
   setDownloadAvailable(true);
   addTableFilters(korrektCount, flaggedCount, notEvaluatedCount);
+}
+
+const STATUS_BADGES = {
+  start: 'badge-start',
+  stop: 'badge-stop',
+  info: 'badge-info',
+  warning: 'badge-warning',
+  cancel: 'badge-cancel',
+  abbrechen: 'badge-cancel',
+};
+const FEEDBACK_BADGES = {
+  korrekt: 'badge-korrekt',
+  flagged: 'badge-flagged badge-long',
+  incorrect: 'badge-incorrect badge-long',
+  'not-evaluated': 'badge-not-evaluated badge-long',
+  arrest: 'badge-arrest badge-long',
+};
+
+// Wraps the finished cells, so the table text and the data behind it don't change.
+function addTableBadges() {
+  output.querySelectorAll('tbody tr').forEach(row => {
+    const statusCell = row.cells[3];
+    const status = statusCell.textContent.trim().toLowerCase();
+    const statusBadge = Object.hasOwn(STATUS_BADGES, status) ? STATUS_BADGES[status] : 'badge-stop';
+    wrapInBadge(statusCell, `badge-status ${statusBadge}`);
+    const category = Object.keys(FEEDBACK_BADGES).find(name => row.classList.contains(name));
+    wrapInBadge(row.cells[5], category ? FEEDBACK_BADGES[category] : 'badge-stop badge-long');
+  });
+}
+
+// At 820px or below the table scrolls inside its own area. A shorter filtered
+// list would otherwise keep the old position and start part way down.
+output.addEventListener('click', (e) => {
+  if (e.target.closest('.table-filters button')) output.querySelector('.table-scroll').scrollTop = 0;
+});
+
+function wrapInBadge(cell, classes) {
+  if (!cell.textContent) return;
+  const badge = document.createElement('span');
+  badge.className = `badge ${classes}`;
+  badge.append(...cell.childNodes);
+  cell.append(badge);
 }
 
 function stat(num, label, cls) {

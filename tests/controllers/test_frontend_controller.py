@@ -42,6 +42,13 @@ class TestFrontendController(unittest.TestCase):
         response = self.client.get("/")
         self.assertIn(b"escapeHtml(humanizeFeedback(e.feedback))", response.data)
 
+    def test_status_and_feedback_are_badges_that_print_in_colour(self):
+        html = self.client.get("/").data
+        self.assertIn(b"addTableBadges();", html)
+        self.assertIn(b"abbrechen: 'badge-cancel'", html)
+        self.assertIn(b"korrekt: 'badge-korrekt'", html)
+        self.assertIn(b".badge { padding: 0 7px; -webkit-print-color-adjust: exact;", html)
+
     def test_index_contains_page_title(self):
         response = self.client.get("/")
         self.assertIn(b"VR Evaluation Tool", response.data)
