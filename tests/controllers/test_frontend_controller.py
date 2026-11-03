@@ -13,6 +13,13 @@ class TestFrontendController(unittest.TestCase):
         html = self.client.get("/").data
         self.assertIn(b"escapeHtml(String(err))", html)
 
+    def test_upload_is_a_drop_zone_that_shows_its_state(self):
+        html = self.client.get("/").data
+        zone = html.index(b'id="dropZone"')
+        self.assertLess(zone, html.index(b'id="fileInput"'))
+        for state in (b"'empty'", b"'ready'", b"'processing'", b"'done'", b"'error'"):
+            self.assertIn(b"setDropZone(" + state, html)
+
     def test_index_returns_200(self):
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)

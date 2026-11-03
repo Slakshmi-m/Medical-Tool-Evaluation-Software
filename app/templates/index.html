@@ -160,8 +160,61 @@
   tr.patient-talk td { color: var(--muted); font-style: italic; }
   tr.no-feedback td { color: var(--muted); }
 
+  /* Upload drop zone: data-state is one of empty, ready, processing, done, error. */
+  :root { --blue-tint: #f3f7ff; --green-tint: #f4fbf6; }
+  .dropzone {
+    position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px;
+    margin-bottom: 14px; padding: 24px 16px; text-align: center; cursor: pointer;
+    background: var(--gray-bg); color: var(--muted);
+    border: 1.5px dashed var(--border); border-radius: 10px;
+    transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s;
+  }
+  /* Only the zone itself takes drag events, so moving over its text doesn't end the highlight. */
+  .dropzone > * { pointer-events: none; }
+  .dropzone input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .dropzone-icon { display: flex; height: 32px; align-items: center; transition: transform 0.15s; }
+  .dropzone-icon svg { width: 32px; height: 32px; }
+  .dropzone-text { display: flex; flex-direction: column; gap: 2px; max-width: 100%; overflow-wrap: anywhere; }
+  .dropzone-title { font-size: 0.95rem; font-weight: 600; color: var(--text); }
+  .dropzone-detail { font-size: 0.8rem; }
+  .dropzone-spinner {
+    width: 26px; height: 26px; border-radius: 50%;
+    border: 3px solid var(--border); border-top-color: var(--focus);
+    animation: dropzone-spin 0.8s linear infinite;
+  }
+  @keyframes dropzone-spin { to { transform: rotate(360deg); } }
+  .dropzone:hover { box-shadow: 0 0 0 3px rgba(47,111,237,0.1); }
+  .dropzone:hover .dropzone-icon { transform: translateY(-2px); }
+  .dropzone:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .dropzone[data-state="empty"]:hover { border-color: var(--focus); background: var(--blue-tint); }
+  .dropzone[data-state="empty"]:hover .dropzone-icon { color: var(--focus); }
+  .dropzone[data-state="ready"] { border-style: solid; border-color: var(--green); background: var(--green-tint); }
+  .dropzone[data-state="done"] { border-style: solid; border-color: var(--green); background: var(--green-bg); }
+  .dropzone[data-state="ready"] .dropzone-icon, .dropzone[data-state="done"] .dropzone-icon { color: var(--green); }
+  .dropzone[data-state="processing"] {
+    border-style: solid; border-color: var(--focus); background: var(--blue-tint);
+    box-shadow: none; cursor: progress;
+  }
+  .dropzone[data-state="processing"] .dropzone-icon { transform: none; }
+  .dropzone[data-state="error"] { border-style: solid; border-color: var(--red); background: var(--red-tint); }
+  .dropzone[data-state="error"] .dropzone-icon { color: var(--red); }
+  .dropzone.dragover {
+    border-style: solid; border-color: var(--focus); background: var(--blue-tint);
+    box-shadow: 0 0 0 4px rgba(47,111,237,0.18);
+  }
+  .dropzone.dragover .dropzone-icon { color: var(--focus); transform: translateY(-3px) scale(1.08); }
+  #scenarioOverride { flex: 1 1 220px; }
+  /* The scenario box pushes Download to the end of the row, so its menu opens leftward. */
+  .dropdown-menu { left: auto; right: 0; }
+  @media screen and (max-width: 640px) {
+    #scenarioOverride { flex-basis: 100%; }
+    .dropdown-menu { left: 0; right: auto; }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     button, .summary-toggle::before { transition: none; }
+    .dropzone, .dropzone-icon { transition: none; }
+    .dropzone-spinner { animation: none; }
   }
 
   @media screen and (max-width: 640px) {
@@ -215,8 +268,15 @@
   <div class="subtitle">Upload a session log to see per-action feedback</div>
 
   <div class="panel upload-panel">
-    <div class="upload-row">
+    <label class="dropzone" id="dropZone" data-state="empty">
       <input type="file" id="fileInput" accept=".pdf,.docx,.txt" />
+      <span class="dropzone-icon" id="dropZoneIcon" aria-hidden="true"></span>
+      <span class="dropzone-text" aria-live="polite">
+        <span class="dropzone-title" id="dropZoneTitle"></span>
+        <span class="dropzone-detail" id="dropZoneDetail"></span>
+      </span>
+    </label>
+    <div class="upload-row">
       <input type="text" id="scenarioOverride" placeholder="scenario_id override (optional)" />
       <button id="submitBtn">Evaluate</button>
       <div class="dropdown hidden" id="downloadMenu">
@@ -228,7 +288,7 @@
       </div>
       <label style="display:none"><input type="checkbox" id="includeScore" /> include score</label>
     </div>
-    <div class="hint">Accepts .pdf, .docx or .txt. Scenario is auto-detected from the file's header unless overridden above.</div>
+    <div class="hint">Scenario is auto-detected from the file's header unless overridden above.</div>
   </div>
 
   <div id="output"></div>
@@ -251,9 +311,124 @@ const ENDPOINTS = { pdf: '/evaluate/pdf', docx: '/evaluate/docx', txt: '/evaluat
 let lastResult = null;
 
 fileInput.addEventListener('change', () => {
+  const chosen = fileInput.files[0];
+  if (chosen && !endpointFor(chosen)) {
+    refuseFile(chosen);
+    return;
+  }
   output.innerHTML = '';
   lastResult = null;
   setDownloadAvailable(false);
+  showSelectedFile();
+});
+
+// Browsers report picking the already chosen file again as a cancel, not a
+// change. It still has to clear an old error, or the zone would stay red.
+fileInput.addEventListener('cancel', () => {
+  if (dropZone.dataset.state !== 'error') return;
+  output.querySelectorAll(':scope > .error').forEach(el => el.remove());
+  showSelectedFile();
+});
+
+const dropZone = document.getElementById('dropZone');
+const dropZoneIcon = document.getElementById('dropZoneIcon');
+const dropZoneTitle = document.getElementById('dropZoneTitle');
+const dropZoneDetail = document.getElementById('dropZoneDetail');
+const DROP_ZONE_SVG = (paths) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+const DROP_ZONE_ICONS = {
+  empty: DROP_ZONE_SVG('<path d="M12 16V5"/><path d="M7.5 9.5 12 5l4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>'),
+  ready: DROP_ZONE_SVG('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="m9 14 2 2 4-4"/>'),
+  processing: '<span class="dropzone-spinner"></span>',
+  done: DROP_ZONE_SVG('<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>'),
+  error: DROP_ZONE_SVG('<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5"/><path d="M12 16.5h.01"/>'),
+};
+const SUPPORTED_TYPES = '.pdf, .docx or .txt';
+
+// Titles and details can hold a file name, so they are only ever set as text.
+function setDropZone(state, title, detail) {
+  dropZone.dataset.state = state;
+  dropZoneIcon.innerHTML = DROP_ZONE_ICONS[state];
+  dropZoneTitle.textContent = title;
+  dropZoneDetail.textContent = detail;
+}
+
+// The last usable file, which the picker needs because it has already replaced
+// the selection by the time a wrong file type can be refused.
+let acceptedFile = null;
+
+function showSelectedFile() {
+  acceptedFile = fileInput.files[0] || null;
+  if (!acceptedFile) {
+    setDropZone('empty', 'Drag and drop a session log here', `or click to browse. Accepts ${SUPPORTED_TYPES}.`);
+  } else {
+    setDropZone('ready', acceptedFile.name, `${formatFileSize(acceptedFile.size)}. Ready to evaluate. Click or drop to replace it.`);
+  }
+}
+
+// The current file and its results stay, so a wrong file costs nothing.
+function refuseFile(file) {
+  selectFile(acceptedFile);
+  const keeping = acceptedFile ? ` Still using ${acceptedFile.name}.` : '';
+  setDropZone('error', file.name, `This file type isn't supported. Use ${SUPPORTED_TYPES}.${keeping}`);
+}
+
+function selectFile(file) {
+  const selection = new DataTransfer();
+  if (file) selection.items.add(file);
+  fileInput.files = selection.files;
+}
+
+function endpointFor(file) {
+  const ext = file.name.split('.').pop().toLowerCase();
+  return Object.hasOwn(ENDPOINTS, ext) ? ENDPOINTS[ext] : null;
+}
+
+function formatFileSize(bytes) {
+  if (bytes < 1024) return `${bytes} bytes`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function isFileDrag(e) {
+  return [...e.dataTransfer.types].includes('Files');
+}
+
+// A file dropped anywhere else would make the browser open it and lose the results.
+document.addEventListener('dragover', (e) => {
+  if (!isFileDrag(e)) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = dropZone.contains(e.target) && !fileInput.disabled ? 'copy' : 'none';
+});
+document.addEventListener('drop', (e) => {
+  if (isFileDrag(e)) e.preventDefault();
+});
+
+dropZone.addEventListener('dragover', (e) => {
+  if (isFileDrag(e) && !fileInput.disabled) dropZone.classList.add('dragover');
+});
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', (e) => {
+  dropZone.classList.remove('dragover');
+  if (fileInput.disabled) return;
+  const dropped = [...e.dataTransfer.files];
+  if (!dropped.length) return;
+  const file = dropped.find(endpointFor);
+  if (!file) {
+    refuseFile(dropped[0]);
+    return;
+  }
+  selectFile(file);
+  fileInput.dispatchEvent(new Event('change'));
+  if (dropped.length > 1) {
+    setDropZone('ready', file.name, `Only this file was loaded, out of ${dropped.length} dropped. Ready to evaluate.`);
+  }
+});
+
+showSelectedFile();
+// Going Back can restore the chosen file, but only after this script has run.
+// A page from the back/forward cache needs nothing, as it kept its whole state.
+window.addEventListener('pageshow', (e) => {
+  if (!e.persisted && !fileInput.disabled) showSelectedFile();
 });
 
 // render() rebuilds the filter buttons, so the listener sits on their container
@@ -355,8 +530,7 @@ submitBtn.addEventListener('click', async () => {
     output.innerHTML = '<div class="error">Choose a .pdf, .docx or .txt file first.</div>';
     return;
   }
-  const ext = file.name.split('.').pop().toLowerCase();
-  const endpoint = ENDPOINTS[ext];
+  const endpoint = endpointFor(file);
   if (!endpoint) {
     output.innerHTML = '<div class="error">Unsupported file type -- use .pdf, .docx or .txt.</div>';
     return;
@@ -369,9 +543,13 @@ submitBtn.addEventListener('click', async () => {
   }
 
   submitBtn.disabled = true;
+  // A file swapped mid-request would show this file's results under the new name
+  fileInput.disabled = true;
+  setDropZone('processing', file.name, 'Evaluating…');
   lastResult = null;
   setDownloadAvailable(false);
   output.innerHTML = '<div class="loading">Evaluating…</div>';
+  let evaluated = false;
 
   try {
     const url = endpoint + (includeScore.checked ? '?include_score=true' : '');
@@ -382,10 +560,17 @@ submitBtn.addEventListener('click', async () => {
       return;
     }
     render(data);
+    evaluated = true;
   } catch (err) {
     output.innerHTML = `<div class="error">${escapeHtml(String(err))}</div>`;
   } finally {
     submitBtn.disabled = false;
+    fileInput.disabled = false;
+    if (evaluated) {
+      setDropZone('done', file.name, 'Evaluated. The results are below. Click or drop to use another file.');
+    } else {
+      setDropZone('error', file.name, 'This file could not be evaluated. See the message below.');
+    }
   }
 });
 
