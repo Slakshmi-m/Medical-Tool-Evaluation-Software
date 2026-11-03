@@ -53,6 +53,13 @@ class TestFrontendController(unittest.TestCase):
         response = self.client.get("/")
         self.assertIn(b"VR Evaluation Tool", response.data)
 
+    def test_theme_switch_exists_and_dark_theme_stays_off_printed_reports(self):
+        html = self.client.get("/").data
+        self.assertIn(b'id="themeToggle" role="switch"', html)
+        self.assertLess(html.index(b"localStorage.getItem('theme')"), html.index(b"<style>"))
+        dark = html.index(b':root[data-theme="dark"]')
+        self.assertIn(b"@media screen {", html[dark - 40:dark])
+
     def test_table_has_filters_that_do_not_apply_when_printing(self):
         response = self.client.get("/")
         self.assertIn(b"filterButton('korrekt'", response.data)
