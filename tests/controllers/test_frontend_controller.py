@@ -101,6 +101,19 @@ class TestFrontendController(unittest.TestCase):
         self.assertLess(summary, table)
         self.assertIn(b"<h2>Student Summary</h2>", html)
 
+    def test_timeline_is_added_above_the_table_filters(self):
+        html = self.client.get("/").data
+        self.assertLess(html.index(b"addTableFilters(korrektCount, flaggedCount, notEvaluatedCount);\n  addTimeline(log);"), html.index(b"function stat(num, label, cls)"))
+
+    def test_timeline_picks_the_tick_under_the_pointer(self):
+        html = self.client.get("/").data
+        self.assertIn(b"markAtPointer(track, e.clientX, e.clientY)", html)
+        self.assertIn(b"background: none; z-index: 1; pointer-events: none;", html)
+
+    def test_printed_report_shows_no_timeline_mark_as_focused(self):
+        html = self.client.get("/").data
+        self.assertIn(b".timeline-mark, tbody tr { outline: none !important; }", html)
+
     def test_student_summary_covers_the_whole_session(self):
         html = self.client.get("/").data
         for section in (b"Overview", b"What was done", b"Results recorded", b"Cardiac arrest", b"What went well", b"Points to review"):
