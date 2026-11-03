@@ -99,6 +99,13 @@
   }
   .filter-empty { color: var(--muted); font-size: 0.85rem; padding: 14px 10px 4px; }
 
+  /* Scenario dropdown. */
+  #scenarioOverride {
+    min-width: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--panel); color: var(--text); font-size: 0.85rem;
+  }
+  select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
   .error { color: var(--red); background: var(--red-bg); border-radius: 8px; padding: 12px 16px; font-size: 0.85rem; }
   .loading { color: var(--muted); font-size: 0.85rem; }
 
@@ -420,7 +427,9 @@
       </span>
     </label>
     <div class="upload-row">
-      <input type="text" id="scenarioOverride" placeholder="scenario_id override (optional)" />
+      <select id="scenarioOverride" aria-label="Scenario">
+        <option value="">Auto-detect scenario from the file</option>
+      </select>
       <button id="submitBtn">Evaluate</button>
       <div class="dropdown hidden" id="downloadMenu">
         <button id="downloadBtn" aria-haspopup="menu" aria-expanded="false">Download &#9662;</button>
@@ -431,7 +440,7 @@
       </div>
       <label style="display:none"><input type="checkbox" id="includeScore" /> include score</label>
     </div>
-    <div class="hint">Scenario is auto-detected from the file's header unless overridden above.</div>
+    <div class="hint">Scenario is auto-detected from the file's header unless you choose one above.</div>
   </div>
 
   <div id="output"></div>
@@ -462,6 +471,7 @@ fileInput.addEventListener('change', () => {
   output.innerHTML = '';
   lastResult = null;
   setDownloadAvailable(false);
+  resetUsedScenario();
   showSelectedFile();
 });
 
@@ -504,9 +514,26 @@ function showSelectedFile() {
   if (!acceptedFile) {
     setDropZone('empty', 'Drag and drop a session log here', `or click to browse. Accepts ${SUPPORTED_TYPES}.`);
   } else {
-    setDropZone('ready', acceptedFile.name, `${formatFileSize(acceptedFile.size)}. Ready to evaluate. Click or drop to replace it.`);
+    setDropZone('ready', acceptedFile.name, `${formatFileSize(acceptedFile.size)}. Ready to evaluate${scenarioNote()}. Click or drop to replace it.`);
   }
 }
+
+// A scenario chosen for one log shouldn't quietly apply to the next, which would
+// score it against the wrong rules. One chosen before uploading a file has to stay.
+let scenarioWasUsed = false;
+function scenarioNote() {
+  return scenarioOverride.value ? ` as ${scenarioOverride.selectedOptions[0].text}` : '';
+}
+
+function resetUsedScenario() {
+  if (scenarioWasUsed) scenarioOverride.value = '';
+  scenarioWasUsed = false;
+}
+
+scenarioOverride.addEventListener('change', () => {
+  scenarioWasUsed = false;
+  if (dropZone.dataset.state === 'ready') showSelectedFile();
+});
 
 // The current file and its results stay, so a wrong file costs nothing.
 function refuseFile(file) {
@@ -563,7 +590,7 @@ dropZone.addEventListener('drop', (e) => {
   selectFile(file);
   fileInput.dispatchEvent(new Event('change'));
   if (dropped.length > 1) {
-    setDropZone('ready', file.name, `Only this file was loaded, out of ${dropped.length} dropped. Ready to evaluate.`);
+    setDropZone('ready', file.name, `Only this file was loaded, out of ${dropped.length} dropped. Ready to evaluate${scenarioNote()}.`);
   }
 });
 
@@ -684,6 +711,7 @@ submitBtn.addEventListener('click', async () => {
   if (scenarioOverride.value.trim()) {
     formData.append('scenario_id', scenarioOverride.value.trim());
   }
+  scenarioWasUsed = Boolean(scenarioOverride.value);
 
   submitBtn.disabled = true;
   // A file swapped mid-request would show this file's results under the new name
@@ -699,7 +727,14 @@ submitBtn.addEventListener('click', async () => {
     const res = await fetch(url, { method: 'POST', body: formData });
     const data = await res.json();
     if (!res.ok) {
-      output.innerHTML = `<div class="error">${escapeHtml(data.error || 'Request failed')}</div>`;
+      // The backend's wording is for API callers, and mentions a form field this page doesn't have
+      const nextStep = scenarioOverride.disabled
+        ? "and the scenario list couldn't be loaded. Reload the page and try again."
+        : 'so choose it from the scenario list above, then evaluate again.';
+      const message = /could not auto-detect scenario/.test(data.error)
+        ? `The scenario couldn't be detected from this file's header, ${nextStep}`
+        : escapeHtml(data.error || 'Request failed');
+      output.innerHTML = `<div class="error">${message}</div>`;
       return;
     }
     render(data);
@@ -1046,6 +1081,23 @@ function buildStudentSummary(data, counts) {
     .join('');
   return `<div class="panel student-summary"><h2>Student Summary</h2><div class="summary-body">${body}</div></div>`;
 }
+
+// The list stays on auto-detect if the scenarios can't be loaded, which still
+// evaluates every log with a readable header.
+async function loadScenarioOptions() {
+  try {
+    const res = await fetch('/scenarios');
+    if (!res.ok) throw new Error(res.statusText);
+    const scenarios = await res.json();
+    scenarios
+      .sort((a, b) => a.display_name.localeCompare(b.display_name))
+      .forEach(s => scenarioOverride.add(new Option(s.display_name, s.scenario_id)));
+  } catch (err) {
+    scenarioOverride.disabled = true;
+    scenarioOverride.title = 'The scenario list could not be loaded.';
+  }
+}
+loadScenarioOptions();
 
 function rowClassFor(feedback, code) {
   if (!feedback) return '';

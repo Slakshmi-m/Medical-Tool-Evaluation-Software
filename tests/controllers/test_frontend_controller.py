@@ -67,6 +67,17 @@ class TestFrontendController(unittest.TestCase):
         self.assertIn(b"filterButton('not-evaluated'", response.data)
         self.assertIn(b"tr.filtered-out { display: table-row !important; }", response.data)
 
+    def test_scenario_is_a_list_with_auto_detect_as_the_default(self):
+        html = self.client.get("/").data
+        self.assertIn(b'<select id="scenarioOverride"', html)
+        self.assertIn(b'<option value="">Auto-detect scenario from the file</option>', html)
+        self.assertIn(b"fetch('/scenarios')", html)
+
+    def test_used_scenario_does_not_carry_over_to_the_next_file(self):
+        html = self.client.get("/").data
+        self.assertIn(b"resetUsedScenario();", html)
+        self.assertIn(b"scenarioWasUsed = Boolean(scenarioOverride.value);", html)
+
     def test_index_contains_upload_form_elements(self):
         response = self.client.get("/")
         self.assertIn(b'id="fileInput"', response.data)
