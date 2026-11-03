@@ -119,6 +119,10 @@ class TestFrontendController(unittest.TestCase):
         for section in (b"Overview", b"What was done", b"Results recorded", b"Cardiac arrest", b"What went well", b"Points to review"):
             self.assertIn(b"['" + section + b"', summary", html)
 
+    def test_page_uses_the_device_width_on_phones(self):
+        html = self.client.get("/").data
+        self.assertIn(b'<meta name="viewport" content="width=device-width, initial-scale=1">', html)
+
     def test_file_input_accepts_txt(self):
         response = self.client.get("/")
         self.assertIn(b'accept=".pdf,.docx,.txt"', response.data)
