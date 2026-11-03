@@ -83,6 +83,15 @@ class TestFrontendController(unittest.TestCase):
         self.assertIn(b'id="fileInput"', response.data)
         self.assertIn(b'id="submitBtn"', response.data)
 
+    def test_stat_cards_and_legend_filter_the_table(self):
+        html = self.client.get("/").data
+        self.assertIn(b"addStatShortcuts();", html)
+        self.assertIn(b'class="ratio-key" data-filter="${filter}"', html)
+
+    def test_printed_report_shows_no_filter_as_selected(self):
+        html = self.client.get("/").data
+        self.assertIn(b".stat-button, .ratio-key, .ratio-segment, .summary-toggle { outline: none !important; }", html)
+
     def test_student_summary_is_built_between_stats_and_table(self):
         html = self.client.get("/").data
         stats = html.index(b"'total actions'")

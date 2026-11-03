@@ -128,6 +128,33 @@
   .dropdown-menu button:hover, .dropdown-menu button:focus-visible { background: var(--gray-bg); }
   .dropdown-menu .ext { color: var(--muted); font-size: 0.8rem; margin-left: 6px; }
 
+  /* Stat cards and the ratio bar act as shortcuts to the table filters. */
+  .table-filters { scroll-margin-top: 12px; }
+  .stat-button { display: block; width: 100%; border: 1px solid transparent; color: var(--text); font: inherit; }
+  .stat-button .num, .stat-button .label { display: block; }
+  .stat-button:hover { background: var(--gray-bg); border-color: var(--focus); }
+  .stat-button[aria-pressed="true"]:not([data-filter="all"]) { border-color: var(--focus); box-shadow: inset 0 0 0 1px var(--focus); }
+  .ratio-segment { cursor: pointer; }
+  .ratio-segment:hover { filter: brightness(1.15); }
+  .ratio-key {
+    margin: -2px -4px; padding: 2px 4px; border-radius: 4px;
+    background: none; color: inherit; font: inherit;
+  }
+  .ratio-key:hover, .ratio-key[aria-pressed="true"] { background: var(--gray-bg); color: var(--text); }
+  @media (forced-colors: active) {
+    /* The active filter relies on colours that forced colours remove, so it uses system colours instead. */
+    .stat-button:not([data-filter="all"])[aria-pressed="true"], .ratio-key[aria-pressed="true"], .table-filters button[aria-pressed="true"] {
+      forced-color-adjust: none; background: Highlight; color: HighlightText;
+    }
+    .stat.stat-button:not([data-filter="all"])[aria-pressed="true"] .num, .stat.stat-button:not([data-filter="all"])[aria-pressed="true"] .label, .ratio-key[aria-pressed="true"] strong { color: HighlightText; }
+  }
+  @media print {
+    /* A report shows every row, so nothing on it should look selected or focused. */
+    .stat-button, .stat-button[aria-pressed="true"]:not([data-filter="all"]) { border-color: transparent; box-shadow: none; }
+    .ratio-key, .ratio-key[aria-pressed="true"] { background: none; color: inherit; }
+    .stat-button, .ratio-key, .ratio-segment, .summary-toggle { outline: none !important; }
+  }
+
   /* Visual polish: these rules refine the styles above. */
   :root { --border-soft: #e4e8ec; --amber-tint: #fffdf0; --red-tint: #fff6f5; --focus: #2f6fed; }
   .panel {
@@ -618,6 +645,7 @@ function applyTableFilter(filter) {
     if (visible) visibleRows++;
   });
   output.querySelector('.filter-empty').classList.toggle('hidden', visibleRows > 0);
+  syncFilterShortcuts(filter);
 }
 
 function setDownloadAvailable(available) {
@@ -823,6 +851,7 @@ function render(data) {
   html += '</tbody></table></div>';
 
   output.innerHTML = html;
+  addStatShortcuts();
   polishResults(log);
   addTableBadges();
   lastResult = data;
@@ -1118,6 +1147,44 @@ function addTableFilters(korrektCount, flaggedCount, notEvaluatedCount) {
   panel.insertAdjacentHTML('beforeend', '<div class="filter-empty hidden">No rows in this category.</div>');
 }
 
+// Rebuilds each stat card as a button that shows its rows in the table.
+function addStatShortcuts() {
+  const filters = [['korrekt', 'korrekt'], ['flagged', 'flagged'], ['unmapped', 'not-evaluated']];
+  output.querySelectorAll('.stat').forEach(card => {
+    const match = filters.find(([cls]) => card.classList.contains(cls));
+    const button = document.createElement('button');
+    button.className = `${card.className} stat-button`;
+    button.dataset.filter = match ? match[1] : 'all';
+    button.setAttribute('aria-pressed', String(!match));
+    button.title = match ? 'Show these rows in the table' : 'Show all rows in the table, including patient talk and steps with no rating';
+    for (const part of card.children) {
+      const span = document.createElement('span');
+      span.className = part.className;
+      span.textContent = part.textContent;
+      button.append(span);
+    }
+    card.replaceWith(button);
+  });
+}
+
+function syncFilterShortcuts(filter) {
+  output.querySelectorAll('.stat-button, .ratio-key').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.filter === filter));
+  });
+}
+
+// render() rebuilds the cards and the legend, so the listener sits on their container
+output.addEventListener('click', (e) => {
+  const shortcut = e.target.closest('.stat-button, .ratio-key, .ratio-segment');
+  if (!shortcut) return;
+  applyTableFilter(shortcut.dataset.filter);
+  output.querySelector('.table-scroll').scrollTop = 0;
+  const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  output.querySelector('.table-filters').scrollIntoView({ block: 'start', behavior });
+  // Tab should carry on from the table, not back at the card far above it
+  output.querySelector('.table-filters button[aria-pressed="true"]').focus({ preventScroll: true });
+});
+
 function filterButton(filter, label) {
   return `<button data-filter="${filter}" aria-pressed="${filter === 'all'}">${label}</button>`;
 }
@@ -1343,14 +1410,14 @@ function ratioBar(korrekt, flagged, notEvaluated) {
   const counts = [korrekt, flagged, notEvaluated];
   const shown = counts.map(n => sharePercent(n, total));
   const categories = [
-    ['korrekt', 'ratio-korrekt'],
-    ['flagged', 'ratio-flagged'],
-    ['not evaluated', 'ratio-not-evaluated'],
+    ['korrekt', 'ratio-korrekt', 'korrekt'],
+    ['flagged', 'ratio-flagged', 'flagged'],
+    ['not evaluated', 'ratio-not-evaluated', 'not-evaluated'],
   ];
-  const segments = categories.map(([label, cls], i) => (counts[i] === 0 ? '' : `
-    <div class="ratio-segment ${cls}" style="flex-grow:${counts[i]}" title="${label}: ${counts[i]} of ${total} (${escapeHtml(shown[i])})"></div>`)).join('');
-  const keys = categories.map(([label, cls], i) => `
-    <span class="ratio-key"><span class="ratio-swatch ${cls}"></span>${label} <strong>${escapeHtml(shown[i])}</strong></span>`).join('');
+  const segments = categories.map(([label, cls, filter], i) => (counts[i] === 0 ? '' : `
+    <div class="ratio-segment ${cls}" data-filter="${filter}" style="flex-grow:${counts[i]}" title="${label}: ${counts[i]} of ${total} (${escapeHtml(shown[i])})"></div>`)).join('');
+  const keys = categories.map(([label, cls, filter], i) => `
+    <button class="ratio-key" data-filter="${filter}" aria-pressed="false"><span class="ratio-swatch ${cls}"></span>${label} <strong>${escapeHtml(shown[i])}</strong></button>`).join('');
   return `<div class="ratio">
     <div class="ratio-bar" aria-hidden="true">${segments}</div>
     <div class="ratio-legend">${keys}<span class="ratio-total">of ${total} total actions</span></div>
