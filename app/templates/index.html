@@ -232,6 +232,37 @@
     th { position: static; }
   }
 
+  /* Ratio bar under the stat cards. The three colours step from dark to light, so they stay distinct in greyscale. */
+  :root { --amber-strong: #bf8700; }
+  .ratio { margin-top: 14px; }
+  .ratio-bar {
+    display: flex; gap: 2px; height: 10px; border-radius: 999px; overflow: hidden;
+    transform-origin: left; animation: ratio-grow 0.5s ease-out;
+  }
+  @keyframes ratio-grow { from { transform: scaleX(0); } }
+  .ratio-segment { flex-basis: 0; min-width: 4px; }
+  .ratio-korrekt { background: var(--green); }
+  .ratio-flagged { background: var(--amber-strong); }
+  .ratio-not-evaluated { background: #c4cbd3; }
+  .ratio-legend {
+    display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px;
+    font-size: 0.78rem; color: var(--muted);
+  }
+  .ratio-key { display: inline-flex; align-items: center; gap: 6px; }
+  .ratio-key strong { color: var(--text); font-weight: 600; }
+  .ratio-swatch { width: 9px; height: 9px; border-radius: 50%; }
+  .ratio-total { margin-left: auto; }
+  @media (prefers-reduced-motion: reduce) {
+    .ratio-bar { animation: none; }
+  }
+  @media (forced-colors: active) {
+    .ratio-segment, .ratio-swatch { forced-color-adjust: none; }
+  }
+  @media print {
+    .ratio-bar { animation: none; }
+    .ratio-bar, .ratio-swatch { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+
   @media print {
     h1, .subtitle, .panel.upload-panel, .dropdown, .table-filters, .filter-empty { display: none !important; }
     /* A report always lists every row, whichever filter is active on screen. */
@@ -610,6 +641,7 @@ function render(data) {
   html += stat(flaggedCount, 'flagged', 'flagged');
   html += stat(notEvaluatedCount, 'not evaluated', 'unmapped');
   html += '</div>';
+  html += ratioBar(korrektCount, flaggedCount, notEvaluatedCount);
 
   if (data.vital_log_missing) {
     html += '<div class="notice">No Vital Log found: vitals-based checks were skipped.</div>';
@@ -1064,6 +1096,40 @@ function humanizeFeedback(raw) {
       return /[.!?]$/.test(capitalized) ? capitalized : `${capitalized}.`;
     })
     .join(' ');
+}
+
+// The share of each category in the same total as the 'total actions' card.
+// Only numbers and constants reach the markup. The legend holds the values for
+// screen readers, so the bar itself is hidden from them.
+function ratioBar(korrekt, flagged, notEvaluated) {
+  const total = korrekt + flagged + notEvaluated;
+  if (total === 0) return '';
+  const counts = [korrekt, flagged, notEvaluated];
+  const shown = counts.map(n => sharePercent(n, total));
+  const categories = [
+    ['korrekt', 'ratio-korrekt'],
+    ['flagged', 'ratio-flagged'],
+    ['not evaluated', 'ratio-not-evaluated'],
+  ];
+  const segments = categories.map(([label, cls], i) => (counts[i] === 0 ? '' : `
+    <div class="ratio-segment ${cls}" style="flex-grow:${counts[i]}" title="${label}: ${counts[i]} of ${total} (${escapeHtml(shown[i])})"></div>`)).join('');
+  const keys = categories.map(([label, cls], i) => `
+    <span class="ratio-key"><span class="ratio-swatch ${cls}"></span>${label} <strong>${escapeHtml(shown[i])}</strong></span>`).join('');
+  return `<div class="ratio">
+    <div class="ratio-bar" aria-hidden="true">${segments}</div>
+    <div class="ratio-legend">${keys}<span class="ratio-total">of ${total} total actions</span></div>
+  </div>`;
+}
+
+// Each share is rounded on its own, so equal counts always show equal percentages,
+// even though the three can then add up to 99 or 101. A share that isn't really
+// 0 or 100 never shows as either, so 'korrekt 100%' can't sit beside a flagged action.
+function sharePercent(count, total) {
+  if (count === 0 || count === total) return `${count === 0 ? 0 : 100}%`;
+  const percent = Math.round(count * 100 / total);
+  if (percent === 0) return '<1%';
+  if (percent === 100) return '>99%';
+  return `${percent}%`;
 }
 
 function escapeHtml(s) {

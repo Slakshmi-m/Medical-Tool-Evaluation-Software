@@ -29,6 +29,11 @@ class TestFrontendController(unittest.TestCase):
         self.assertNotIn(b"no feedback (stop/etc.)", response.data)
         self.assertIn(b"stat(actionRows.length - noFeedbackCount, 'total actions', '')", response.data)
 
+    def test_ratio_bar_uses_the_stat_card_counts_and_prints_in_colour(self):
+        html = self.client.get("/").data
+        self.assertIn(b"ratioBar(korrektCount, flaggedCount, notEvaluatedCount)", html)
+        self.assertIn(b".ratio-bar, .ratio-swatch { -webkit-print-color-adjust: exact;", html)
+
     def test_index_returns_html(self):
         response = self.client.get("/")
         self.assertIn(b"<!DOCTYPE html>", response.data)
