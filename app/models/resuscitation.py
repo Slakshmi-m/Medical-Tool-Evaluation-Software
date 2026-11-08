@@ -284,7 +284,7 @@ def rule_adrenaline_in_arrest(events: list[dict], arrest: dict, end_time_s: int)
                 f"expected within {ADRENALINE_FIRST_DOSE_MAX_S} s",
             }
         )
-    for previous, current in zip(given, given[1:]):
+    for previous, current in zip(given, given[1:], strict=False):  # consecutive pairs
         gap = current["time_s"] - previous["time_s"]
         if gap < ADRENALINE_MIN_INTERVAL_S:
             findings.append(
