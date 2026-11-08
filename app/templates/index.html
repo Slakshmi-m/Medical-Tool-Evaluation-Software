@@ -156,6 +156,19 @@
     .stat-button, .ratio-key, .ratio-segment, .summary-toggle { outline: none !important; }
   }
 
+  /* Language switch (DE | EN) next to the theme switch */
+  .lang-switch {
+    display: inline-flex; flex-shrink: 0;
+    border: 1px solid var(--border); border-radius: 999px; overflow: hidden;
+  }
+  .lang-switch button {
+    background: var(--panel); color: var(--muted); border-radius: 0;
+    padding: 5px 12px; font-size: 0.8rem; font-weight: 600;
+  }
+  .lang-switch button + button { border-left: 1px solid var(--border); }
+  .lang-switch button:hover { background: var(--gray-bg); color: var(--text); }
+  .lang-switch button[aria-pressed="true"] { background: var(--text); color: var(--panel); }
+
   /* Visual polish: these rules refine the styles above. */
   :root { --border-soft: #e4e8ec; --amber-tint: #fffdf0; --red-tint: #fff6f5; --focus: #2f6fed; }
   .panel {
@@ -366,7 +379,7 @@
   }
 
   @media print {
-    h1, .subtitle, .panel.upload-panel, .dropdown, .table-filters, .filter-empty { display: none !important; }
+    h1, .subtitle, .lang-switch, .panel.upload-panel, .dropdown, .table-filters, .filter-empty { display: none !important; }
     /* A report always lists every row, whichever filter is active on screen. */
     tr.filtered-out { display: table-row !important; }
     .print-only { display: block; margin-bottom: 12px; }
@@ -434,11 +447,12 @@
     tr.arrest { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   }
 
-  /* Header with the theme switch. */
+  /* Header with the language and theme switches. */
   .page-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+  .header-controls { display: flex; align-items: center; gap: 12px; flex-shrink: 0; margin-top: 15px; }
   .theme-toggle {
     display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
-    margin-top: 19px; padding: 4px; background: none; color: var(--muted);
+    padding: 4px; background: none; color: var(--muted);
   }
   .theme-toggle:hover { background: none; color: var(--text); }
   .theme-icon { width: 16px; height: 16px; }
@@ -492,14 +506,20 @@
 <div class="wrap">
   <div class="page-header">
     <div>
-      <h1>VR Evaluation Tool</h1>
-      <div class="subtitle">Upload a session log to see per-action feedback</div>
+      <h1 data-i18n="title">VR Evaluation Tool</h1>
+      <div class="subtitle" data-i18n="subtitle">Upload a session log to see per-action feedback</div>
     </div>
-    <button class="theme-toggle" id="themeToggle" role="switch" aria-checked="false" aria-label="Dark mode">
-      <svg class="theme-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-      <span class="theme-track" aria-hidden="true"><span class="theme-thumb"></span></span>
-      <svg class="theme-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg>
-    </button>
+    <div class="header-controls">
+      <div class="lang-switch" role="group" aria-label="Sprache / Language">
+        <button type="button" data-lang="de" lang="de" aria-pressed="false">DE</button>
+        <button type="button" data-lang="en" lang="en" aria-pressed="false">EN</button>
+      </div>
+      <button class="theme-toggle" id="themeToggle" role="switch" aria-checked="false" aria-label="Dark mode">
+        <svg class="theme-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <span class="theme-track" aria-hidden="true"><span class="theme-thumb"></span></span>
+        <svg class="theme-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg>
+      </button>
+    </div>
   </div>
 
   <div class="panel upload-panel">
@@ -513,9 +533,9 @@
     </label>
     <div class="upload-row">
       <select id="scenarioOverride" aria-label="Scenario">
-        <option value="">Auto-detect scenario from the file</option>
+        <option value="" data-i18n="scenarioAuto">Auto-detect scenario from the file</option>
       </select>
-      <button id="submitBtn">Evaluate</button>
+      <button id="submitBtn" data-i18n="evaluate">Evaluate</button>
       <div class="dropdown hidden" id="downloadMenu">
         <button id="downloadBtn" aria-haspopup="menu" aria-expanded="false">Download &#9662;</button>
         <div class="dropdown-menu hidden" id="downloadOptions" role="menu">
@@ -525,7 +545,7 @@
       </div>
       <label style="display:none"><input type="checkbox" id="includeScore" /> include score</label>
     </div>
-    <div class="hint">Scenario is auto-detected from the file's header unless you choose one above.</div>
+    <div class="hint" data-i18n="hint">Scenario is auto-detected from the file's header unless you choose one above.</div>
   </div>
 
   <div id="output"></div>
@@ -542,10 +562,247 @@ const downloadBtn = document.getElementById('downloadBtn');
 const downloadOptions = document.getElementById('downloadOptions');
 const downloadPdfOption = document.getElementById('downloadPdfOption');
 const downloadDocxOption = document.getElementById('downloadDocxOption');
-const DOWNLOAD_LABEL = downloadBtn.innerHTML;
 const ENDPOINTS = { pdf: '/evaluate/pdf', docx: '/evaluate/docx', txt: '/evaluate/txt' };
 // The last evaluation response, sent back to /report/docx for the Word report
 let lastResult = null;
+
+// ---- Language -------------------------------------------------------------
+// Everything this page writes comes in German and English. German is the
+// default, since the game and its students are German. The backend sends its
+// findings as data (message id + values); MESSAGES turns them into sentences.
+const LANGS = ['de', 'en'];
+const LANG_STORAGE_KEY = 'vrEvalLang';
+let lang = loadLang();
+
+function loadLang() {
+  try {
+    const stored = localStorage.getItem(LANG_STORAGE_KEY);
+    if (LANGS.includes(stored)) return stored;
+  } catch (e) { /* storage blocked: use the default */ }
+  return 'de';
+}
+
+function saveLang(value) {
+  try { localStorage.setItem(LANG_STORAGE_KEY, value); } catch (e) { /* only a convenience */ }
+}
+
+const STRINGS = {
+  en: {
+    htmlLang: 'en',
+    locale: undefined,
+    title: 'VR Evaluation Tool',
+    subtitle: 'Upload a session log to see per-action feedback',
+    scenarioAuto: 'Auto-detect scenario from the file',
+    scenarioListFailed: 'The scenario list could not be loaded.',
+    evaluate: 'Evaluate',
+    hint: "Scenario is auto-detected from the file's header unless you choose one above.",
+    download: 'Download',
+    pdfReport: 'PDF Report',
+    wordReport: 'Word Report',
+    preparing: 'Preparing…',
+    evaluating: 'Evaluating…',
+    errNoFile: 'Choose a .pdf, .docx or .txt file first.',
+    errFileType: 'Unsupported file type -- use .pdf, .docx or .txt.',
+    errWordReport: 'Could not create the Word report',
+    errRequest: 'Request failed',
+    errScenarioUndetected: listFailed => `The scenario couldn't be detected from this file's header, ${listFailed
+      ? "and the scenario list couldn't be loaded. Reload the page and try again."
+      : 'so choose it from the scenario list above, then evaluate again.'}`,
+    generated: 'Generated',
+    scenario: 'Scenario',
+    score: 'Score',
+    statTotal: 'total actions',
+    statKorrekt: 'korrekt',
+    statFlagged: 'flagged',
+    statNotEvaluated: 'not evaluated',
+    noVitalLogNotice: 'No Vital Log found: vitals-based checks were skipped.',
+    unmappedList: 'Not recognized by the scenario config:',
+    columns: ['Time', 'Actor', 'Action', 'Status', 'Detail', 'Feedback'],
+    filterAll: 'All',
+    filterGroup: 'Filter table rows',
+    filterEmpty: 'No rows in this category.',
+    arrestRowAction: 'Cardiac arrest',
+    arrestDetail: reason => `Patient in cardiac arrest: ${reason}`,
+    arrestFromCprOnly: 'CPR started (no Vital Log, so the arrest could not be checked against the vitals)',
+    arrestSigns: { RR: 'RR', HR: 'HR', SYS: 'systolic' },
+    arrestSignsAt: (signs, time) => `${signs} (first reading ${time})`,
+    summaryTitle: 'Student Summary',
+    sections: {
+      overview: 'Overview', done: 'What was done', results: 'Results recorded',
+      arrest: 'Cardiac arrest', wentWell: 'What went well', review: 'Points to review',
+    },
+    findingLabels: {
+      INCORRECT: 'Incorrect action',
+      WRONG_DOSE: 'Adrenaline dose or repeat interval',
+      OMISSION: 'Omitted action',
+      CORRECT_BUT_DELAYED: 'Delayed action',
+      CORRECT_BUT_MISORDERED: 'Order of actions',
+      UNNECESSARY_OR_LOW_PRIORITY: 'Unnecessary or low priority',
+      INSUFFICIENT: 'Insufficient treatment',
+    },
+    otherFinding: 'Other finding',
+    and: 'and',
+    or: 'or',
+    scenarioWorked: (scenario, moduleName) =>
+      `The student worked through the ${scenario} scenario${moduleName ? ` in the ${moduleName} module` : ''}.`,
+    sessionLasted: duration => `The session lasted ${duration}.`,
+    logEndsAt: time => `The log ends at ${time}.`,
+    decision: decision => `The student's decision was ${decision}.`,
+    tasksAssigned: (n, names) => `${n === 1 ? '1 task was' : `${n} tasks were`} assigned to the team (${names}).`,
+    patientSpoke: (n, time) => `The patient spoke ${n === 1 ? 'once' : `${n} times`}, first at ${time}.`,
+    actionCounts: counts => {
+      const parts = [[counts.korrekt, 'korrekt'], [counts.flagged, 'flagged'], [counts.notEvaluated, 'not evaluated']]
+        .filter(([n]) => n > 0)
+        .map(([n, label]) => `${n} ${n === 1 ? 'was' : 'were'} ${label}`);
+      if (parts.length === 0) return 'No actions were assessed.';
+      return `Of ${counts.total} ${counts.total === 1 ? 'action' : 'actions'}, ${joinWithAnd(parts)}.`;
+    },
+    unmappedNotChecked: list => `Not recognized by the scenario, so not checked: ${list}.`,
+    noVitalLog: 'No Vital Log was found, so vitals-based checks were skipped.',
+    atTime: (label, time) => `${label} at ${time}`,
+    actionsInOrder: list => `Actions in order of first use: ${list}.`,
+    treatmentsGiven: list => `Medications and fluids given: ${list}.`,
+    cancelledList: list => `Cancelled: ${list}.`,
+    warningsList: list => `Warnings logged: ${list}.`,
+    arrestCprOnly: time => `CPR was logged at ${time}, but without a Vital Log the cardiac arrest could not be confirmed.`,
+    arrestAt: time => `The patient went into cardiac arrest at ${time}.`,
+    vitalSigns: reason => `Vital signs: ${reason}.`,
+    cprStarted: time => `CPR was started at ${time}.`,
+    adrenalineGiven: times => `Adrenaline was given at ${times}.`,
+    arrestNotChecked: n =>
+      `From then on only CPR, adrenaline and drug choice were checked, so ${n === 1 ? '1 other action was' : `${n} other actions were`} not evaluated.`,
+    wentWell: list => `Rated korrekt every time they were checked: ${list}.`,
+    noIssues: 'No issues were flagged.',
+    sessionLevelOnly: n =>
+      `No individual action was flagged, but ${n === 1 ? '1 session-level finding was' : `${n} session-level findings were`} recorded:`,
+  },
+  de: {
+    htmlLang: 'de',
+    locale: 'de-DE',
+    title: 'VR-Bewertung',
+    subtitle: 'Session-Log hochladen und Feedback zu jeder Aktion erhalten',
+    scenarioAuto: 'Szenario automatisch aus der Datei erkennen',
+    scenarioListFailed: 'Die Szenarioliste konnte nicht geladen werden.',
+    evaluate: 'Auswerten',
+    hint: 'Das Szenario wird aus dem Dateikopf erkannt, außer es wird oben eines ausgewählt.',
+    download: 'Herunterladen',
+    pdfReport: 'PDF-Bericht',
+    wordReport: 'Word-Bericht',
+    preparing: 'Wird erstellt…',
+    evaluating: 'Wird ausgewertet…',
+    errNoFile: 'Bitte zuerst eine .pdf-, .docx- oder .txt-Datei auswählen.',
+    errFileType: 'Dateityp nicht unterstützt: bitte .pdf, .docx oder .txt verwenden.',
+    errWordReport: 'Der Word-Bericht konnte nicht erstellt werden',
+    errRequest: 'Anfrage fehlgeschlagen',
+    errScenarioUndetected: listFailed => `Das Szenario konnte nicht aus dem Dateikopf erkannt werden${listFailed
+      ? ', und die Szenarioliste ließ sich nicht laden. Bitte die Seite neu laden und es erneut versuchen.'
+      : '. Bitte oben ein Szenario aus der Liste wählen und erneut auswerten.'}`,
+    generated: 'Erstellt',
+    scenario: 'Szenario',
+    score: 'Score',
+    statTotal: 'Aktionen gesamt',
+    statKorrekt: 'korrekt',
+    statFlagged: 'markiert',
+    statNotEvaluated: 'nicht bewertet',
+    noVitalLogNotice: 'Kein Vital Log gefunden: Die Prüfungen anhand der Vitalwerte wurden übersprungen.',
+    unmappedList: 'Von der Szenario-Konfiguration nicht erkannt:',
+    columns: ['Zeit', 'Akteur', 'Aktion', 'Status', 'Detail', 'Feedback'],
+    filterAll: 'Alle',
+    filterGroup: 'Tabellenzeilen filtern',
+    filterEmpty: 'Keine Zeilen in dieser Kategorie.',
+    arrestRowAction: 'Herzstillstand',
+    arrestDetail: reason => `Patient im Herzstillstand: ${reason}`,
+    arrestFromCprOnly: 'CPR begonnen (kein Vital Log, daher konnte der Herzstillstand nicht anhand der Vitalwerte geprüft werden)',
+    arrestSigns: { RR: 'RR', HR: 'HR', SYS: 'systolisch' },
+    arrestSignsAt: (signs, time) => `${signs} (erster Messwert ${time})`,
+    summaryTitle: 'Zusammenfassung',
+    sections: {
+      overview: 'Überblick', done: 'Durchgeführte Maßnahmen', results: 'Erhobene Befunde',
+      arrest: 'Herzstillstand', wentWell: 'Was gut lief', review: 'Verbesserungspunkte',
+    },
+    findingLabels: {
+      INCORRECT: 'Falsche Maßnahme',
+      WRONG_DOSE: 'Adrenalin-Dosis oder Wiederholungsintervall',
+      OMISSION: 'Ausgelassene Maßnahme',
+      CORRECT_BUT_DELAYED: 'Verspätete Maßnahme',
+      CORRECT_BUT_MISORDERED: 'Reihenfolge',
+      UNNECESSARY_OR_LOW_PRIORITY: 'Nicht notwendig oder nachrangig',
+      INSUFFICIENT: 'Nicht ausreichend',
+    },
+    otherFinding: 'Sonstiger Befund',
+    and: 'und',
+    or: 'oder',
+    scenarioWorked: (scenario, moduleName) =>
+      `Bearbeitetes Szenario: ${scenario}${moduleName ? ` im Modul ${moduleName}` : ''}.`,
+    sessionLasted: duration => `Die Sitzung dauerte ${duration}.`,
+    logEndsAt: time => `Das Log endet bei ${time}.`,
+    decision: decision => `Getroffene Entscheidung: ${decision}.`,
+    tasksAssigned: (n, names) => `${n === 1 ? '1 Aufgabe wurde' : `${n} Aufgaben wurden`} an das Team übertragen (${names}).`,
+    patientSpoke: (n, time) => `Der Patient äußerte sich ${n === 1 ? 'einmal' : `${n}-mal`}, zuerst bei ${time}.`,
+    actionCounts: counts => {
+      const parts = [[counts.korrekt, 'korrekt'], [counts.flagged, 'markiert'], [counts.notEvaluated, 'nicht bewertet']]
+        .filter(([n]) => n > 0)
+        .map(([n, label]) => `${n} ${label}`);
+      if (parts.length === 0) return 'Es wurden keine Aktionen bewertet.';
+      return `Bewertung von ${counts.total} ${counts.total === 1 ? 'Aktion' : 'Aktionen'}: ${joinWithAnd(parts)}.`;
+    },
+    unmappedNotChecked: list => `Vom Szenario nicht erkannt und daher nicht geprüft: ${list}.`,
+    noVitalLog: 'Es wurde kein Vital Log gefunden, daher entfielen die Prüfungen anhand der Vitalwerte.',
+    atTime: (label, time) => `${label} bei ${time}`,
+    actionsInOrder: list => `Maßnahmen in der Reihenfolge ihres ersten Auftretens: ${list}.`,
+    treatmentsGiven: list => `Gegebene Medikamente und Infusionen: ${list}.`,
+    cancelledList: list => `Abgebrochen: ${list}.`,
+    warningsList: list => `Protokollierte Warnungen: ${list}.`,
+    arrestCprOnly: time => `CPR wurde bei ${time} protokolliert, ohne Vital Log ließ sich der Herzstillstand aber nicht bestätigen.`,
+    arrestAt: time => `Der Patient erlitt bei ${time} einen Herzstillstand.`,
+    vitalSigns: reason => `Vitalwerte: ${reason}.`,
+    cprStarted: time => `Die CPR wurde bei ${time} begonnen.`,
+    adrenalineGiven: times => `Adrenalin wurde bei ${times} gegeben.`,
+    arrestNotChecked: n =>
+      `Ab da wurden nur noch CPR, Adrenalin und die Medikamentenwahl geprüft, daher ${n === 1 ? 'wurde 1 weitere Aktion' : `wurden ${n} weitere Aktionen`} nicht bewertet.`,
+    wentWell: list => `Bei jeder Prüfung korrekt: ${list}.`,
+    noIssues: 'Es wurden keine Probleme markiert.',
+    sessionLevelOnly: n =>
+      `Keine einzelne Aktion wurde markiert, es ${n === 1 ? 'wurde aber 1 Befund' : `wurden aber ${n} Befunde`} zur gesamten Sitzung festgehalten:`,
+  },
+};
+
+function S() {
+  return STRINGS[lang];
+}
+
+const langButtons = document.querySelectorAll('.lang-switch button');
+langButtons.forEach(button => button.addEventListener('click', () => setLang(button.dataset.lang)));
+
+function setLang(value) {
+  if (!LANGS.includes(value) || value === lang) return;
+  lang = value;
+  saveLang(value);
+  applyStaticTexts();
+  if (lastResult) {
+    // Rebuild the results in the new language, on the same filter
+    const active = output.querySelector('.table-filters button[aria-pressed="true"]');
+    render(lastResult);
+    if (active && active.dataset.filter !== 'all') applyTableFilter(active.dataset.filter);
+  }
+}
+
+function downloadLabelHtml() {
+  return `${escapeHtml(S().download)} &#9662;`;
+}
+
+// The texts that are part of the page itself rather than of a result
+function applyStaticTexts() {
+  const s = S();
+  document.documentElement.lang = s.htmlLang;
+  document.title = s.title;
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = s[el.dataset.i18n]; });
+  if (scenarioOverride.disabled) scenarioOverride.title = s.scenarioListFailed;
+  if (!downloadBtn.disabled) downloadBtn.innerHTML = downloadLabelHtml();
+  downloadPdfOption.innerHTML = `${escapeHtml(s.pdfReport)}<span class="ext">.pdf</span>`;
+  downloadDocxOption.innerHTML = `${escapeHtml(s.wordReport)}<span class="ext">.docx</span>`;
+  langButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.lang === lang)));
+}
 
 fileInput.addEventListener('change', () => {
   const chosen = fileInput.files[0];
@@ -732,7 +989,7 @@ function addTimeline(log) {
     const x = position(e.time_s);
     const arrest = e.action === 'cardiac_arrest';
     const category = categoryFor(e);
-    const incorrect = rowClassFor(e.feedback, e.feedback_code) === 'incorrect';
+    const incorrect = rowClassFor(e) === 'incorrect';
     const mark = document.createElement('button');
     const kind = arrest ? 'timeline-arrest' : incorrect ? 'timeline-incorrect' : category === 'flagged' ? 'timeline-flagged' : '';
     mark.className = `timeline-mark ${kind}`.trim();
@@ -880,7 +1137,8 @@ downloadPdfOption.addEventListener('click', () => {
 function wordReportData(result) {
   return {
     ...result,
-    annotated_log: (result.annotated_log || []).map(e => ({ ...e, feedback_display: humanizeFeedback(e.feedback) })),
+    lang,
+    annotated_log: (result.annotated_log || []).map(e => ({ ...e, ...arrestRowDisplay(e, result.arrest), feedback_display: feedbackText(e) })),
     summary_sections: [...output.querySelectorAll('.student-summary section')].map(section => ({
       title: section.querySelector('h3').textContent,
       paragraphs: [...section.querySelectorAll('p')].map(p => p.textContent),
@@ -893,7 +1151,7 @@ downloadDocxOption.addEventListener('click', async () => {
   setMenuOpen(false);
   if (!lastResult) return;
   downloadBtn.disabled = true;
-  downloadBtn.textContent = 'Preparing…';
+  downloadBtn.textContent = S().preparing;
   try {
     const res = await fetch('/report/docx', {
       method: 'POST',
@@ -902,7 +1160,7 @@ downloadDocxOption.addEventListener('click', async () => {
     });
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
-      throw new Error(data.error || 'Could not create the Word report');
+      throw new Error(data.error || S().errWordReport);
     }
     const disposition = res.headers.get('Content-Disposition') || '';
     const match = disposition.match(/filename="?([^";]+)"?/);
@@ -918,19 +1176,19 @@ downloadDocxOption.addEventListener('click', async () => {
     output.insertAdjacentHTML('afterbegin', `<div class="error">${escapeHtml(err.message)}</div>`);
   } finally {
     downloadBtn.disabled = false;
-    downloadBtn.innerHTML = DOWNLOAD_LABEL;
+    downloadBtn.innerHTML = downloadLabelHtml();
   }
 });
 
 submitBtn.addEventListener('click', async () => {
   const file = fileInput.files[0];
   if (!file) {
-    output.innerHTML = '<div class="error">Choose a .pdf, .docx or .txt file first.</div>';
+    output.innerHTML = `<div class="error">${escapeHtml(S().errNoFile)}</div>`;
     return;
   }
   const endpoint = endpointFor(file);
   if (!endpoint) {
-    output.innerHTML = '<div class="error">Unsupported file type -- use .pdf, .docx or .txt.</div>';
+    output.innerHTML = `<div class="error">${escapeHtml(S().errFileType)}</div>`;
     return;
   }
 
@@ -947,7 +1205,7 @@ submitBtn.addEventListener('click', async () => {
   setDropZone('processing', file.name, 'Evaluating…');
   lastResult = null;
   setDownloadAvailable(false);
-  output.innerHTML = '<div class="loading">Evaluating…</div>';
+  output.innerHTML = `<div class="loading">${escapeHtml(S().evaluating)}</div>`;
   let evaluated = false;
 
   try {
@@ -956,13 +1214,10 @@ submitBtn.addEventListener('click', async () => {
     const data = await res.json();
     if (!res.ok) {
       // The backend's wording is for API callers, and mentions a form field this page doesn't have
-      const nextStep = scenarioOverride.disabled
-        ? "and the scenario list couldn't be loaded. Reload the page and try again."
-        : 'so choose it from the scenario list above, then evaluate again.';
       const message = /could not auto-detect scenario/.test(data.error)
-        ? `The scenario couldn't be detected from this file's header, ${nextStep}`
-        : escapeHtml(data.error || 'Request failed');
-      output.innerHTML = `<div class="error">${message}</div>`;
+        ? S().errScenarioUndetected(scenarioOverride.disabled)
+        : data.error || S().errRequest;
+      output.innerHTML = `<div class="error">${escapeHtml(message)}</div>`;
       return;
     }
     render(data);
@@ -984,46 +1239,48 @@ function render(data) {
   const log = data.annotated_log || [];
   // Excludes patient-talk rows (added by merge_patient_talk_log) 
   const actionRows = log.filter(e => e.action !== 'patient_talk' && e.action !== 'cardiac_arrest');
-  // These four filters are mutually exclusive and cover every possible
-  // feedback value, so they always sum exactly to actionRows.length.
-  // The stat grid leaves out noFeedbackCount, so its total is the sum of
-  // the three visible categories.
-  const korrektCount = actionRows.filter(e => e.feedback === 'korrekt').length;
-  const flaggedCount = actionRows.filter(e => e.feedback && e.feedback !== 'korrekt' && !e.feedback.startsWith('not evaluated')).length;
-  const notEvaluatedCount = actionRows.filter(e => e.feedback && e.feedback.startsWith('not evaluated')).length;
-  const noFeedbackCount = actionRows.filter(e => !e.feedback).length;  // Stop/Cancel/Warning/Info with nothing flagged
+  // Every row's category comes from the backend (annotate.feedback_category), so
+  // these counts, the filters and the Word report always agree. The four are
+  // mutually exclusive and sum exactly to actionRows.length. The stat grid
+  // leaves out noFeedbackCount, so its total is the sum of the three visible ones.
+  const countOf = category => actionRows.filter(e => e.category === category).length;
+  const korrektCount = countOf('korrekt');
+  const flaggedCount = countOf('flagged');
+  const notEvaluatedCount = countOf('not_evaluated');
+  const noFeedbackCount = countOf('none');  // Stop/Cancel/Warning/Info with nothing flagged
   // Distinct unmapped ACTION TYPES (e.g. 'GCS' once, even if it appears
   // 3 times) - different from notEvaluatedCount above, which counts
   // affected ROWS. Used only for the warning text below, not the stat grid.
   const unmappedTypesCount = (data.unmapped_actions || []).length;
 
+  const s = S();
   // Print-only line: just a timestamp -- the panel below already shows the scenario.
   let html = '<div class="print-only">';
-  html += `<div class="meta">Generated: ${escapeHtml(new Date().toLocaleString())}</div>`;
+  html += `<div class="meta">${s.generated}: ${escapeHtml(new Date().toLocaleString(s.locale))}</div>`;
   html += '</div>';
 
   html += '<div class="panel">';
   html += `<div style="margin-bottom:10px;font-size:0.85rem;color:var(--muted)">
-             Scenario: <strong style="color:var(--text)">${escapeHtml(data.scenario || data.scenario_id_used || '?')}</strong>`;
+             ${s.scenario}: <strong style="color:var(--text)">${escapeHtml(data.scenario || data.scenario_id_used || '?')}</strong>`;
   if (data.overall_score !== undefined) {
-    html += ` &nbsp;|&nbsp; Score: <strong style="color:var(--text)">${data.overall_score}</strong>`;
+    html += ` &nbsp;|&nbsp; ${s.score}: <strong style="color:var(--text)">${data.overall_score}</strong>`;
   }
   html += '</div>';
 
   html += '<div class="summary-grid">';
-  html += stat(actionRows.length - noFeedbackCount, 'total actions', '');
-  html += stat(korrektCount, 'korrekt', 'korrekt');
-  html += stat(flaggedCount, 'flagged', 'flagged');
-  html += stat(notEvaluatedCount, 'not evaluated', 'unmapped');
+  html += stat(actionRows.length - noFeedbackCount, s.statTotal, '');
+  html += stat(korrektCount, s.statKorrekt, 'korrekt');
+  html += stat(flaggedCount, s.statFlagged, 'flagged');
+  html += stat(notEvaluatedCount, s.statNotEvaluated, 'unmapped');
   html += '</div>';
   html += ratioBar(korrektCount, flaggedCount, notEvaluatedCount);
 
   if (data.vital_log_missing) {
-    html += '<div class="notice">No Vital Log found: vitals-based checks were skipped.</div>';
+    html += `<div class="notice">${s.noVitalLogNotice}</div>`;
   }
   if (unmappedTypesCount > 0) {
     const names = data.unmapped_actions.map(u => `<code>${escapeHtml(u.action_raw)}</code>`).join(' ');
-    html += `<div class="unmapped-list">Not recognized by the scenario config: ${names}</div>`;
+    html += `<div class="unmapped-list">${s.unmappedList} ${names}</div>`;
   }
   html += '</div>';
 
@@ -1035,17 +1292,18 @@ function render(data) {
   });
 
   html += '<div class="panel"><table><thead><tr>';
-  html += '<th>Time</th><th>Actor</th><th>Action</th><th>Status</th><th>Detail</th><th>Feedback</th>';
+  html += s.columns.map(column => `<th>${column}</th>`).join('');
   html += '</tr></thead><tbody>';
   for (const e of log) {
-    const rowClass = e.action === 'cardiac_arrest' ? 'arrest' : rowClassFor(e.feedback, e.feedback_code);
+    const rowClass = e.action === 'cardiac_arrest' ? 'arrest' : rowClassFor(e);
+    const shown = { ...e, ...arrestRowDisplay(e, data.arrest) };
     html += `<tr class="${rowClass}" data-category="${categoryFor(e)}">
       <td class="time-col">${formatTime(e.time_s)}</td>
       <td>${escapeHtml(e.actor || '')}</td>
-      <td class="action-col">${escapeHtml(e.action_raw || e.action)}</td>
+      <td class="action-col">${escapeHtml(shown.action_raw || shown.action)}</td>
       <td>${escapeHtml(e.status || '')}</td>
-      <td>${escapeHtml(e.detail || '')}</td>
-      <td class="feedback">${escapeHtml(humanizeFeedback(e.feedback))}</td>
+      <td>${escapeHtml(shown.detail || '')}</td>
+      <td class="feedback">${escapeHtml(feedbackText(e))}</td>
     </tr>`;
   }
   html += '</tbody></table></div>';
@@ -1106,17 +1364,27 @@ function stat(num, label, cls) {
   return `<div class="stat ${cls}${num === 0 ? ' zero' : ''}"><div class="num">${num}</div><div class="label">${label}</div></div>`;
 }
 
-// Most severe first, the same order annotate.py ranks finding codes in
-const FINDING_LABELS = {
-  INCORRECT: 'Incorrect action',
-  WRONG_DOSE: 'Adrenaline dose or repeat interval',
-  OMISSION: 'Omitted action',
-  CORRECT_BUT_DELAYED: 'Delayed action',
-  CORRECT_BUT_MISORDERED: 'Order of actions',
-  UNNECESSARY_OR_LOW_PRIORITY: 'Unnecessary or low priority',
-  INSUFFICIENT: 'Insufficient treatment',
-};
-const OTHER_FINDING_LABEL = 'Other finding';
+// The cardiac-arrest marker row, written from the arrest data in the current
+// language. Every other row shows the log as it is.
+function arrestRowDisplay(e, arrest) {
+  if (e.action !== 'cardiac_arrest' || !arrest) return {};
+  return { action_raw: S().arrestRowAction, detail: S().arrestDetail(arrestReason(arrest)) };
+}
+
+// e.g. 'RR 0, systolic 10 (first reading 9:34)'
+function arrestReason(arrest) {
+  const s = S();
+  if (arrest.source === 'cpr_entry') return s.arrestFromCprOnly;
+  const signs = Object.entries(arrest.vitals || {}).map(([vital, value]) => `${s.arrestSigns[vital] || vital} ${value}`);
+  return s.arrestSignsAt(signs.join(', '), formatTime(arrest.reading_time_s));
+}
+
+// Most severe first, the same order annotate.py ranks finding codes in. The
+// labels themselves are in STRINGS; only the order lives here.
+const FINDING_ORDER = [
+  'INCORRECT', 'WRONG_DOSE', 'OMISSION', 'CORRECT_BUT_DELAYED',
+  'CORRECT_BUT_MISORDERED', 'UNNECESSARY_OR_LOW_PRIORITY', 'INSUFFICIENT',
+];
 
 // Rows the summary reports separately from the list of actions done
 const TREATMENT_ACTIONS = new Set([
@@ -1126,59 +1394,49 @@ const TREATMENT_ACTIONS = new Set([
 const ORGANIZING_ACTIONS = new Set(['call_staff', 'equipment_fetch', 'patient_talk', 'cardiac_arrest']);
 
 function summaryActionLabel(e) {
-  return ACTION_LABELS[e.action] || e.action_raw || e.action;
+  return actionLabels()[e.action] || e.action_raw || e.action;
 }
 
 function joinWithAnd(items) {
   if (items.length < 2) return items.join('');
-  return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+  return `${items.slice(0, -1).join(', ')} ${S().and} ${items[items.length - 1]}`;
 }
 
 function isPrepareRow(e) {
   return (e.detail || '').toLowerCase().includes('(vorbereiten)');
 }
 
-function actionCountsSentence(counts) {
-  const parts = [[counts.korrekt, 'korrekt'], [counts.flagged, 'flagged'], [counts.notEvaluated, 'not evaluated']]
-    .filter(([n]) => n > 0)
-    .map(([n, label]) => `${n} ${n === 1 ? 'was' : 'were'} ${label}`);
-  if (parts.length === 0) return 'No actions were assessed.';
-  return `Of ${counts.total} ${counts.total === 1 ? 'action' : 'actions'}, ${joinWithAnd(parts)}.`;
-}
-
 function summaryOverview(data, log, counts) {
+  const s = S();
   const header = data.header_found || {};
   const scenario = data.scenario || data.scenario_id_used;
   const session = [];
   if (scenario) {
-    const moduleName = header.Modul ? ` in the ${escapeHtml(header.Modul)} module` : '';
-    session.push(`The student worked through the ${escapeHtml(scenario)} scenario${moduleName}.`);
+    session.push(s.scenarioWorked(escapeHtml(scenario), header.Modul ? escapeHtml(header.Modul) : ''));
   }
   if (header.Dauer) {
-    session.push(`The session lasted ${escapeHtml(header.Dauer)}.`);
+    session.push(s.sessionLasted(escapeHtml(header.Dauer)));
   } else if (log.length > 0) {
-    session.push(`The log ends at ${formatTime(Math.max(...log.map(e => e.time_s)))}.`);
+    session.push(s.logEndsAt(formatTime(Math.max(...log.map(e => e.time_s)))));
   }
-  if (header.Entscheidung) session.push(`The student's decision was ${escapeHtml(header.Entscheidung)}.`);
+  if (header.Entscheidung) session.push(s.decision(escapeHtml(header.Entscheidung)));
 
   const assignments = log.filter(e => e.action === 'call_staff' && e.status === 'start' && /^\S+ -> (?!Antwort:)/.test(e.detail || ''));
   if (assignments.length > 0) {
     const names = [...new Set(assignments.map(e => e.detail.split(' ->')[0]))].map(escapeHtml);
-    const times = assignments.length === 1 ? '1 task was' : `${assignments.length} tasks were`;
-    session.push(`${times} assigned to the team (${joinWithAnd(names)}).`);
+    session.push(s.tasksAssigned(assignments.length, joinWithAnd(names)));
   }
   const patientTalk = log.filter(e => e.action === 'patient_talk');
   if (patientTalk.length > 0) {
-    const spoke = patientTalk.length === 1 ? 'once' : `${patientTalk.length} times`;
-    session.push(`The patient spoke ${spoke}, first at ${formatTime(patientTalk[0].time_s)}.`);
+    session.push(s.patientSpoke(patientTalk.length, formatTime(patientTalk[0].time_s)));
   }
 
-  const assessment = [actionCountsSentence(counts)];
+  const assessment = [s.actionCounts(counts)];
   const unmapped = data.unmapped_actions || [];
   if (unmapped.length > 0) {
-    assessment.push(`Not recognized by the scenario, so not checked: ${unmapped.map(u => escapeHtml(u.action_raw)).join(', ')}.`);
+    assessment.push(s.unmappedNotChecked(unmapped.map(u => escapeHtml(u.action_raw)).join(', ')));
   }
-  if (data.vital_log_missing) assessment.push('No Vital Log was found, so vitals-based checks were skipped.');
+  if (data.vital_log_missing) assessment.push(s.noVitalLog);
 
   return [session, assessment]
     .filter(sentences => sentences.length > 0)
@@ -1187,6 +1445,7 @@ function summaryOverview(data, log, counts) {
 }
 
 function summaryActionsDone(log) {
+  const s = S();
   const firstUse = new Map();
   const treatments = [];
   const cancelled = [];
@@ -1196,12 +1455,12 @@ function summaryActionsDone(log) {
     const detail = escapeHtml(e.detail || '');
     const time = formatTime(e.time_s);
     if (e.status === 'cancel' || e.status === 'abbrechen') {
-      cancelled.push(detail ? `${label} at ${time}: ${detail}` : `${label} at ${time}`);
+      cancelled.push(detail ? `${s.atTime(label, time)}: ${detail}` : s.atTime(label, time));
     } else if (e.status === 'warning') {
-      warnings.push(`${label} at ${time}: ${detail}`);
+      warnings.push(`${s.atTime(label, time)}: ${detail}`);
     } else if (TREATMENT_ACTIONS.has(e.action)) {
       if (e.status === 'start' && !isPrepareRow(e)) {
-        treatments.push(`${detail.replace(/^\(Gabe\)\s*/i, '') || label} at ${time}`);
+        treatments.push(s.atTime(detail.replace(/^\(Gabe\)\s*/i, '') || label, time));
       }
     } else if (!ORGANIZING_ACTIONS.has(e.action) && !firstUse.has(e.action)) {
       // Repositioning is logged with status Info, not Start
@@ -1211,10 +1470,10 @@ function summaryActionsDone(log) {
     }
   }
   const lines = [];
-  if (firstUse.size > 0) lines.push(`Actions in order of first use: ${[...firstUse.values()].join(', ')}.`);
-  if (treatments.length > 0) lines.push(`Medications and fluids given: ${treatments.join('; ')}.`);
-  if (cancelled.length > 0) lines.push(`Cancelled: ${cancelled.join('; ')}.`);
-  if (warnings.length > 0) lines.push(`Warnings logged: ${warnings.join('; ')}.`);
+  if (firstUse.size > 0) lines.push(s.actionsInOrder([...firstUse.values()].join(', ')));
+  if (treatments.length > 0) lines.push(s.treatmentsGiven(treatments.join('; ')));
+  if (cancelled.length > 0) lines.push(s.cancelledList(cancelled.join('; ')));
+  if (warnings.length > 0) lines.push(s.warningsList(warnings.join('; ')));
   return lines.map(line => `<p>${line}</p>`).join('');
 }
 
@@ -1238,25 +1497,23 @@ function summaryResults(log) {
 
 function summaryArrest(arrest, log) {
   if (!arrest) return '';
+  const s = S();
   const time = formatTime(arrest.time_s);
   const sentences = [];
   if (arrest.source === 'cpr_entry') {
-    sentences.push(`CPR was logged at ${time}, but without a Vital Log the cardiac arrest could not be confirmed.`);
+    sentences.push(s.arrestCprOnly(time));
   } else {
-    sentences.push(`The patient went into cardiac arrest at ${time}.`);
-    if (arrest.reason) sentences.push(`Vital signs: ${escapeHtml(arrest.reason)}.`);
+    sentences.push(s.arrestAt(time));
+    sentences.push(s.vitalSigns(escapeHtml(arrestReason(arrest))));
     const inArrest = log.filter(e => e.status === 'start' && e.time_s >= arrest.time_s);
     const cpr = inArrest.find(e => e.action === 'cpr');
-    if (cpr) sentences.push(`CPR was started at ${formatTime(cpr.time_s)}.`);
+    if (cpr) sentences.push(s.cprStarted(formatTime(cpr.time_s)));
     const adrenaline = inArrest.filter(e => e.action === 'epinephrine' && !isPrepareRow(e));
     if (adrenaline.length > 0) {
-      sentences.push(`Adrenaline was given at ${joinWithAnd(adrenaline.map(e => formatTime(e.time_s)))}.`);
+      sentences.push(s.adrenalineGiven(joinWithAnd(adrenaline.map(e => formatTime(e.time_s)))));
     }
-    const notChecked = log.filter(e => (e.feedback || '').startsWith('not evaluated - patient in cardiac arrest')).length;
-    if (notChecked > 0) {
-      const actions = notChecked === 1 ? '1 other action was' : `${notChecked} other actions were`;
-      sentences.push(`From then on only CPR, adrenaline and drug choice were checked, so ${actions} not evaluated.`);
-    }
+    const notChecked = log.filter(e => (e.messages || []).some(m => m.msg === 'not_evaluated_arrest')).length;
+    if (notChecked > 0) sentences.push(s.arrestNotChecked(notChecked));
   }
   return `<p>${sentences.join(' ')}</p>`;
 }
@@ -1264,31 +1521,28 @@ function summaryArrest(arrest, log) {
 function summaryWentWell(log) {
   const byAction = new Map();
   for (const e of log) {
-    if (ORGANIZING_ACTIONS.has(e.action) || !e.feedback || e.feedback.startsWith('not evaluated')) continue;
+    // Only rows a rule actually checked
+    if (ORGANIZING_ACTIONS.has(e.action) || (e.category !== 'korrekt' && e.category !== 'flagged')) continue;
     const entry = byAction.get(e.action) || { label: summaryActionLabel(e), alwaysKorrekt: true };
-    if (e.feedback !== 'korrekt') entry.alwaysKorrekt = false;
+    if (e.category !== 'korrekt') entry.alwaysKorrekt = false;
     byAction.set(e.action, entry);
   }
   const labels = [...byAction.values()].filter(a => a.alwaysKorrekt).map(a => escapeHtml(a.label));
-  return labels.length > 0 ? `<p>Rated korrekt every time they were checked: ${labels.join(', ')}.</p>` : '';
+  return labels.length > 0 ? `<p>${S().wentWell(labels.join(', '))}</p>` : '';
 }
 
 // Lists the findings themselves, not just the flagged rows: they don't line up
 // one to one, and some findings have no row at all (e.g. an arrest with no CPR).
 // Only a session with no findings either is described as having no issues.
 function summaryPointsToReview(findings, flaggedCount) {
-  if (findings.length === 0) return flaggedCount > 0 ? '' : '<p>No issues were flagged.</p>';
-  const severity = Object.keys(FINDING_LABELS);
-  const rank = f => (severity.includes(f.code) ? severity.indexOf(f.code) : severity.length);
+  const s = S();
+  if (findings.length === 0) return flaggedCount > 0 ? '' : `<p>${s.noIssues}</p>`;
+  const rank = f => (FINDING_ORDER.includes(f.code) ? FINDING_ORDER.indexOf(f.code) : FINDING_ORDER.length);
   const items = [...findings]
     .sort((a, b) => rank(a) - rank(b))
-    .map(f => `<li><strong>${FINDING_LABELS[f.code] || OTHER_FINDING_LABEL}:</strong> ${escapeHtml(humanizeFeedback(f.note))}</li>`)
+    .map(f => `<li><strong>${s.findingLabels[f.code] || s.otherFinding}:</strong> ${escapeHtml(messagesText([f]))}</li>`)
     .join('');
-  let intro = '';
-  if (flaggedCount === 0) {
-    const recorded = findings.length === 1 ? '1 session-level finding was' : `${findings.length} session-level findings were`;
-    intro = `<p>No individual action was flagged, but ${recorded} recorded:</p>`;
-  }
+  const intro = flaggedCount === 0 ? `<p>${s.sessionLevelOnly(findings.length)}</p>` : '';
   return `${intro}<ul>${items}</ul>`;
 }
 
@@ -1297,19 +1551,20 @@ function summaryPointsToReview(findings, flaggedCount) {
 // with no header still gets a valid summary.
 function buildStudentSummary(data, counts) {
   const log = data.annotated_log || [];
+  const s = S();
   const sections = [
-    ['Overview', summaryOverview(data, log, counts)],
-    ['What was done', summaryActionsDone(log)],
-    ['Results recorded', summaryResults(log)],
-    ['Cardiac arrest', summaryArrest(data.arrest, log)],
-    ['What went well', summaryWentWell(log)],
-    ['Points to review', summaryPointsToReview(data.findings || [], counts.flagged)],
+    [s.sections.overview, summaryOverview(data, log, counts)],
+    [s.sections.done, summaryActionsDone(log)],
+    [s.sections.results, summaryResults(log)],
+    [s.sections.arrest, summaryArrest(data.arrest, log)],
+    [s.sections.wentWell, summaryWentWell(log)],
+    [s.sections.review, summaryPointsToReview(data.findings || [], counts.flagged)],
   ];
   const body = sections
     .filter(([, html]) => html)
     .map(([title, html]) => `<section><h3>${title}</h3><div class="summary-body">${html}</div></section>`)
     .join('');
-  return `<div class="panel student-summary"><h2>Student Summary</h2><div class="summary-body">${body}</div></div>`;
+  return `<div class="panel student-summary"><h2>${s.summaryTitle}</h2><div class="summary-body">${body}</div></div>`;
 }
 
 // The list stays on auto-detect if the scenarios can't be loaded, which still
@@ -1324,28 +1579,29 @@ async function loadScenarioOptions() {
       .forEach(s => scenarioOverride.add(new Option(s.display_name, s.scenario_id)));
   } catch (err) {
     scenarioOverride.disabled = true;
-    scenarioOverride.title = 'The scenario list could not be loaded.';
+    scenarioOverride.title = S().scenarioListFailed;
   }
 }
 loadScenarioOptions();
 
-function rowClassFor(feedback, code) {
-  if (!feedback) return '';
-  if (feedback === 'korrekt') return 'korrekt';
-  if (feedback.startsWith('not evaluated')) return 'not-evaluated';
-  if (code === 'INCORRECT') return 'incorrect';
-  return 'flagged';
+// Row colors by category. Same colors as _row_style() in docx_report.py.
+function rowClassFor(e) {
+  if (e.category === 'korrekt') return 'korrekt';
+  if (e.category === 'not_evaluated') return 'not-evaluated';
+  if (e.category === 'flagged') return e.feedback_code === 'INCORRECT' ? 'incorrect' : 'flagged';
+  return '';
 }
 
 function addTableFilters(korrektCount, flaggedCount, notEvaluatedCount) {
   const panel = output.querySelector('table').closest('.panel');
-  panel.insertAdjacentHTML('afterbegin', `<div class="table-filters" role="group" aria-label="Filter table rows">
-    ${filterButton('all', 'All')}
-    ${filterButton('korrekt', `korrekt (${korrektCount})`)}
-    ${filterButton('flagged', `flagged (${flaggedCount})`)}
-    ${filterButton('not-evaluated', `not evaluated (${notEvaluatedCount})`)}
+  const s = S();
+  panel.insertAdjacentHTML('afterbegin', `<div class="table-filters" role="group" aria-label="${s.filterGroup}">
+    ${filterButton('all', s.filterAll)}
+    ${filterButton('korrekt', `${s.statKorrekt} (${korrektCount})`)}
+    ${filterButton('flagged', `${s.statFlagged} (${flaggedCount})`)}
+    ${filterButton('not-evaluated', `${s.statNotEvaluated} (${notEvaluatedCount})`)}
   </div>`);
-  panel.insertAdjacentHTML('beforeend', '<div class="filter-empty hidden">No rows in this category.</div>');
+  panel.insertAdjacentHTML('beforeend', `<div class="filter-empty hidden">${s.filterEmpty}</div>`);
 }
 
 // Rebuilds each stat card as a button that shows its rows in the table.
@@ -1390,14 +1646,13 @@ function filterButton(filter, label) {
   return `<button data-filter="${filter}" aria-pressed="${filter === 'all'}">${label}</button>`;
 }
 
-// The filter a table row belongs to, by the same rules as the stat cards. Rows
-// with no feedback only show under All. The arrest marker isn't counted as an
-// action, but a finding on it (e.g. no CPR was started) still belongs in flagged.
+// The filter a table row belongs to: its category, as the stat cards count it.
+// Rows with no feedback only show under All. The arrest marker isn't counted as
+// an action, but a finding on it (e.g. no CPR was started) still belongs in flagged.
+const FILTER_FOR_CATEGORY = { korrekt: 'korrekt', flagged: 'flagged', not_evaluated: 'not-evaluated' };
+
 function categoryFor(e) {
-  if (!e.feedback) return '';
-  if (e.feedback === 'korrekt') return 'korrekt';
-  if (e.feedback.startsWith('not evaluated')) return 'not-evaluated';
-  return 'flagged';
+  return FILTER_FOR_CATEGORY[e.category] || '';
 }
 
 const themeToggle = document.getElementById('themeToggle');
@@ -1436,7 +1691,7 @@ function formatTime(t) {
   return `${m}:${s}`;
 }
 
-// Display names for the action codes and vital signs quoted in feedback notes
+// Display names for the action codes and vital signs in the feedback sentences
 const ACTION_LABELS = {
   abdomen_palpation: 'abdominal palpation',
   address_patient: 'addressing the patient',
@@ -1486,6 +1741,57 @@ const ACTION_LABELS = {
   undress_patient: 'undressing the patient',
   wells_genfer_score: 'Wells/Genfer score',
 };
+const ACTION_LABELS_DE = {
+  abdomen_palpation: 'Palpation des Abdomens',
+  address_patient: 'Ansprache des Patienten',
+  airway_management: 'Atemwegsmanagement',
+  aspirin: 'Aspirin',
+  auscultation: 'Auskultation',
+  bga_durchführen: 'BGA',
+  blood_draw_abg: 'Blutentnahme',
+  blood_glucose_measurement: 'Blutzuckermessung',
+  bp_cuff: 'Blutdruckmessung',
+  call_staff: 'NPC beauftragen',
+  check_breathing: 'Atemkontrolle',
+  chest_palpation: 'Palpation des Thorax',
+  cpr: 'CPR',
+  defibrillator: 'Defibrillator',
+  dextrose_tablets: 'orale Glukose',
+  ecg_12lead: '12-Kanal-EKG',
+  ecg_3lead: '3-Kanal-EKG',
+  epinephrine: 'Adrenalin',
+  equipment_fetch: 'Gegenstand holen',
+  gcs_check: 'GCS-Erhebung',
+  glucose_administration: 'Glukosegabe',
+  infusion: 'Infusion',
+  intubation: 'Intubation',
+  iv_placement: 'PVK-Anlage',
+  juice: 'Saft',
+  ketamine: 'Ketamin',
+  leave_room: 'Verlassen des Raums',
+  long_bone_palpation: 'Palpation der Röhrenknochen',
+  medication_unspecified: 'Medikament',
+  midazolam: 'Midazolam',
+  monitoring: 'Monitoring',
+  neuro_exam: 'neurologische Untersuchung',
+  norepinephrine: 'Noradrenalin',
+  oxygen: 'Sauerstoffgabe',
+  palpation_unspecified: 'Palpation',
+  patch_removal: 'Pflaster entfernen',
+  pelvis_palpation: 'Palpation des Beckens',
+  ppsb: 'PPSB',
+  pulse_check: 'Pulskontrolle',
+  pulse_ox: 'Pulsoxymetrie',
+  recap: 'ReCap',
+  repositioning: 'Umlagerung',
+  sufentanil: 'Sufentanil',
+  temperature_check: 'Temperaturmessung',
+  transfusion: 'Transfusion',
+  troponin_test: 'Troponin-Test',
+  ultrasound: 'Ultraschall',
+  undress_patient: 'Entkleiden des Patienten',
+  wells_genfer_score: 'Wells-/Genfer-Score',
+};
 const VITAL_LABELS = {
   OXY: 'oxygen saturation',
   SYS: 'systolic blood pressure',
@@ -1495,103 +1801,172 @@ const VITAL_LABELS = {
   RR: 'respiratory rate',
   GCS: 'GCS',
 };
+// With their article, since they open a sentence
+const VITAL_LABELS_DE = {
+  OXY: 'die Sauerstoffsättigung',
+  SYS: 'der systolische Blutdruck',
+  DIA: 'der diastolische Blutdruck',
+  MEAN: 'der arterielle Mitteldruck',
+  HR: 'die Herzfrequenz',
+  RR: 'die Atemfrequenz',
+  GCS: 'der GCS',
+};
+
+function actionLabels() {
+  return lang === 'de' ? ACTION_LABELS_DE : ACTION_LABELS;
+}
 
 function actionLabel(code) {
-  return ACTION_LABELS[code] || code.replace(/_/g, ' ');
+  return actionLabels()[code] || code.replace(/_/g, ' ');
 }
 
 function vitalLabel(code) {
-  return VITAL_LABELS[code] || code;
-}
-
-// "['pulse_ox', 'oxygen']" -> ['pulse oximetry', 'oxygen']
-function listedActions(list) {
-  return [...list.matchAll(/'([^'\s]+)'/g)].map(m => actionLabel(m[1]));
+  return (lang === 'de' ? VITAL_LABELS_DE : VITAL_LABELS)[code] || code;
 }
 
 function joinWithOr(labels) {
   if (labels.length < 2) return labels.join('');
-  return `${labels.slice(0, -1).join(', ')} or ${labels[labels.length - 1]}`;
+  return `${labels.slice(0, -1).join(', ')} ${S().or} ${labels[labels.length - 1]}`;
 }
 
-function noneGiven(labels) {
-  if (labels.length === 1) return `${labels[0]} was not given`;
-  if (labels.length === 2) return `neither ${labels[0]} nor ${labels[1]} was given`;
-  return `none of ${joinWithOr(labels)} was given`;
+// A number from the backend for display: 25.0 -> '25', 9.1 -> '9.1' (German '9,1')
+function num(value) {
+  const text = String(Number(value));
+  return lang === 'de' ? text.replace('.', ',') : text;
 }
 
-// Parsed values are floats: '25.0' -> '25', while '9.1' stays as it is
-function trimNumber(value) {
-  return value.replace(/\.0+$/, '');
+function interval(p) {
+  return `${p.min_interval_min}-${p.max_interval_min} min`;
 }
 
-// One rewrite per note template in app/models. A '; ' left in the result
-// becomes a sentence break in humanizeFeedback(), so a replacement can use it
-// to end a sentence. Several notes can share a cell, joined with '; ', so no
-// pattern may match across one: times, lists and codes are matched exactly.
-const FEEDBACK_REWRITES = [
-  [/'([^'\s]+)' \((\w)\) should follow '([^'\s]+)' \((\w)\) per ABCDE order, but occurred before it at (\d+:\d{2})/g,
-    (_, a, aStep, b, bStep, time) => `${actionLabel(a)} was started at ${time}, before ${actionLabel(b)}; the ABCDE order puts ${bStep} steps before ${aStep} steps`],
-  [/expected one of (\[[^\]]*\]) early in the session, but none were ever logged/g,
-    (_, list) => {
-      const labels = listedActions(list);
-      const none = labels.length === 1 ? 'it was not' : labels.length === 2 ? 'neither was' : 'none of these was';
-      return `${joinWithOr(labels)} was expected early in the session, but ${none} logged`;
-    }],
-  [/'([^'\s]+)' should be among the first actions, but occurred at position (\d+) \((\d+:\d{2})\)/g,
-    (_, a, position, time) => `${actionLabel(a)} should be among the first actions, but it was entry ${position} in the log, at ${time}`],
-  [/(\w+) became (critically abnormal|abnormal) at (\d+:\d{2}); '([^'\s]+)' didn't follow until (\d+:\d{2}) \((\d+)s later, expected within ~(\d+)s for a severity (\d+) scenario\)/g,
-    (_, vital, level, time, a, responseTime, delay, limit, severity) => `${vitalLabel(vital)} became ${level} at ${time}, but ${actionLabel(a)} did not follow until ${responseTime}; that was ${delay} seconds later, and a severity ${severity} scenario expects it within about ${limit} seconds`],
-  [/(\w+) became (critically abnormal|abnormal) at (\d+:\d{2}) but none of (\[[^\]]*\]) were given during the session/g,
-    (_, vital, level, time, list) => `${vitalLabel(vital)} became ${level} at ${time}, but ${noneGiven(listedActions(list))} during the session`],
-  [/'([^'\s]+)' occurred before any of (\[[^\]]*\]); expected to follow them/g,
-    (_, a, list) => {
-      const labels = listedActions(list);
-      if (labels.length === 1) return `${actionLabel(a)} was started before ${labels[0]}, but it should follow it`;
-      const before = labels.length === 2 ? 'either' : 'any of';
-      return `${actionLabel(a)} was started before ${before} ${joinWithOr(labels)}, but it should follow them`;
-    }],
-  [/oxygen flow set to (\d+(?:\.\d+)?)L\/min, but a critically unstable patient should receive >(\d+(?:\.\d+)?)L\/min via mask/g,
-    (_, flow, minimum) => `oxygen flow was set to ${trimNumber(flow)} L/min, but a critically unstable patient should receive more than ${trimNumber(minimum)} L/min via mask`],
-  [/blood glucose was critically low; oral glucose is not sufficient - IV glucose\/infusion is expected instead/g,
-    'blood glucose was critically low, and oral glucose is not sufficient; IV glucose or an infusion is expected instead'],
-  [/ \(BZ=(\d+(?:\.\d+)?)mg\/dl at (\d+:\d{2})\)/g,
-    (_, value, time) => `; blood glucose was ${trimNumber(value)} mg/dl at ${time}`],
-  [/BZ=(\d+(?:\.\d+)?)mg\/dl is critically low but no glucose was administered by any route afterward/g,
-    (_, value) => `blood glucose of ${trimNumber(value)} mg/dl is critically low, but no glucose was given by any route afterward`],
-  [/not evaluated - patient in cardiac arrest/g, 'not evaluated, because the patient was in cardiac arrest'],
-  [/not evaluated - CPR was logged, but/g, 'not evaluated, because CPR was logged but'],
-  [/not evaluated - /g, 'not evaluated, because '],
-  [/it is wrong \(norepinephrine is the appropriate pressor\)/g, 'it is wrong, and norepinephrine is the appropriate pressor'],
-  [/giving fluids were considered first, before giving noradrenaline \(fluids given so far: (\d+(?:\.\d+)?) ml, at least (\d+(?:\.\d+)?) ml expected\)/g,
-    (_, given, minimum) => `fluids should be considered before giving noradrenaline; ${trimNumber(given)} ml had been given so far, and at least ${trimNumber(minimum)} ml is expected`],
-  [/an unconscious patient \(GCS <= (\d+(?:\.\d+)?)\); GCS was (\d+(?:\.\d+)?)/g,
-    (_, limit, gcs) => `an unconscious patient with a GCS of ${trimNumber(limit)} or lower, but the GCS was ${trimNumber(gcs)}`],
-  [/adrenaline in cardiac arrest is (\d+(?:\.\d+)?) mg \(given: (\d+(?:\.\d+)?) mg\)/g,
-    (_, dose, given) => `adrenaline in cardiac arrest is ${trimNumber(dose)} mg, but ${trimNumber(given)} mg was given`],
-  [/no adrenaline was given during cardiac arrest \(([^)]*) is expected\)/g,
-    (_, expected) => `no adrenaline was given during cardiac arrest, and ${expected} is expected`],
-  [/first adrenaline dose given (\d+) s after CPR started; expected within (\d+) s/g,
-    (_, delay, limit) => `the first adrenaline dose was given ${delay} s after CPR started, but it is expected within ${limit} s`],
-  [/not indicated during CPR; adrenaline 1 mg every 3-5 min is/g, 'not indicated during CPR, but adrenaline 1 mg every 3-5 min is'],
-  [/not necessary in this scenario \(Wells\/Genfer is a PE risk score\)/g, 'not necessary in this scenario, since Wells/Genfer is a PE risk score'],
-];
+// The sentence for each message id the backend sends (see _messages() in
+// annotate.py), in both languages. params hold the values; *_s are seconds.
+// A '; ' in a sentence becomes a sentence break in messagesText().
+const MESSAGES = {
+  en: {
+    first_action_missing: p => {
+      const none = p.expected.length === 1 ? 'it was not' : p.expected.length === 2 ? 'neither was' : 'none of these was';
+      return `${joinWithOr(p.expected.map(actionLabel))} was expected early in the session, but ${none} logged`;
+    },
+    first_action_late: p =>
+      `${actionLabel(p.action)} should be among the first actions, but it was entry ${p.position} in the log, at ${formatTime(p.time_s)}`,
+    abcde_order: p =>
+      `${actionLabel(p.action)} was started at ${formatTime(p.time_s)}, before ${actionLabel(p.before)}; the ABCDE order puts ${p.before_step} steps before ${p.step} steps`,
+    vital_treated_late: p =>
+      `${vitalLabel(p.vital)} became ${p.critical ? 'critically abnormal' : 'abnormal'} at ${formatTime(p.since_s)}, but ${actionLabel(p.action)} did not follow until ${formatTime(p.time_s)}; that was ${p.delay_s} seconds later, and a severity ${p.severity} scenario expects it within about ${p.window_s} seconds`,
+    vital_not_treated: p => {
+      const labels = p.expected.map(actionLabel);
+      const none = labels.length === 1 ? `${labels[0]} was not given`
+        : labels.length === 2 ? `neither ${labels[0]} nor ${labels[1]} was given`
+          : `none of ${joinWithOr(labels)} was given`;
+      return `${vitalLabel(p.vital)} became ${p.critical ? 'critically abnormal' : 'abnormal'} at ${formatTime(p.since_s)}, but ${none} during the session`;
+    },
+    must_follow: p => {
+      const labels = p.after.map(actionLabel);
+      if (labels.length === 1) return `${actionLabel(p.action)} was started before ${labels[0]}, but it should follow it`;
+      return `${actionLabel(p.action)} was started before ${labels.length === 2 ? 'either' : 'any of'} ${joinWithOr(labels)}, but it should follow them`;
+    },
+    oxygen_flow_low: p =>
+      `oxygen flow was set to ${num(p.flow)} L/min, but a critically unstable patient should receive more than ${num(p.minimum)} L/min via mask`,
+    oral_glucose_insufficient: p =>
+      `blood glucose was critically low, and oral glucose is not sufficient; IV glucose or an infusion is expected instead; blood glucose was ${num(p.bz)} mg/dl at ${formatTime(p.time_s)}`,
+    glucose_not_given: p =>
+      `blood glucose of ${num(p.bz)} mg/dl is critically low, but no glucose was given by any route afterward`,
+    'low_value.wells_genfer_score': () => 'not necessary in this scenario, since Wells/Genfer is a PE risk score',
+    'low_value.patch_removal': () => 'correct decision, but secondary priority compared to the core ABCDE steps',
+    'low_value.ultrasound': () => 'correct but not strictly required in this scenario',
+    not_evaluated_unknown: () => "not evaluated, because this action isn't recognized by the current scenario config, so no rule could check it",
+    not_evaluated_arrest: () =>
+      'not evaluated, because the patient was in cardiac arrest; only CPR, adrenaline and drug choice are checked in the resuscitation phase',
+    not_evaluated_cpr: () => 'not evaluated, because CPR was logged but the vitals show no cardiac arrest',
+    adrenaline_with_circulation: () =>
+      'adrenaline is only indicated during cardiac arrest; while the patient has a circulation it is wrong, and norepinephrine is the appropriate pressor',
+    fluids_before_norepinephrine: p =>
+      `fluids should be considered before giving noradrenaline; ${num(p.given_ml)} ml had been given so far, and at least ${num(p.minimum_ml)} ml is expected`,
+    induction_when_conscious: p =>
+      `induction drugs are only indicated for an unconscious patient with a GCS of ${num(p.maximum)} or lower, but the GCS was ${num(p.gcs)}`,
+    cpr_missing: () => 'no CPR was started although the patient was in cardiac arrest',
+    cpr_late: p => `CPR started ${p.delay_s} s after the arrest signs appeared; it is expected within ${p.limit_s} s`,
+    adrenaline_dose: p => `adrenaline in cardiac arrest is ${num(p.dose_mg)} mg, but ${num(p.given_mg)} mg was given`,
+    adrenaline_missing: p =>
+      `no adrenaline was given during cardiac arrest, and ${num(p.dose_mg)} mg every ${interval(p)} is expected`,
+    adrenaline_first_late: p =>
+      `the first adrenaline dose was given ${p.delay_s} s after CPR started, but it is expected within ${p.limit_s} s`,
+    adrenaline_repeated_early: p =>
+      `adrenaline was repeated only ${p.gap_s} s after the previous dose; the interval should be ${interval(p)}`,
+    adrenaline_repeated_late: p =>
+      `adrenaline was repeated ${p.gap_s} s after the previous dose; the interval should be ${interval(p)}`,
+    adrenaline_overdue: p =>
+      `the next adrenaline dose was overdue; the last dose was at ${formatTime(p.last_s)}, and a new dose is due every ${interval(p)}`,
+    norepinephrine_in_arrest: () => 'norepinephrine is not indicated during CPR, but adrenaline 1 mg every 3-5 min is',
+    induction_in_arrest: () => 'no induction drugs are needed during cardiac arrest',
+  },
+  de: {
+    first_action_missing: p => {
+      const none = p.expected.length === 1 ? 'das wurde nicht' : p.expected.length === 2 ? 'keines von beiden wurde' : 'nichts davon wurde';
+      return `${joinWithOr(p.expected.map(actionLabel))} wurde früh in der Sitzung erwartet, aber ${none} protokolliert`;
+    },
+    first_action_late: p =>
+      `${actionLabel(p.action)} sollte zu den ersten Maßnahmen gehören, war aber erst Eintrag ${p.position} im Log, bei ${formatTime(p.time_s)}`,
+    abcde_order: p =>
+      `${actionLabel(p.action)} wurde bei ${formatTime(p.time_s)} begonnen, also vor ${actionLabel(p.before)}; nach dem ABCDE-Schema kommen ${p.before_step}-Schritte vor ${p.step}-Schritten`,
+    vital_treated_late: p =>
+      `${vitalLabel(p.vital)} war ab ${formatTime(p.since_s)} ${p.critical ? 'kritisch auffällig' : 'auffällig'}, ${actionLabel(p.action)} folgte aber erst bei ${formatTime(p.time_s)}; das waren ${p.delay_s} Sekunden, und bei einem Szenario mit Schweregrad ${p.severity} wird die Reaktion innerhalb von etwa ${p.window_s} Sekunden erwartet`,
+    vital_not_treated: p => {
+      const labels = p.expected.map(actionLabel);
+      const none = labels.length === 1 ? `wurde ${labels[0]} nicht durchgeführt`
+        : labels.length === 2 ? `wurde weder ${labels[0]} noch ${labels[1]} durchgeführt`
+          : `wurde keine der Maßnahmen ${joinWithOr(labels)} durchgeführt`;
+      return `${vitalLabel(p.vital)} war ab ${formatTime(p.since_s)} ${p.critical ? 'kritisch auffällig' : 'auffällig'}, aber während der Sitzung ${none}`;
+    },
+    must_follow: p => {
+      const labels = p.after.map(actionLabel);
+      if (labels.length === 1) return `${actionLabel(p.action)} wurde vor ${labels[0]} begonnen, sollte aber erst danach folgen`;
+      return `${actionLabel(p.action)} wurde vor ${joinWithAnd(labels)} begonnen, sollte aber erst nach einer dieser Maßnahmen folgen`;
+    },
+    oxygen_flow_low: p =>
+      `der Sauerstofffluss war auf ${num(p.flow)} L/min eingestellt, ein kritisch instabiler Patient sollte aber mehr als ${num(p.minimum)} L/min über eine Maske erhalten`,
+    oral_glucose_insufficient: p =>
+      `der Blutzucker war kritisch niedrig, orale Glukose reicht dann nicht aus; erwartet wird stattdessen i.v. Glukose oder eine Infusion; gemessener Blutzucker: ${num(p.bz)} mg/dl bei ${formatTime(p.time_s)}`,
+    glucose_not_given: p =>
+      `ein Blutzucker von ${num(p.bz)} mg/dl ist kritisch niedrig, danach wurde aber auf keinem Weg Glukose gegeben`,
+    'low_value.wells_genfer_score': () => 'in diesem Szenario nicht notwendig, da Wells/Genfer ein Risikoscore für die Lungenembolie ist',
+    'low_value.patch_removal': () => 'richtige Entscheidung, aber nachrangig gegenüber den zentralen ABCDE-Schritten',
+    'low_value.ultrasound': () => 'korrekt, aber in diesem Szenario nicht zwingend erforderlich',
+    not_evaluated_unknown: () => 'nicht bewertet, da die Szenario-Konfiguration diese Aktion nicht kennt und keine Regel sie prüfen konnte',
+    not_evaluated_arrest: () =>
+      'nicht bewertet, da sich der Patient im Herzstillstand befand; in der Reanimationsphase werden nur CPR, Adrenalin und die Medikamentenwahl geprüft',
+    not_evaluated_cpr: () => 'nicht bewertet, da CPR protokolliert wurde, die Vitalwerte aber keinen Herzstillstand zeigen',
+    adrenaline_with_circulation: () =>
+      'Adrenalin ist nur im Herzstillstand indiziert; solange der Patient einen Kreislauf hat, ist es falsch, der geeignete Vasopressor ist Noradrenalin',
+    fluids_before_norepinephrine: p =>
+      `vor der Gabe von Noradrenalin sollte zuerst Volumen gegeben werden; bisher wurden ${num(p.given_ml)} ml gegeben, erwartet werden mindestens ${num(p.minimum_ml)} ml`,
+    induction_when_conscious: p =>
+      `Narkosemedikamente sind nur bei einem bewusstlosen Patienten mit einem GCS von ${num(p.maximum)} oder niedriger indiziert; der GCS lag bei ${num(p.gcs)}`,
+    cpr_missing: () => 'trotz Herzstillstand wurde keine CPR begonnen',
+    cpr_late: p => `die CPR begann ${p.delay_s} s nach den ersten Zeichen des Herzstillstands; erwartet wird sie innerhalb von ${p.limit_s} s`,
+    adrenaline_dose: p => `die Adrenalin-Dosis im Herzstillstand beträgt ${num(p.dose_mg)} mg, gegeben wurden ${num(p.given_mg)} mg`,
+    adrenaline_missing: p =>
+      `im Herzstillstand wurde kein Adrenalin gegeben; erwartet werden ${num(p.dose_mg)} mg alle ${interval(p)}`,
+    adrenaline_first_late: p =>
+      `die erste Adrenalin-Dosis wurde ${p.delay_s} s nach CPR-Beginn gegeben; erwartet wird sie innerhalb von ${p.limit_s} s`,
+    adrenaline_repeated_early: p =>
+      `Adrenalin wurde schon ${p.gap_s} s nach der vorherigen Dosis wiederholt; das Intervall sollte ${interval(p)} betragen`,
+    adrenaline_repeated_late: p =>
+      `Adrenalin wurde erst ${p.gap_s} s nach der vorherigen Dosis wiederholt; das Intervall sollte ${interval(p)} betragen`,
+    adrenaline_overdue: p =>
+      `die nächste Adrenalin-Dosis war überfällig; die letzte Dosis wurde bei ${formatTime(p.last_s)} gegeben, fällig ist eine neue alle ${interval(p)}`,
+    norepinephrine_in_arrest: () => 'Noradrenalin ist während der CPR nicht indiziert, angezeigt ist Adrenalin 1 mg alle 3-5 min',
+    induction_in_arrest: () => 'im Herzstillstand werden keine Narkosemedikamente benötigt',
+  },
+};
 
-// Display text for a feedback note. The raw note stays untouched on the event:
-// rowClassFor() and the Word report both depend on it.
-function humanizeFeedback(raw) {
-  if (!raw) return '';
-  if (raw === 'korrekt') return raw;
-  let text = String(raw);
-  for (const [pattern, replacement] of FEEDBACK_REWRITES) {
-    text = text.replace(pattern, replacement);
-  }
-  // A note with no rewrite above still loses its brackets and quoted codes
-  text = text
-    .replace(/'([^'\s]+)'/g, (_, code) => actionLabel(code))
-    .replace(/\b[a-z0-9]+(?:_[a-z0-9]+)+\b/g, actionLabel)
-    .replace(/[[\]{}()]/g, '');
-  return text
+// Display text for a list of messages (a row's, or a single finding's). An id
+// with no sentence above falls back to the backend's English note.
+function messagesText(messages) {
+  return messages
+    .map(m => (MESSAGES[lang][m.msg] ? MESSAGES[lang][m.msg](m.params || {}) : m.note || ''))
+    .join('; ')
     .split(/;\s+/)
     .map(sentence => sentence.trim())
     .filter(Boolean)
@@ -1636,10 +2011,17 @@ function sharePercent(count, total) {
   return `${percent}%`;
 }
 
+// The Feedback column's text for a row
+function feedbackText(e) {
+  if (e.category === 'korrekt') return 'korrekt';
+  return e.messages ? messagesText(e.messages) : e.feedback || '';
+}
+
+const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+
+// Plain string escaping (no DOM), so the text functions also run in the tests
 function escapeHtml(s) {
-  const div = document.createElement('div');
-  div.textContent = s == null ? '' : String(s);
-  return div.innerHTML;
+  return (s == null ? '' : String(s)).replace(/[&<>"']/g, c => HTML_ESCAPES[c]);
 }
 
 // Final touches on the rendered results: quieter secondary rows, a table that
@@ -1648,7 +2030,7 @@ function polishResults(log) {
   output.querySelectorAll('tbody tr').forEach((row, i) => {
     const e = log[i];
     if (e.action === 'patient_talk') row.classList.add('patient-talk');
-    else if (!e.feedback && e.action !== 'cardiac_arrest') row.classList.add('no-feedback');
+    else if (e.category === 'none' && e.action !== 'cardiac_arrest') row.classList.add('no-feedback');
   });
   const table = output.querySelector('table');
   const scroller = document.createElement('div');
@@ -1668,6 +2050,8 @@ output.addEventListener('click', (e) => {
   toggle.setAttribute('aria-expanded', String(!expanded));
   toggle.parentElement.nextElementSibling.classList.toggle('collapsed', expanded);
 });
+
+applyStaticTexts();
 </script>
 </body>
 </html>

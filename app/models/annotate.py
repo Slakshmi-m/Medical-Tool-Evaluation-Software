@@ -32,6 +32,19 @@ CPR_WITHOUT_ARREST_NOTE = "not evaluated - CPR was logged, but the vitals show n
 NON_ACTION_ROWS = {"patient_talk", ARREST_MARKER_ACTION}
 
 
+def _messages(findings: list[dict]) -> list[dict]:
+    """A row's feedback as data: per finding its message id and values (the
+    page writes the sentence from these, in German or English) plus the
+    English note as a fallback for a finding without an id."""
+    return [
+        {"msg": f.get("msg"), "params": f.get("params", {}), "note": f["note"]} for f in findings
+    ]
+
+
+def _not_evaluated(msg: str, note: str) -> list[dict]:
+    return [{"msg": msg, "params": {}, "note": note}]
+
+
 def build_annotated_log(
     events: list[dict], findings: list[dict], config: dict, arrest: dict | None = None
 ) -> list[dict]:
@@ -71,6 +84,7 @@ def build_annotated_log(
         annotated_event = dict(e)
         if notes:
             annotated_event["feedback"] = "; ".join(n["note"] for n in notes)
+            annotated_event["messages"] = _messages(notes)
             # if multiple findings landed on one event, lead with the most
             # severe code for anything that reads feedback_code programmatically
             severity_order = [
@@ -94,6 +108,9 @@ def build_annotated_log(
         ):
             annotated_event["feedback"] = RESUSCITATION_PHASE_NOTE
             annotated_event["feedback_code"] = None
+            annotated_event["messages"] = _not_evaluated(
+                "not_evaluated_arrest", RESUSCITATION_PHASE_NOTE
+            )
         elif (
             e["status"] == "start"
             and e["action"] == "cpr"
@@ -101,12 +118,18 @@ def build_annotated_log(
         ):
             annotated_event["feedback"] = CPR_WITHOUT_ARREST_NOTE
             annotated_event["feedback_code"] = None
+            annotated_event["messages"] = _not_evaluated(
+                "not_evaluated_cpr", CPR_WITHOUT_ARREST_NOTE
+            )
         elif e["status"] == "start" and e["action"] in known_actions:
             annotated_event["feedback"] = "korrekt"
             annotated_event["feedback_code"] = "CORRECT_NO_ISSUE"
         elif e["action"] not in known_actions:
             annotated_event["feedback"] = NOT_EVALUATED_NOTE
             annotated_event["feedback_code"] = None
+            annotated_event["messages"] = _not_evaluated(
+                "not_evaluated_unknown", NOT_EVALUATED_NOTE
+            )
         else:
             # a non-Start status (Stop/Cancel/Warning/Info) on a known
             # action with nothing flagged -- the instructors' own logs
@@ -173,17 +196,40 @@ def summarize_annotated_log(annotated_log: list[dict]) -> dict:
         "not_evaluated": 0,
         "no_feedback": 0,
     }
+    count_key = {
+        "none": "no_feedback",
+        "korrekt": "korrekt",
+        "flagged": "flagged",
+        "not_evaluated": "not_evaluated",
+    }
     for e in action_rows:
-        feedback = e.get("feedback")
-        if not feedback:
-            counts["no_feedback"] += 1  # Stop/Cancel/Warning/Info with nothing flagged
-        elif feedback == "korrekt":
-            counts["korrekt"] += 1
-        elif feedback.startswith("not evaluated"):
-            counts["not_evaluated"] += 1
-        else:
-            counts["flagged"] += 1
+        counts[count_key[feedback_category(e.get("feedback"))]] += 1
     return counts
+
+
+def feedback_category(feedback: str | None) -> str:
+    """The one place that sorts a row's feedback into a category. The counts
+    above, the page (via each row's 'category' field) and the Word report all
+    use it, so they can't disagree:
+
+      'none'           no feedback (Stop/Cancel/Warning/Info with nothing flagged)
+      'korrekt'        checked, no finding
+      'not_evaluated'  no rule could or did check it
+      'flagged'        at least one finding
+    """
+    if not feedback:
+        return "none"
+    if feedback == "korrekt":
+        return "korrekt"
+    if feedback.startswith("not evaluated"):
+        return "not_evaluated"
+    return "flagged"
+
+
+def add_feedback_categories(annotated_log: list[dict]) -> list[dict]:
+    """Give every row its 'category' (see feedback_category). Run last, once all
+    rows (patient talk, arrest marker) are in."""
+    return [{**e, "category": feedback_category(e.get("feedback"))} for e in annotated_log]
 
 
 ## To merge the Patient Talk Log into the annotated log ##
@@ -236,6 +282,7 @@ def add_arrest_marker(
         "detail": f"Patient in cardiac arrest: {arrest['reason']}",
         "feedback": "; ".join(f["note"] for f in notes) or None,
         "feedback_code": "OMISSION" if notes else None,
+        "messages": _messages(notes),
     }
     merged = [marker] + annotated_log  # marker first, so it also sorts before rows at the same second
     merged.sort(key=lambda e: e["time_s"])

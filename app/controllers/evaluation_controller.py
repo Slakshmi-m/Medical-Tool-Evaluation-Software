@@ -9,6 +9,7 @@ from flask import Blueprint, jsonify, request
 
 from app.models.annotate import (
     add_arrest_marker,
+    add_feedback_categories,
     build_annotated_log,
     merge_patient_talk_log,
     render_annotated_text,
@@ -42,6 +43,7 @@ def _build_response(events, config, vital_log, patient_talk_log, header=None, in
     annotated_log = build_annotated_log(events, findings, config, arrest)
     annotated_log = merge_patient_talk_log(annotated_log, patient_talk_log)
     annotated_log = add_arrest_marker(annotated_log, arrest, findings)
+    annotated_log = add_feedback_categories(annotated_log)
 
     response = {
         "scenario": config["display_name"],

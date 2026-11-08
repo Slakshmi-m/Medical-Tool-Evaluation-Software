@@ -27,7 +27,9 @@ class TestFrontendController(unittest.TestCase):
     def test_stat_grid_has_no_no_feedback_card(self):
         response = self.client.get("/")
         self.assertNotIn(b"no feedback (stop/etc.)", response.data)
-        self.assertIn(b"stat(actionRows.length - noFeedbackCount, 'total actions', '')", response.data)
+        self.assertIn(b"stat(actionRows.length - noFeedbackCount, s.statTotal, '')", response.data)
+        self.assertIn(b"statTotal: 'total actions'", response.data)
+        self.assertIn(b"statTotal: 'Aktionen gesamt'", response.data)
 
     def test_ratio_bar_uses_the_stat_card_counts_and_prints_in_colour(self):
         html = self.client.get("/").data
@@ -40,7 +42,7 @@ class TestFrontendController(unittest.TestCase):
 
     def test_feedback_column_uses_the_display_text(self):
         response = self.client.get("/")
-        self.assertIn(b"escapeHtml(humanizeFeedback(e.feedback))", response.data)
+        self.assertIn(b"escapeHtml(feedbackText(e))", response.data)
 
     def test_status_and_feedback_are_badges_that_print_in_colour(self):
         html = self.client.get("/").data
@@ -70,7 +72,7 @@ class TestFrontendController(unittest.TestCase):
     def test_scenario_is_a_list_with_auto_detect_as_the_default(self):
         html = self.client.get("/").data
         self.assertIn(b'<select id="scenarioOverride"', html)
-        self.assertIn(b'<option value="">Auto-detect scenario from the file</option>', html)
+        self.assertIn(b'<option value="" data-i18n="scenarioAuto">Auto-detect scenario from the file</option>', html)
         self.assertIn(b"fetch('/scenarios')", html)
 
     def test_used_scenario_does_not_carry_over_to_the_next_file(self):
@@ -94,12 +96,12 @@ class TestFrontendController(unittest.TestCase):
 
     def test_student_summary_is_built_between_stats_and_table(self):
         html = self.client.get("/").data
-        stats = html.index(b"'total actions'")
+        stats = html.index(b"html += stat(actionRows.length - noFeedbackCount")
         summary = html.index(b"html += buildStudentSummary(data, {")
-        table = html.index(b"<th>Time</th>")
+        table = html.index(b"html += s.columns.map(")
         self.assertLess(stats, summary)
         self.assertLess(summary, table)
-        self.assertIn(b"<h2>Student Summary</h2>", html)
+        self.assertIn(b"<h2>${s.summaryTitle}</h2>", html)
 
     def test_timeline_is_added_above_the_table_filters(self):
         html = self.client.get("/").data
@@ -116,8 +118,16 @@ class TestFrontendController(unittest.TestCase):
 
     def test_student_summary_covers_the_whole_session(self):
         html = self.client.get("/").data
-        for section in (b"Overview", b"What was done", b"Results recorded", b"Cardiac arrest", b"What went well", b"Points to review"):
-            self.assertIn(b"['" + section + b"', summary", html)
+        for key in (b"overview", b"done", b"results", b"arrest", b"wentWell", b"review"):
+            self.assertIn(b"[s.sections." + key + b", summary", html)
+        for title in (
+            b"'Overview'",
+            b"'What was done'",
+            b"'Points to review'",
+            b"'\xc3\x9cberblick'",
+            b"'Verbesserungspunkte'",
+        ):
+            self.assertIn(title, html)
 
     def test_page_uses_the_device_width_on_phones(self):
         html = self.client.get("/").data
@@ -145,7 +155,8 @@ class TestFrontendController(unittest.TestCase):
 
     def test_error_messages_and_scenario_name_are_escaped(self):
         html = self.client.get("/").data
-        self.assertIn(b"escapeHtml(data.error || 'Request failed')", html)
+        self.assertIn(b": data.error || S().errRequest;", html)
+        self.assertIn(b'output.innerHTML = `<div class="error">${escapeHtml(message)}</div>`;', html)
         self.assertIn(b"escapeHtml(data.scenario || data.scenario_id_used || '?')", html)
 
 
