@@ -173,17 +173,40 @@ def summarize_annotated_log(annotated_log: list[dict]) -> dict:
         "not_evaluated": 0,
         "no_feedback": 0,
     }
+    count_key = {
+        "none": "no_feedback",
+        "korrekt": "korrekt",
+        "flagged": "flagged",
+        "not_evaluated": "not_evaluated",
+    }
     for e in action_rows:
-        feedback = e.get("feedback")
-        if not feedback:
-            counts["no_feedback"] += 1  # Stop/Cancel/Warning/Info with nothing flagged
-        elif feedback == "korrekt":
-            counts["korrekt"] += 1
-        elif feedback.startswith("not evaluated"):
-            counts["not_evaluated"] += 1
-        else:
-            counts["flagged"] += 1
+        counts[count_key[feedback_category(e.get("feedback"))]] += 1
     return counts
+
+
+def feedback_category(feedback: str | None) -> str:
+    """The one place that sorts a row's feedback into a category. The counts
+    above, the page (via each row's 'category' field) and the Word report all
+    use it, so they can't disagree:
+
+      'none'           no feedback (Stop/Cancel/Warning/Info with nothing flagged)
+      'korrekt'        checked, no finding
+      'not_evaluated'  no rule could or did check it
+      'flagged'        at least one finding
+    """
+    if not feedback:
+        return "none"
+    if feedback == "korrekt":
+        return "korrekt"
+    if feedback.startswith("not evaluated"):
+        return "not_evaluated"
+    return "flagged"
+
+
+def add_feedback_categories(annotated_log: list[dict]) -> list[dict]:
+    """Give every row its 'category' (see feedback_category). Run last, once all
+    rows (patient talk, arrest marker) are in."""
+    return [{**e, "category": feedback_category(e.get("feedback"))} for e in annotated_log]
 
 
 ## To merge the Patient Talk Log into the annotated log ##

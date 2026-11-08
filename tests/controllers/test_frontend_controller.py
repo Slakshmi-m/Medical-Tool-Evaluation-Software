@@ -20,7 +20,9 @@ class TestFrontendController(unittest.TestCase):
     def test_stat_grid_has_no_no_feedback_card(self):
         response = self.client.get("/")
         self.assertNotIn(b"no feedback (stop/etc.)", response.data)
-        self.assertIn(b"stat(actionRows.length - noFeedbackCount, 'total actions', '')", response.data)
+        self.assertIn(b"stat(actionRows.length - noFeedbackCount, s.statTotal, '')", response.data)
+        self.assertIn(b"statTotal: 'total actions'", response.data)
+        self.assertIn(b"statTotal: 'Aktionen gesamt'", response.data)
 
     def test_index_returns_html(self):
         response = self.client.get("/")
@@ -48,17 +50,25 @@ class TestFrontendController(unittest.TestCase):
 
     def test_student_summary_is_built_between_stats_and_table(self):
         html = self.client.get("/").data
-        stats = html.index(b"'total actions'")
+        stats = html.index(b"html += stat(actionRows.length - noFeedbackCount")
         summary = html.index(b"html += buildStudentSummary(data, {")
-        table = html.index(b"<th>Time</th>")
+        table = html.index(b"html += s.columns.map(")
         self.assertLess(stats, summary)
         self.assertLess(summary, table)
-        self.assertIn(b"<h2>Student Summary</h2>", html)
+        self.assertIn(b"<h2>${s.summaryTitle}</h2>", html)
 
     def test_student_summary_covers_the_whole_session(self):
         html = self.client.get("/").data
-        for section in (b"Overview", b"What was done", b"Results recorded", b"Cardiac arrest", b"What went well", b"Points to review"):
-            self.assertIn(b"['" + section + b"', summary", html)
+        for key in (b"overview", b"done", b"results", b"arrest", b"wentWell", b"review"):
+            self.assertIn(b"[s.sections." + key + b", summary", html)
+        for title in (
+            b"'Overview'",
+            b"'What was done'",
+            b"'Points to review'",
+            b"'\xc3\x9cberblick'",
+            b"'Verbesserungspunkte'",
+        ):
+            self.assertIn(title, html)
 
     def test_file_input_accepts_txt(self):
         response = self.client.get("/")
@@ -82,7 +92,7 @@ class TestFrontendController(unittest.TestCase):
 
     def test_error_messages_and_scenario_name_are_escaped(self):
         html = self.client.get("/").data
-        self.assertIn(b"escapeHtml(data.error || 'Request failed')", html)
+        self.assertIn(b"escapeHtml(data.error || S().errRequest)", html)
         self.assertIn(b"escapeHtml(data.scenario || data.scenario_id_used || '?')", html)
 
 

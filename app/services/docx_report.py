@@ -16,11 +16,44 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
-from app.models.annotate import summarize_annotated_log
+from app.models.annotate import feedback_category, summarize_annotated_log
 
 REPORT_TITLE = "VR Evaluation Tool — Evaluation Report"
 HEADER_FIELDS = ("Modul", "Patient", "Datum", "Start", "Ende", "Dauer", "Entscheidung", "NPC Team")
 TABLE_COLUMNS = ("Time", "Actor", "Action", "Status", "Detail", "Feedback")
+
+# The report's own labels, in the language the page was set to when the report
+# was requested (the 'lang' field the page sends). The summary and feedback
+# sentences already arrive in that language. Without 'lang' it stays English.
+DEFAULT_LANG = "en"
+LABELS = {
+    "en": {
+        "title": REPORT_TITLE,
+        "scenario": "Scenario",
+        "generated": "Generated",
+        "date_format": "%Y-%m-%d %H:%M",
+        "session": "Session",
+        "summary": "Summary",
+        "stats": ("total actions", "korrekt", "flagged", "not evaluated"),
+        "unmapped": "Not recognized by the scenario config",
+        "student_summary": "Student Summary",
+        "annotated_log": "Annotated log",
+        "columns": TABLE_COLUMNS,
+    },
+    "de": {
+        "title": "VR-Bewertung — Auswertungsbericht",
+        "scenario": "Szenario",
+        "generated": "Erstellt",
+        "date_format": "%d.%m.%Y %H:%M",
+        "session": "Sitzung",
+        "summary": "Übersicht",
+        "stats": ("Aktionen gesamt", "korrekt", "markiert", "nicht bewertet"),
+        "unmapped": "Von der Szenario-Konfiguration nicht erkannt",
+        "student_summary": "Zusammenfassung",
+        "annotated_log": "Kommentiertes Log",
+        "columns": ("Zeit", "Akteur", "Aktion", "Status", "Detail", "Feedback"),
+    },
+}
 # A4 landscape with 1.5 cm margins leaves 26.7 cm; Detail/Feedback get the most
 COLUMN_WIDTHS = (Cm(1.6), Cm(2.6), Cm(4.2), Cm(1.8), Cm(7.0), Cm(9.5))
 
@@ -37,14 +70,15 @@ GRAY_BG = "F6F8FA"
 def build_report_docx(result: dict, generated_at: datetime | None = None) -> bytes:
     generated_at = generated_at or datetime.now()
     annotated_log = result.get("annotated_log") or []
+    labels = LABELS.get(result.get("lang"), LABELS[DEFAULT_LANG])
 
     doc = Document()
     _set_landscape_a4(doc.sections[0])
     doc.styles["Normal"].font.size = Pt(10)
 
-    doc.add_heading(REPORT_TITLE, level=1)
+    doc.add_heading(labels["title"], level=1)
     scenario = result.get("scenario") or result.get("scenario_id_used") or "?"
-    meta = f"Scenario: {scenario}  |  Generated: {generated_at:%Y-%m-%d %H:%M}"
+    meta = f"{labels['scenario']}: {scenario}  |  {labels['generated']}: {generated_at.strftime(labels['date_format'])}"
     if result.get("overall_score") is not None:
         meta += f"  |  Score: {result['overall_score']}"
     doc.add_paragraph().add_run(meta).font.color.rgb = MUTED
@@ -52,25 +86,25 @@ def build_report_docx(result: dict, generated_at: datetime | None = None) -> byt
     header = result.get("header_found") or {}
     header_fields = [(key, header[key]) for key in HEADER_FIELDS if header.get(key)]
     if header_fields:
-        doc.add_heading("Session", level=2)
+        doc.add_heading(labels["session"], level=2)
         for key, value in header_fields:
             p = doc.add_paragraph()
             p.paragraph_format.space_after = Pt(0)
             p.add_run(f"{key}: ").bold = True
             p.add_run(str(value))
 
-    doc.add_heading("Summary", level=2)
-    _add_summary_table(doc, summarize_annotated_log(annotated_log))
+    doc.add_heading(labels["summary"], level=2)
+    _add_summary_table(doc, summarize_annotated_log(annotated_log), labels["stats"])
     unmapped = result.get("unmapped_actions") or []
     if unmapped:
         names = ", ".join(str(u.get("action_raw", "?")) for u in unmapped)
-        run = doc.add_paragraph().add_run(f"Not recognized by the scenario config: {names}")
+        run = doc.add_paragraph().add_run(f"{labels['unmapped']}: {names}")
         run.font.color.rgb = MUTED
 
-    _add_student_summary(doc, result.get("summary_sections"))
+    _add_student_summary(doc, result.get("summary_sections"), labels["student_summary"])
 
-    doc.add_heading("Annotated log", level=2)
-    _add_annotated_table(doc, annotated_log)
+    doc.add_heading(labels["annotated_log"], level=2)
+    _add_annotated_table(doc, annotated_log, labels["columns"])
 
     buf = BytesIO()
     doc.save(buf)
@@ -85,13 +119,14 @@ def _set_landscape_a4(section):
         setattr(section, side, Cm(1.5))
 
 
-def _add_summary_table(doc, counts: dict):
+def _add_summary_table(doc, counts: dict, stat_labels=LABELS[DEFAULT_LANG]["stats"]):
     # Same cards as the page: rows with no feedback are neither shown nor totalled
+    total_label, korrekt_label, flagged_label, not_evaluated_label = stat_labels
     stats = [
-        (counts["total_actions"] - counts["no_feedback"], "total actions", None),
-        (counts["korrekt"], "korrekt", GREEN),
-        (counts["flagged"], "flagged", AMBER),
-        (counts["not_evaluated"], "not evaluated", MUTED),
+        (counts["total_actions"] - counts["no_feedback"], total_label, None),
+        (counts["korrekt"], korrekt_label, GREEN),
+        (counts["flagged"], flagged_label, AMBER),
+        (counts["not_evaluated"], not_evaluated_label, MUTED),
     ]
     table = doc.add_table(rows=2, cols=len(stats))
     for i, (num, label, color) in enumerate(stats):
@@ -103,14 +138,14 @@ def _add_summary_table(doc, counts: dict):
             _shade(cell, GRAY_BG)
 
 
-def _add_student_summary(doc, sections):
+def _add_student_summary(doc, sections, heading=LABELS[DEFAULT_LANG]["student_summary"]):
     """The summary as the page wrote it. Left out when a caller doesn't send one."""
     if not isinstance(sections, list):
         return
     sections = [s for s in sections if isinstance(s, dict)]
     if not sections:
         return
-    doc.add_heading("Student Summary", level=2)
+    doc.add_heading(heading, level=2)
     for section in sections:
         doc.add_heading(str(section.get("title") or ""), level=3)
         for text in _as_list(section.get("paragraphs")):
@@ -123,8 +158,8 @@ def _as_list(value) -> list:
     return value if isinstance(value, list) else []
 
 
-def _add_annotated_table(doc, annotated_log: list[dict]):
-    table = doc.add_table(rows=1, cols=len(TABLE_COLUMNS))
+def _add_annotated_table(doc, annotated_log: list[dict], columns=TABLE_COLUMNS):
+    table = doc.add_table(rows=1, cols=len(columns))
     table.style = "Table Grid"
     table.autofit = False
     for column, width in zip(table.columns, COLUMN_WIDTHS, strict=True):
@@ -132,14 +167,16 @@ def _add_annotated_table(doc, annotated_log: list[dict]):
 
     header_row = table.rows[0]
     _repeat_as_header_row(header_row)
-    for cell, width, title in zip(header_row.cells, COLUMN_WIDTHS, TABLE_COLUMNS, strict=True):
+    for cell, width, title in zip(header_row.cells, COLUMN_WIDTHS, columns, strict=True):
         cell.width = width
         _write_cell(cell, title, bold=True, color=MUTED)
         _shade(cell, GRAY_BG)
 
     for e in annotated_log:
         feedback = e.get("feedback") or ""
-        color, background, italic = _row_style(feedback, e.get("feedback_code"))
+        # A result from /evaluate* carries 'category'; one built by hand may not
+        category = e.get("category") or feedback_category(feedback)
+        color, background, italic = _row_style(category, e.get("feedback_code"))
         values = (
             _format_time(e.get("time_s")),
             e.get("actor") or "",
@@ -162,18 +199,16 @@ def _add_annotated_table(doc, annotated_log: list[dict]):
                 _shade(cell, background)
 
 
-def _row_style(feedback: str, code):
-    """-> (feedback text color, row background or None, italic). Same
-    classification as rowClassFor() in index.html."""
-    if not feedback:
-        return None, None, False
-    if feedback == "korrekt":
+def _row_style(category: str, code):
+    """-> (feedback text color, row background or None, italic), by the row's
+    category (annotate.feedback_category). Same colors as rowClassFor() in index.html."""
+    if category == "korrekt":
         return GREEN, None, False
-    if feedback.startswith("not evaluated"):
+    if category == "not_evaluated":
         return MUTED, None, True
-    if code == "INCORRECT":
-        return RED, RED_BG, False
-    return AMBER, AMBER_BG, False
+    if category == "flagged":
+        return (RED, RED_BG, False) if code == "INCORRECT" else (AMBER, AMBER_BG, False)
+    return None, None, False
 
 
 def _format_time(time_s) -> str:
