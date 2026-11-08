@@ -30,7 +30,7 @@ class TestFrontendController(unittest.TestCase):
 
     def test_feedback_column_uses_the_display_text(self):
         response = self.client.get("/")
-        self.assertIn(b"escapeHtml(humanizeFeedback(e.feedback))", response.data)
+        self.assertIn(b"escapeHtml(feedbackText(e))", response.data)
 
     def test_index_contains_page_title(self):
         response = self.client.get("/")

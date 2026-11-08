@@ -14,6 +14,7 @@ from pathlib import Path
 
 from app import create_app
 from app.models.annotate import summarize_annotated_log
+from app.models.scenario_config import SCENARIOS
 
 ROOT = Path(__file__).resolve().parents[2]
 INDEX_HTML = ROOT / "app" / "templates" / "index.html"
@@ -29,28 +30,26 @@ ENGLISH = re.compile(
     r"scenario|action|actions|given|started|spoke)\b"
 )
 
-# One note per template the backend writes that the clean logs don't produce
-EXTRA_NOTES = [
-    "expected one of ['check_breathing', 'address_patient'] early in the session, but none were ever logged",
-    "'check_breathing' should be among the first actions, but occurred at position 4 (1:10)",
-    "SYS became critically abnormal at 0:35 but none of ['infusion', 'iv_placement', 'norepinephrine'] were given during the session",
-    "'ultrasound' occurred before any of ['chest_palpation', 'abdomen_palpation']; expected to follow them",
-    "blood glucose was critically low; oral glucose is not sufficient - IV glucose/infusion is expected instead (BZ=18.0mg/dl at 6:42)",
-    "BZ=28.0mg/dl is critically low but no glucose was administered by any route afterward",
-    "giving fluids were considered first, before giving noradrenaline (fluids given so far: 500 ml, at least 1000 ml expected)",
-    "induction drugs are only indicated for an unconscious patient (GCS <= 8); GCS was 13",
-    "CPR started 95 s after the arrest signs appeared; it is expected within 60 s",
-    "no CPR was started although the patient was in cardiac arrest",
-    "adrenaline in cardiac arrest is 1 mg (given: 0.5 mg)",
-    "no adrenaline was given during cardiac arrest (1 mg every 3-5 min is expected)",
-    "first adrenaline dose given 400 s after CPR started; expected within 300 s",
-    "adrenaline repeated only 60 s after the previous dose; the interval should be 3-5 min",
-    "adrenaline repeated 400 s after the previous dose; the interval should be 3-5 min",
-    "the next adrenaline dose was overdue: the last dose was at 11:14 and a new dose is due every 3-5 min",
-    "no induction drugs are needed during cardiac arrest",
-    "correct decision, but secondary priority compared to the core ABCDE steps",
-    "correct but not strictly required in this scenario",
+# Every message id the backend can send: the literal ids in app/models, plus one
+# per contraindicated / low-value action in the scenario configs.
+MESSAGE_ID_PATTERNS = [
+    r'"msg": "([\w.]+)"',
+    r'\bmsg = "([\w.]+)"',
+    r'_not_evaluated\(\s*"([\w.]+)"',
+    r'_marker_finding\(\s*arrest,\s*"\w+",\s*"\w+",\s*"([\w.]+)"',
 ]
+
+
+def backend_message_ids() -> set:
+    ids = set()
+    for path in (ROOT / "app" / "models").glob("*.py"):
+        source = path.read_text(encoding="utf-8")
+        for pattern in MESSAGE_ID_PATTERNS:
+            ids.update(re.findall(pattern, source))
+    for config in SCENARIOS.values():
+        for kind in ("contraindicated", "low_value"):
+            ids.update(f"{kind}.{action}" for action in config.get(f"{kind}_actions") or {})
+    return ids
 
 
 def _strip_tags(html: str) -> str:
@@ -73,8 +72,8 @@ class _PageScriptCase(unittest.TestCase):
                 )
             cls.results.append(response.get_json())
 
-    def _run(self, lang: str, results=None, notes=None) -> dict:
-        payload = json.dumps({"lang": lang, "results": results or [], "notes": notes or []})
+    def _run(self, lang: str, results=None, messages=None) -> dict:
+        payload = json.dumps({"lang": lang, "results": results or [], "messages": messages or []})
         proc = subprocess.run(
             [NODE, str(HARNESS), str(INDEX_HTML)],
             input=payload,
@@ -106,20 +105,29 @@ class TestFrontendLanguage(_PageScriptCase):
                 self.assertIn("Zusammenfassung", text)
                 self.assertIsNone(ENGLISH.search(text), ENGLISH.search(text) and text)
 
-    def test_every_backend_note_template_has_a_german_sentence(self):
-        out = self._run("de", notes=EXTRA_NOTES)
-        for note, text in zip(EXTRA_NOTES, out["notes"], strict=True):
-            with self.subTest(note=note):
-                self.assertIsNone(ENGLISH.search(text), text)
+    def test_every_backend_message_has_a_sentence_in_both_languages(self):
+        backend = backend_message_ids()
+        self.assertGreaterEqual(len(backend), 25)  # the scan above still finds the ids
+        page = self._run("en")["message_ids"]
+        self.assertEqual(set(page["en"]), backend)  # none missing, none left over
+        self.assertEqual(set(page["de"]), backend)
+
+    def test_every_finding_on_the_real_logs_carries_a_message_id(self):
+        known = backend_message_ids()
+        for path, data in zip(CLEAN_LOGS, self.results, strict=True):
+            with self.subTest(log=path.name):
+                for finding in data["findings"]:
+                    self.assertIn(finding["msg"], known)
+                for row in data["annotated_log"]:
+                    if row["category"] in ("flagged", "not_evaluated"):
+                        self.assertTrue(row["messages"])
+                        self.assertTrue(all(m["msg"] in known for m in row["messages"]))
 
     def test_german_uses_a_decimal_comma(self):
         out = self._run(
-            "de",
-            notes=[
-                "oxygen flow set to 9.1L/min, but a critically unstable patient should receive >12L/min via mask"
-            ],
+            "de", messages=[{"msg": "oxygen_flow_low", "params": {"flow": 9.1, "minimum": 12}}]
         )
-        self.assertIn("9,1 L/min", out["notes"][0])
+        self.assertIn("9,1 L/min", out["messages"][0])
 
     def test_arrest_marker_row_is_translated_in_german_only(self):
         arrest_results = [
@@ -136,17 +144,26 @@ class TestFrontendLanguage(_PageScriptCase):
         self.assertTrue(en_row["detail"].startswith("Patient in cardiac arrest: "))
 
     def test_english_wording_is_unchanged(self):
-        notes = [
-            "'ecg_3lead' (C) should follow 'pulse_ox' (B) per ABCDE order, but occurred before it at 2:15",
-            "not evaluated - patient in cardiac arrest; only CPR, adrenaline and drug choice are checked in the resuscitation phase",
+        abcde = {
+            "action": "ecg_3lead",
+            "step": "C",
+            "before": "pulse_ox",
+            "before_step": "B",
+            "time_s": 135,
+        }
+        messages = [
+            {"msg": "abcde_order", "params": abcde},
+            {"msg": "not_evaluated_arrest", "params": {}},
         ]
-        out = self._run("en", notes=notes)
+        out = self._run("en", messages=messages)
         self.assertEqual(
-            out["notes"][0],
+            out["messages"][0],
             "3-lead ECG was started at 2:15, before pulse oximetry. The ABCDE order puts B steps before C steps.",
         )
         self.assertTrue(
-            out["notes"][1].startswith("Not evaluated, because the patient was in cardiac arrest.")
+            out["messages"][1].startswith(
+                "Not evaluated, because the patient was in cardiac arrest."
+            )
         )
         summary = _strip_tags(self._run("en", results=self.results[:1])["results"][0]["summary"])
         self.assertIn("Student Summary", summary)
@@ -154,7 +171,10 @@ class TestFrontendLanguage(_PageScriptCase):
 
     def test_korrekt_stays_korrekt_in_both_languages(self):
         for lang in ("de", "en"):
-            self.assertEqual(self._run(lang, notes=["korrekt"])["notes"], ["korrekt"])
+            result = self._run(lang, results=self.results[:1])["results"][0]
+            for row, text in zip(self.results[0]["annotated_log"], result["feedback"], strict=True):
+                if row["category"] == "korrekt":
+                    self.assertEqual(text, "korrekt")
 
     def test_german_is_the_default_on_a_first_visit(self):
         self.assertEqual(self._run("en")["default_lang"], "de")

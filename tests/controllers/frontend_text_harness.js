@@ -1,10 +1,11 @@
 // Runs the text functions of app/templates/index.html outside a browser, so the
 // Python tests can check what the page writes in each language.
 //
-//   node frontend_text_harness.js <index.html>   < {"lang": "de", "results": [...], "notes": [...]}
+//   node frontend_text_harness.js <index.html>   < {"lang": "de", "results": [...], "messages": [...]}
 //
-// Prints JSON: per result the Student Summary HTML, the displayed feedback per
-// row and the displayed arrest rows; per note its displayed sentence.
+// Prints JSON: the message ids the page has sentences for; per result the counts,
+// the Student Summary HTML and per row the displayed feedback, color and filter;
+// per message its displayed sentence.
 const fs = require('fs');
 const vm = require('vm');
 
@@ -40,6 +41,7 @@ const output = vm.runInContext(`
   lang = __input.lang;
   ({
     default_lang: defaultLang,
+    message_ids: { en: Object.keys(MESSAGES.en), de: Object.keys(MESSAGES.de) },
     results: (__input.results || []).map(data => {
       const log = data.annotated_log || [];
       const actionRows = log.filter(e => e.action !== 'patient_talk' && e.action !== 'cardiac_arrest');
@@ -55,14 +57,14 @@ const output = vm.runInContext(`
       return {
         counts,
         summary: buildStudentSummary(data, counts),
-        feedback: log.map(e => humanizeFeedback(e.feedback)),
+        feedback: log.map(e => feedbackText(e)),
         row_classes: log.map(e => rowClassFor(e)),
         filter_categories: log.map(e => categoryFor(e)),
-        arrest_rows: log.filter(e => e.action === 'cardiac_arrest').map(e => ({ ...e, ...arrestRowDisplay(e) })),
+        arrest_rows: log.filter(e => e.action === 'cardiac_arrest').map(e => ({ ...e, ...arrestRowDisplay(e, data.arrest) })),
         report_lang: wordReportData(data).lang,
       };
     }),
-    notes: (__input.notes || []).map(note => humanizeFeedback(note)),
+    messages: (__input.messages || []).map(m => messagesText([m])),
   })
 `, context);
 process.stdout.write(JSON.stringify(output));

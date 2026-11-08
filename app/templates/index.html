@@ -273,8 +273,8 @@ let lastResult = null;
 
 // ---- Language -------------------------------------------------------------
 // Everything this page writes comes in German and English. German is the
-// default, since the game and its students are German. The backend notes stay
-// English; humanizeFeedback() turns them into sentences in the chosen language.
+// default, since the game and its students are German. The backend sends its
+// findings as data (message id + values); MESSAGES turns them into sentences.
 const LANGS = ['de', 'en'];
 const LANG_STORAGE_KEY = 'vrEvalLang';
 let lang = loadLang();
@@ -323,6 +323,10 @@ const STRINGS = {
     filterGroup: 'Filter table rows',
     filterEmpty: 'No rows in this category.',
     arrestRowAction: 'Cardiac arrest',
+    arrestDetail: reason => `Patient in cardiac arrest: ${reason}`,
+    arrestFromCprOnly: 'CPR started (no Vital Log, so the arrest could not be checked against the vitals)',
+    arrestSigns: { RR: 'RR', HR: 'HR', SYS: 'systolic' },
+    arrestSignsAt: (signs, time) => `${signs} (first reading ${time})`,
     summaryTitle: 'Student Summary',
     sections: {
       overview: 'Overview', done: 'What was done', results: 'Results recorded',
@@ -404,6 +408,10 @@ const STRINGS = {
     filterGroup: 'Tabellenzeilen filtern',
     filterEmpty: 'Keine Zeilen in dieser Kategorie.',
     arrestRowAction: 'Herzstillstand',
+    arrestDetail: reason => `Patient im Herzstillstand: ${reason}`,
+    arrestFromCprOnly: 'CPR begonnen (kein Vital Log, daher konnte der Herzstillstand nicht anhand der Vitalwerte geprüft werden)',
+    arrestSigns: { RR: 'RR', HR: 'HR', SYS: 'systolisch' },
+    arrestSignsAt: (signs, time) => `${signs} (erster Messwert ${time})`,
     summaryTitle: 'Zusammenfassung',
     sections: {
       overview: 'Überblick', done: 'Durchgeführte Maßnahmen', results: 'Erhobene Befunde',
@@ -551,7 +559,7 @@ function wordReportData(result) {
   return {
     ...result,
     lang,
-    annotated_log: (result.annotated_log || []).map(e => ({ ...e, ...arrestRowDisplay(e), feedback_display: humanizeFeedback(e.feedback) })),
+    annotated_log: (result.annotated_log || []).map(e => ({ ...e, ...arrestRowDisplay(e, result.arrest), feedback_display: feedbackText(e) })),
     summary_sections: [...output.querySelectorAll('.student-summary section')].map(section => ({
       title: section.querySelector('h3').textContent,
       paragraphs: [...section.querySelectorAll('p')].map(p => p.textContent),
@@ -693,14 +701,14 @@ function render(data) {
   html += '</tr></thead><tbody>';
   for (const e of log) {
     const rowClass = e.action === 'cardiac_arrest' ? 'arrest' : rowClassFor(e);
-    const shown = { ...e, ...arrestRowDisplay(e) };
+    const shown = { ...e, ...arrestRowDisplay(e, data.arrest) };
     html += `<tr class="${rowClass}" data-category="${categoryFor(e)}">
       <td class="time-col">${formatTime(e.time_s)}</td>
       <td>${escapeHtml(e.actor || '')}</td>
       <td class="action-col">${escapeHtml(shown.action_raw || shown.action)}</td>
       <td>${escapeHtml(e.status || '')}</td>
       <td>${escapeHtml(shown.detail || '')}</td>
-      <td class="feedback">${escapeHtml(humanizeFeedback(e.feedback))}</td>
+      <td class="feedback">${escapeHtml(feedbackText(e))}</td>
     </tr>`;
   }
   html += '</tbody></table></div>';
@@ -716,20 +724,19 @@ function stat(num, label, cls) {
   return `<div class="stat ${cls}${num === 0 ? ' zero' : ''}"><div class="num">${num}</div><div class="label">${label}</div></div>`;
 }
 
-// The cardiac-arrest marker row is written by the backend in English. In German
-// its action and detail are shown translated; every other row shows the log as is.
-function arrestRowDisplay(e) {
-  if (e.action !== 'cardiac_arrest' || lang === 'en') return {};
-  return { action_raw: S().arrestRowAction, detail: arrestTextDe(e.detail || '') };
+// The cardiac-arrest marker row, written from the arrest data in the current
+// language. Every other row shows the log as it is.
+function arrestRowDisplay(e, arrest) {
+  if (e.action !== 'cardiac_arrest' || !arrest) return {};
+  return { action_raw: S().arrestRowAction, detail: S().arrestDetail(arrestReason(arrest)) };
 }
 
-function arrestTextDe(text) {
-  return String(text)
-    .replace(/^Patient in cardiac arrest: /, 'Patient im Herzstillstand: ')
-    .replace(/CPR started \(no Vital Log, so the arrest could not be checked against the vitals\)/,
-      'CPR begonnen (kein Vital Log, daher konnte der Herzstillstand nicht anhand der Vitalwerte geprüft werden)')
-    .replace(/\bsystolic\b/g, 'systolisch')
-    .replace(/\(first reading /g, '(erster Messwert ');
+// e.g. 'RR 0, systolic 10 (first reading 9:34)'
+function arrestReason(arrest) {
+  const s = S();
+  if (arrest.source === 'cpr_entry') return s.arrestFromCprOnly;
+  const signs = Object.entries(arrest.vitals || {}).map(([vital, value]) => `${s.arrestSigns[vital] || vital} ${value}`);
+  return s.arrestSignsAt(signs.join(', '), formatTime(arrest.reading_time_s));
 }
 
 // Most severe first, the same order annotate.py ranks finding codes in. The
@@ -857,10 +864,7 @@ function summaryArrest(arrest, log) {
     sentences.push(s.arrestCprOnly(time));
   } else {
     sentences.push(s.arrestAt(time));
-    if (arrest.reason) {
-      const reason = lang === 'de' ? arrestTextDe(arrest.reason) : arrest.reason;
-      sentences.push(s.vitalSigns(escapeHtml(reason)));
-    }
+    sentences.push(s.vitalSigns(escapeHtml(arrestReason(arrest))));
     const inArrest = log.filter(e => e.status === 'start' && e.time_s >= arrest.time_s);
     const cpr = inArrest.find(e => e.action === 'cpr');
     if (cpr) sentences.push(s.cprStarted(formatTime(cpr.time_s)));
@@ -868,7 +872,7 @@ function summaryArrest(arrest, log) {
     if (adrenaline.length > 0) {
       sentences.push(s.adrenalineGiven(joinWithAnd(adrenaline.map(e => formatTime(e.time_s)))));
     }
-    const notChecked = log.filter(e => (e.feedback || '').startsWith('not evaluated - patient in cardiac arrest')).length;
+    const notChecked = log.filter(e => (e.messages || []).some(m => m.msg === 'not_evaluated_arrest')).length;
     if (notChecked > 0) sentences.push(s.arrestNotChecked(notChecked));
   }
   return `<p>${sentences.join(' ')}</p>`;
@@ -896,7 +900,7 @@ function summaryPointsToReview(findings, flaggedCount) {
   const rank = f => (FINDING_ORDER.includes(f.code) ? FINDING_ORDER.indexOf(f.code) : FINDING_ORDER.length);
   const items = [...findings]
     .sort((a, b) => rank(a) - rank(b))
-    .map(f => `<li><strong>${s.findingLabels[f.code] || s.otherFinding}:</strong> ${escapeHtml(humanizeFeedback(f.note))}</li>`)
+    .map(f => `<li><strong>${s.findingLabels[f.code] || s.otherFinding}:</strong> ${escapeHtml(messagesText([f]))}</li>`)
     .join('');
   const intro = flaggedCount === 0 ? `<p>${s.sessionLevelOnly(findings.length)}</p>` : '';
   return `${intro}<ul>${items}</ul>`;
@@ -963,7 +967,7 @@ function formatTime(t) {
   return `${m}:${s}`;
 }
 
-// Display names for the action codes and vital signs quoted in feedback notes
+// Display names for the action codes and vital signs in the feedback sentences
 const ACTION_LABELS = {
   abdomen_palpation: 'abdominal palpation',
   address_patient: 'addressing the patient',
@@ -1096,180 +1100,149 @@ function vitalLabel(code) {
   return (lang === 'de' ? VITAL_LABELS_DE : VITAL_LABELS)[code] || code;
 }
 
-// "['pulse_ox', 'oxygen']" -> ['pulse oximetry', 'oxygen']
-function listedActions(list) {
-  return [...list.matchAll(/'([^'\s]+)'/g)].map(m => actionLabel(m[1]));
-}
-
 function joinWithOr(labels) {
   if (labels.length < 2) return labels.join('');
   return `${labels.slice(0, -1).join(', ')} ${S().or} ${labels[labels.length - 1]}`;
 }
 
-function noneGiven(labels) {
-  if (labels.length === 1) return `${labels[0]} was not given`;
-  if (labels.length === 2) return `neither ${labels[0]} nor ${labels[1]} was given`;
-  return `none of ${joinWithOr(labels)} was given`;
+// A number from the backend for display: 25.0 -> '25', 9.1 -> '9.1' (German '9,1')
+function num(value) {
+  const text = String(Number(value));
+  return lang === 'de' ? text.replace('.', ',') : text;
 }
 
-// German counterpart of noneGiven(), worded to follow "aber während der Sitzung"
-function noneGivenDe(labels) {
-  if (labels.length === 1) return `wurde ${labels[0]} nicht durchgeführt`;
-  if (labels.length === 2) return `wurde weder ${labels[0]} noch ${labels[1]} durchgeführt`;
-  return `wurde keine der Maßnahmen ${joinWithOr(labels)} durchgeführt`;
+function interval(p) {
+  return `${p.min_interval_min}-${p.max_interval_min} min`;
 }
 
-function abnormalDe(level) {
-  return level === 'critically abnormal' ? 'kritisch auffällig' : 'auffällig';
-}
+// The sentence for each message id the backend sends (see _messages() in
+// annotate.py), in both languages. params hold the values; *_s are seconds.
+// A '; ' in a sentence becomes a sentence break in messagesText().
+const MESSAGES = {
+  en: {
+    first_action_missing: p => {
+      const none = p.expected.length === 1 ? 'it was not' : p.expected.length === 2 ? 'neither was' : 'none of these was';
+      return `${joinWithOr(p.expected.map(actionLabel))} was expected early in the session, but ${none} logged`;
+    },
+    first_action_late: p =>
+      `${actionLabel(p.action)} should be among the first actions, but it was entry ${p.position} in the log, at ${formatTime(p.time_s)}`,
+    abcde_order: p =>
+      `${actionLabel(p.action)} was started at ${formatTime(p.time_s)}, before ${actionLabel(p.before)}; the ABCDE order puts ${p.before_step} steps before ${p.step} steps`,
+    vital_treated_late: p =>
+      `${vitalLabel(p.vital)} became ${p.critical ? 'critically abnormal' : 'abnormal'} at ${formatTime(p.since_s)}, but ${actionLabel(p.action)} did not follow until ${formatTime(p.time_s)}; that was ${p.delay_s} seconds later, and a severity ${p.severity} scenario expects it within about ${p.window_s} seconds`,
+    vital_not_treated: p => {
+      const labels = p.expected.map(actionLabel);
+      const none = labels.length === 1 ? `${labels[0]} was not given`
+        : labels.length === 2 ? `neither ${labels[0]} nor ${labels[1]} was given`
+          : `none of ${joinWithOr(labels)} was given`;
+      return `${vitalLabel(p.vital)} became ${p.critical ? 'critically abnormal' : 'abnormal'} at ${formatTime(p.since_s)}, but ${none} during the session`;
+    },
+    must_follow: p => {
+      const labels = p.after.map(actionLabel);
+      if (labels.length === 1) return `${actionLabel(p.action)} was started before ${labels[0]}, but it should follow it`;
+      return `${actionLabel(p.action)} was started before ${labels.length === 2 ? 'either' : 'any of'} ${joinWithOr(labels)}, but it should follow them`;
+    },
+    oxygen_flow_low: p =>
+      `oxygen flow was set to ${num(p.flow)} L/min, but a critically unstable patient should receive more than ${num(p.minimum)} L/min via mask`,
+    oral_glucose_insufficient: p =>
+      `blood glucose was critically low, and oral glucose is not sufficient; IV glucose or an infusion is expected instead; blood glucose was ${num(p.bz)} mg/dl at ${formatTime(p.time_s)}`,
+    glucose_not_given: p =>
+      `blood glucose of ${num(p.bz)} mg/dl is critically low, but no glucose was given by any route afterward`,
+    'low_value.wells_genfer_score': () => 'not necessary in this scenario, since Wells/Genfer is a PE risk score',
+    'low_value.patch_removal': () => 'correct decision, but secondary priority compared to the core ABCDE steps',
+    'low_value.ultrasound': () => 'correct but not strictly required in this scenario',
+    not_evaluated_unknown: () => "not evaluated, because this action isn't recognized by the current scenario config, so no rule could check it",
+    not_evaluated_arrest: () =>
+      'not evaluated, because the patient was in cardiac arrest; only CPR, adrenaline and drug choice are checked in the resuscitation phase',
+    not_evaluated_cpr: () => 'not evaluated, because CPR was logged but the vitals show no cardiac arrest',
+    adrenaline_with_circulation: () =>
+      'adrenaline is only indicated during cardiac arrest; while the patient has a circulation it is wrong, and norepinephrine is the appropriate pressor',
+    fluids_before_norepinephrine: p =>
+      `fluids should be considered before giving noradrenaline; ${num(p.given_ml)} ml had been given so far, and at least ${num(p.minimum_ml)} ml is expected`,
+    induction_when_conscious: p =>
+      `induction drugs are only indicated for an unconscious patient with a GCS of ${num(p.maximum)} or lower, but the GCS was ${num(p.gcs)}`,
+    cpr_missing: () => 'no CPR was started although the patient was in cardiac arrest',
+    cpr_late: p => `CPR started ${p.delay_s} s after the arrest signs appeared; it is expected within ${p.limit_s} s`,
+    adrenaline_dose: p => `adrenaline in cardiac arrest is ${num(p.dose_mg)} mg, but ${num(p.given_mg)} mg was given`,
+    adrenaline_missing: p =>
+      `no adrenaline was given during cardiac arrest, and ${num(p.dose_mg)} mg every ${interval(p)} is expected`,
+    adrenaline_first_late: p =>
+      `the first adrenaline dose was given ${p.delay_s} s after CPR started, but it is expected within ${p.limit_s} s`,
+    adrenaline_repeated_early: p =>
+      `adrenaline was repeated only ${p.gap_s} s after the previous dose; the interval should be ${interval(p)}`,
+    adrenaline_repeated_late: p =>
+      `adrenaline was repeated ${p.gap_s} s after the previous dose; the interval should be ${interval(p)}`,
+    adrenaline_overdue: p =>
+      `the next adrenaline dose was overdue; the last dose was at ${formatTime(p.last_s)}, and a new dose is due every ${interval(p)}`,
+    norepinephrine_in_arrest: () => 'norepinephrine is not indicated during CPR, but adrenaline 1 mg every 3-5 min is',
+    induction_in_arrest: () => 'no induction drugs are needed during cardiac arrest',
+  },
+  de: {
+    first_action_missing: p => {
+      const none = p.expected.length === 1 ? 'das wurde nicht' : p.expected.length === 2 ? 'keines von beiden wurde' : 'nichts davon wurde';
+      return `${joinWithOr(p.expected.map(actionLabel))} wurde früh in der Sitzung erwartet, aber ${none} protokolliert`;
+    },
+    first_action_late: p =>
+      `${actionLabel(p.action)} sollte zu den ersten Maßnahmen gehören, war aber erst Eintrag ${p.position} im Log, bei ${formatTime(p.time_s)}`,
+    abcde_order: p =>
+      `${actionLabel(p.action)} wurde bei ${formatTime(p.time_s)} begonnen, also vor ${actionLabel(p.before)}; nach dem ABCDE-Schema kommen ${p.before_step}-Schritte vor ${p.step}-Schritten`,
+    vital_treated_late: p =>
+      `${vitalLabel(p.vital)} war ab ${formatTime(p.since_s)} ${p.critical ? 'kritisch auffällig' : 'auffällig'}, ${actionLabel(p.action)} folgte aber erst bei ${formatTime(p.time_s)}; das waren ${p.delay_s} Sekunden, und bei einem Szenario mit Schweregrad ${p.severity} wird die Reaktion innerhalb von etwa ${p.window_s} Sekunden erwartet`,
+    vital_not_treated: p => {
+      const labels = p.expected.map(actionLabel);
+      const none = labels.length === 1 ? `wurde ${labels[0]} nicht durchgeführt`
+        : labels.length === 2 ? `wurde weder ${labels[0]} noch ${labels[1]} durchgeführt`
+          : `wurde keine der Maßnahmen ${joinWithOr(labels)} durchgeführt`;
+      return `${vitalLabel(p.vital)} war ab ${formatTime(p.since_s)} ${p.critical ? 'kritisch auffällig' : 'auffällig'}, aber während der Sitzung ${none}`;
+    },
+    must_follow: p => {
+      const labels = p.after.map(actionLabel);
+      if (labels.length === 1) return `${actionLabel(p.action)} wurde vor ${labels[0]} begonnen, sollte aber erst danach folgen`;
+      return `${actionLabel(p.action)} wurde vor ${joinWithAnd(labels)} begonnen, sollte aber erst nach einer dieser Maßnahmen folgen`;
+    },
+    oxygen_flow_low: p =>
+      `der Sauerstofffluss war auf ${num(p.flow)} L/min eingestellt, ein kritisch instabiler Patient sollte aber mehr als ${num(p.minimum)} L/min über eine Maske erhalten`,
+    oral_glucose_insufficient: p =>
+      `der Blutzucker war kritisch niedrig, orale Glukose reicht dann nicht aus; erwartet wird stattdessen i.v. Glukose oder eine Infusion; gemessener Blutzucker: ${num(p.bz)} mg/dl bei ${formatTime(p.time_s)}`,
+    glucose_not_given: p =>
+      `ein Blutzucker von ${num(p.bz)} mg/dl ist kritisch niedrig, danach wurde aber auf keinem Weg Glukose gegeben`,
+    'low_value.wells_genfer_score': () => 'in diesem Szenario nicht notwendig, da Wells/Genfer ein Risikoscore für die Lungenembolie ist',
+    'low_value.patch_removal': () => 'richtige Entscheidung, aber nachrangig gegenüber den zentralen ABCDE-Schritten',
+    'low_value.ultrasound': () => 'korrekt, aber in diesem Szenario nicht zwingend erforderlich',
+    not_evaluated_unknown: () => 'nicht bewertet, da die Szenario-Konfiguration diese Aktion nicht kennt und keine Regel sie prüfen konnte',
+    not_evaluated_arrest: () =>
+      'nicht bewertet, da sich der Patient im Herzstillstand befand; in der Reanimationsphase werden nur CPR, Adrenalin und die Medikamentenwahl geprüft',
+    not_evaluated_cpr: () => 'nicht bewertet, da CPR protokolliert wurde, die Vitalwerte aber keinen Herzstillstand zeigen',
+    adrenaline_with_circulation: () =>
+      'Adrenalin ist nur im Herzstillstand indiziert; solange der Patient einen Kreislauf hat, ist es falsch, der geeignete Vasopressor ist Noradrenalin',
+    fluids_before_norepinephrine: p =>
+      `vor der Gabe von Noradrenalin sollte zuerst Volumen gegeben werden; bisher wurden ${num(p.given_ml)} ml gegeben, erwartet werden mindestens ${num(p.minimum_ml)} ml`,
+    induction_when_conscious: p =>
+      `Narkosemedikamente sind nur bei einem bewusstlosen Patienten mit einem GCS von ${num(p.maximum)} oder niedriger indiziert; der GCS lag bei ${num(p.gcs)}`,
+    cpr_missing: () => 'trotz Herzstillstand wurde keine CPR begonnen',
+    cpr_late: p => `die CPR begann ${p.delay_s} s nach den ersten Zeichen des Herzstillstands; erwartet wird sie innerhalb von ${p.limit_s} s`,
+    adrenaline_dose: p => `die Adrenalin-Dosis im Herzstillstand beträgt ${num(p.dose_mg)} mg, gegeben wurden ${num(p.given_mg)} mg`,
+    adrenaline_missing: p =>
+      `im Herzstillstand wurde kein Adrenalin gegeben; erwartet werden ${num(p.dose_mg)} mg alle ${interval(p)}`,
+    adrenaline_first_late: p =>
+      `die erste Adrenalin-Dosis wurde ${p.delay_s} s nach CPR-Beginn gegeben; erwartet wird sie innerhalb von ${p.limit_s} s`,
+    adrenaline_repeated_early: p =>
+      `Adrenalin wurde schon ${p.gap_s} s nach der vorherigen Dosis wiederholt; das Intervall sollte ${interval(p)} betragen`,
+    adrenaline_repeated_late: p =>
+      `Adrenalin wurde erst ${p.gap_s} s nach der vorherigen Dosis wiederholt; das Intervall sollte ${interval(p)} betragen`,
+    adrenaline_overdue: p =>
+      `die nächste Adrenalin-Dosis war überfällig; die letzte Dosis wurde bei ${formatTime(p.last_s)} gegeben, fällig ist eine neue alle ${interval(p)}`,
+    norepinephrine_in_arrest: () => 'Noradrenalin ist während der CPR nicht indiziert, angezeigt ist Adrenalin 1 mg alle 3-5 min',
+    induction_in_arrest: () => 'im Herzstillstand werden keine Narkosemedikamente benötigt',
+  },
+};
 
-// Parsed values are floats: '25.0' -> '25', while '9.1' stays as it is
-function trimNumber(value) {
-  return value.replace(/\.0+$/, '');
-}
-
-// The same, with a German decimal comma: '9.1' -> '9,1'
-function numDe(value) {
-  return trimNumber(value).replace('.', ',');
-}
-
-// One rewrite per note template in app/models. A '; ' left in the result
-// becomes a sentence break in humanizeFeedback(), so a replacement can use it
-// to end a sentence. Several notes can share a cell, joined with '; ', so no
-// pattern may match across one: times, lists and codes are matched exactly.
-// FEEDBACK_REWRITES_DE below holds the German version of every one of them.
-const FEEDBACK_REWRITES = [
-  [/'([^'\s]+)' \((\w)\) should follow '([^'\s]+)' \((\w)\) per ABCDE order, but occurred before it at (\d+:\d{2})/g,
-    (_, a, aStep, b, bStep, time) => `${actionLabel(a)} was started at ${time}, before ${actionLabel(b)}; the ABCDE order puts ${bStep} steps before ${aStep} steps`],
-  [/expected one of (\[[^\]]*\]) early in the session, but none were ever logged/g,
-    (_, list) => {
-      const labels = listedActions(list);
-      const none = labels.length === 1 ? 'it was not' : labels.length === 2 ? 'neither was' : 'none of these was';
-      return `${joinWithOr(labels)} was expected early in the session, but ${none} logged`;
-    }],
-  [/'([^'\s]+)' should be among the first actions, but occurred at position (\d+) \((\d+:\d{2})\)/g,
-    (_, a, position, time) => `${actionLabel(a)} should be among the first actions, but it was entry ${position} in the log, at ${time}`],
-  [/(\w+) became (critically abnormal|abnormal) at (\d+:\d{2}); '([^'\s]+)' didn't follow until (\d+:\d{2}) \((\d+)s later, expected within ~(\d+)s for a severity (\d+) scenario\)/g,
-    (_, vital, level, time, a, responseTime, delay, limit, severity) => `${vitalLabel(vital)} became ${level} at ${time}, but ${actionLabel(a)} did not follow until ${responseTime}; that was ${delay} seconds later, and a severity ${severity} scenario expects it within about ${limit} seconds`],
-  [/(\w+) became (critically abnormal|abnormal) at (\d+:\d{2}) but none of (\[[^\]]*\]) were given during the session/g,
-    (_, vital, level, time, list) => `${vitalLabel(vital)} became ${level} at ${time}, but ${noneGiven(listedActions(list))} during the session`],
-  [/'([^'\s]+)' occurred before any of (\[[^\]]*\]); expected to follow them/g,
-    (_, a, list) => {
-      const labels = listedActions(list);
-      if (labels.length === 1) return `${actionLabel(a)} was started before ${labels[0]}, but it should follow it`;
-      const before = labels.length === 2 ? 'either' : 'any of';
-      return `${actionLabel(a)} was started before ${before} ${joinWithOr(labels)}, but it should follow them`;
-    }],
-  [/oxygen flow set to (\d+(?:\.\d+)?)L\/min, but a critically unstable patient should receive >(\d+(?:\.\d+)?)L\/min via mask/g,
-    (_, flow, minimum) => `oxygen flow was set to ${trimNumber(flow)} L/min, but a critically unstable patient should receive more than ${trimNumber(minimum)} L/min via mask`],
-  [/blood glucose was critically low; oral glucose is not sufficient - IV glucose\/infusion is expected instead/g,
-    'blood glucose was critically low, and oral glucose is not sufficient; IV glucose or an infusion is expected instead'],
-  [/ \(BZ=(\d+(?:\.\d+)?)mg\/dl at (\d+:\d{2})\)/g,
-    (_, value, time) => `; blood glucose was ${trimNumber(value)} mg/dl at ${time}`],
-  [/BZ=(\d+(?:\.\d+)?)mg\/dl is critically low but no glucose was administered by any route afterward/g,
-    (_, value) => `blood glucose of ${trimNumber(value)} mg/dl is critically low, but no glucose was given by any route afterward`],
-  [/not evaluated - patient in cardiac arrest/g, 'not evaluated, because the patient was in cardiac arrest'],
-  [/not evaluated - CPR was logged, but/g, 'not evaluated, because CPR was logged but'],
-  [/not evaluated - /g, 'not evaluated, because '],
-  [/it is wrong \(norepinephrine is the appropriate pressor\)/g, 'it is wrong, and norepinephrine is the appropriate pressor'],
-  [/giving fluids were considered first, before giving noradrenaline \(fluids given so far: (\d+(?:\.\d+)?) ml, at least (\d+(?:\.\d+)?) ml expected\)/g,
-    (_, given, minimum) => `fluids should be considered before giving noradrenaline; ${trimNumber(given)} ml had been given so far, and at least ${trimNumber(minimum)} ml is expected`],
-  [/an unconscious patient \(GCS <= (\d+(?:\.\d+)?)\); GCS was (\d+(?:\.\d+)?)/g,
-    (_, limit, gcs) => `an unconscious patient with a GCS of ${trimNumber(limit)} or lower, but the GCS was ${trimNumber(gcs)}`],
-  [/adrenaline in cardiac arrest is (\d+(?:\.\d+)?) mg \(given: (\d+(?:\.\d+)?) mg\)/g,
-    (_, dose, given) => `adrenaline in cardiac arrest is ${trimNumber(dose)} mg, but ${trimNumber(given)} mg was given`],
-  [/no adrenaline was given during cardiac arrest \(([^)]*) is expected\)/g,
-    (_, expected) => `no adrenaline was given during cardiac arrest, and ${expected} is expected`],
-  [/first adrenaline dose given (\d+) s after CPR started; expected within (\d+) s/g,
-    (_, delay, limit) => `the first adrenaline dose was given ${delay} s after CPR started, but it is expected within ${limit} s`],
-  [/not indicated during CPR; adrenaline 1 mg every 3-5 min is/g, 'not indicated during CPR, but adrenaline 1 mg every 3-5 min is'],
-  [/not necessary in this scenario \(Wells\/Genfer is a PE risk score\)/g, 'not necessary in this scenario, since Wells/Genfer is a PE risk score'],
-];
-
-// The German rewrites cover every note template in full, so no English is left
-// over. Order matters where one pattern is a prefix of another (not evaluated).
-const FEEDBACK_REWRITES_DE = [
-  [/'([^'\s]+)' \((\w)\) should follow '([^'\s]+)' \((\w)\) per ABCDE order, but occurred before it at (\d+:\d{2})/g,
-    (_, a, aStep, b, bStep, time) => `${actionLabel(a)} wurde bei ${time} begonnen, also vor ${actionLabel(b)}; nach dem ABCDE-Schema kommen ${bStep}-Schritte vor ${aStep}-Schritten`],
-  [/expected one of (\[[^\]]*\]) early in the session, but none were ever logged/g,
-    (_, list) => {
-      const labels = listedActions(list);
-      const none = labels.length === 1 ? 'das wurde nicht' : labels.length === 2 ? 'keines von beiden wurde' : 'nichts davon wurde';
-      return `${joinWithOr(labels)} wurde früh in der Sitzung erwartet, aber ${none} protokolliert`;
-    }],
-  [/'([^'\s]+)' should be among the first actions, but occurred at position (\d+) \((\d+:\d{2})\)/g,
-    (_, a, position, time) => `${actionLabel(a)} sollte zu den ersten Maßnahmen gehören, war aber erst Eintrag ${position} im Log, bei ${time}`],
-  [/(\w+) became (critically abnormal|abnormal) at (\d+:\d{2}); '([^'\s]+)' didn't follow until (\d+:\d{2}) \((\d+)s later, expected within ~(\d+)s for a severity (\d+) scenario\)/g,
-    (_, vital, level, time, a, responseTime, delay, limit, severity) => `${vitalLabel(vital)} war ab ${time} ${abnormalDe(level)}, ${actionLabel(a)} folgte aber erst bei ${responseTime}; das waren ${delay} Sekunden, und bei einem Szenario mit Schweregrad ${severity} wird die Reaktion innerhalb von etwa ${limit} Sekunden erwartet`],
-  [/(\w+) became (critically abnormal|abnormal) at (\d+:\d{2}) but none of (\[[^\]]*\]) were given during the session/g,
-    (_, vital, level, time, list) => `${vitalLabel(vital)} war ab ${time} ${abnormalDe(level)}, aber während der Sitzung ${noneGivenDe(listedActions(list))}`],
-  [/'([^'\s]+)' occurred before any of (\[[^\]]*\]); expected to follow them/g,
-    (_, a, list) => {
-      const labels = listedActions(list);
-      if (labels.length === 1) return `${actionLabel(a)} wurde vor ${labels[0]} begonnen, sollte aber erst danach folgen`;
-      return `${actionLabel(a)} wurde vor ${joinWithAnd(labels)} begonnen, sollte aber erst nach einer dieser Maßnahmen folgen`;
-    }],
-  [/oxygen flow set to (\d+(?:\.\d+)?)L\/min, but a critically unstable patient should receive >(\d+(?:\.\d+)?)L\/min via mask/g,
-    (_, flow, minimum) => `der Sauerstofffluss war auf ${numDe(flow)} L/min eingestellt, ein kritisch instabiler Patient sollte aber mehr als ${numDe(minimum)} L/min über eine Maske erhalten`],
-  [/blood glucose was critically low; oral glucose is not sufficient - IV glucose\/infusion is expected instead/g,
-    'der Blutzucker war kritisch niedrig, orale Glukose reicht dann nicht aus; erwartet wird stattdessen i.v. Glukose oder eine Infusion'],
-  [/ \(BZ=(\d+(?:\.\d+)?)mg\/dl at (\d+:\d{2})\)/g,
-    (_, value, time) => `; gemessener Blutzucker: ${numDe(value)} mg/dl bei ${time}`],
-  [/BZ=(\d+(?:\.\d+)?)mg\/dl is critically low but no glucose was administered by any route afterward/g,
-    (_, value) => `ein Blutzucker von ${numDe(value)} mg/dl ist kritisch niedrig, danach wurde aber auf keinem Weg Glukose gegeben`],
-  [/not evaluated - patient in cardiac arrest; only CPR, adrenaline and drug choice are checked in the resuscitation phase/g,
-    'nicht bewertet, da sich der Patient im Herzstillstand befand; in der Reanimationsphase werden nur CPR, Adrenalin und die Medikamentenwahl geprüft'],
-  [/not evaluated - CPR was logged, but the vitals show no cardiac arrest/g,
-    'nicht bewertet, da CPR protokolliert wurde, die Vitalwerte aber keinen Herzstillstand zeigen'],
-  [/not evaluated - this action isn't recognized by the current scenario config, so no rule could check it/g,
-    'nicht bewertet, da die Szenario-Konfiguration diese Aktion nicht kennt und keine Regel sie prüfen konnte'],
-  [/not evaluated - /g, 'nicht bewertet: '],
-  [/adrenaline is only indicated during cardiac arrest; while the patient has a circulation it is wrong \(norepinephrine is the appropriate pressor\)/g,
-    'Adrenalin ist nur im Herzstillstand indiziert; solange der Patient einen Kreislauf hat, ist es falsch, der geeignete Vasopressor ist Noradrenalin'],
-  [/giving fluids were considered first, before giving noradrenaline \(fluids given so far: (\d+(?:\.\d+)?) ml, at least (\d+(?:\.\d+)?) ml expected\)/g,
-    (_, given, minimum) => `vor der Gabe von Noradrenalin sollte zuerst Volumen gegeben werden; bisher wurden ${numDe(given)} ml gegeben, erwartet werden mindestens ${numDe(minimum)} ml`],
-  [/induction drugs are only indicated for an unconscious patient \(GCS <= (\d+(?:\.\d+)?)\); GCS was (\d+(?:\.\d+)?)/g,
-    (_, limit, gcs) => `Narkosemedikamente sind nur bei einem bewusstlosen Patienten mit einem GCS von ${numDe(limit)} oder niedriger indiziert; der GCS lag bei ${numDe(gcs)}`],
-  [/CPR started (\d+) s after the arrest signs appeared; it is expected within (\d+) s/g,
-    (_, delay, limit) => `die CPR begann ${delay} s nach den ersten Zeichen des Herzstillstands; erwartet wird sie innerhalb von ${limit} s`],
-  [/no CPR was started although the patient was in cardiac arrest/g, 'trotz Herzstillstand wurde keine CPR begonnen'],
-  [/adrenaline in cardiac arrest is (\d+(?:\.\d+)?) mg \(given: (\d+(?:\.\d+)?) mg\)/g,
-    (_, dose, given) => `die Adrenalin-Dosis im Herzstillstand beträgt ${numDe(dose)} mg, gegeben wurden ${numDe(given)} mg`],
-  [/no adrenaline was given during cardiac arrest \((\d+(?:\.\d+)?) mg every (\d+)-(\d+) min is expected\)/g,
-    (_, dose, min, max) => `im Herzstillstand wurde kein Adrenalin gegeben; erwartet werden ${numDe(dose)} mg alle ${min}-${max} min`],
-  [/first adrenaline dose given (\d+) s after CPR started; expected within (\d+) s/g,
-    (_, delay, limit) => `die erste Adrenalin-Dosis wurde ${delay} s nach CPR-Beginn gegeben; erwartet wird sie innerhalb von ${limit} s`],
-  [/adrenaline repeated only (\d+) s after the previous dose; the interval should be (\d+)-(\d+) min/g,
-    (_, gap, min, max) => `Adrenalin wurde schon ${gap} s nach der vorherigen Dosis wiederholt; das Intervall sollte ${min}-${max} min betragen`],
-  [/adrenaline repeated (\d+) s after the previous dose; the interval should be (\d+)-(\d+) min/g,
-    (_, gap, min, max) => `Adrenalin wurde erst ${gap} s nach der vorherigen Dosis wiederholt; das Intervall sollte ${min}-${max} min betragen`],
-  [/the next adrenaline dose was overdue: the last dose was at (\d+:\d{2}) and a new dose is due every (\d+)-(\d+) min/g,
-    (_, time, min, max) => `die nächste Adrenalin-Dosis war überfällig; die letzte Dosis wurde bei ${time} gegeben, fällig ist eine neue alle ${min}-${max} min`],
-  [/norepinephrine is not indicated during CPR; adrenaline 1 mg every 3-5 min is/g,
-    'Noradrenalin ist während der CPR nicht indiziert, angezeigt ist Adrenalin 1 mg alle 3-5 min'],
-  [/no induction drugs are needed during cardiac arrest/g, 'im Herzstillstand werden keine Narkosemedikamente benötigt'],
-  [/not necessary in this scenario \(Wells\/Genfer is a PE risk score\)/g,
-    'in diesem Szenario nicht notwendig, da Wells/Genfer ein Risikoscore für die Lungenembolie ist'],
-  [/correct decision, but secondary priority compared to the core ABCDE steps/g,
-    'richtige Entscheidung, aber nachrangig gegenüber den zentralen ABCDE-Schritten'],
-  [/correct but not strictly required in this scenario/g, 'korrekt, aber in diesem Szenario nicht zwingend erforderlich'],
-];
-
-// Display text for a feedback note. The raw note stays untouched on the event:
-// rowClassFor() and the Word report both depend on it.
-function humanizeFeedback(raw) {
-  if (!raw) return '';
-  if (raw === 'korrekt') return raw;
-  let text = String(raw);
-  for (const [pattern, replacement] of (lang === 'de' ? FEEDBACK_REWRITES_DE : FEEDBACK_REWRITES)) {
-    text = text.replace(pattern, replacement);
-  }
-  // A note with no rewrite above still loses its brackets and quoted codes
-  text = text
-    .replace(/'([^'\s]+)'/g, (_, code) => actionLabel(code))
-    .replace(/\b[a-z0-9]+(?:_[a-z0-9]+)+\b/g, actionLabel)
-    .replace(/[[\]{}()]/g, '');
-  return text
+// Display text for a list of messages (a row's, or a single finding's). An id
+// with no sentence above falls back to the backend's English note.
+function messagesText(messages) {
+  return messages
+    .map(m => (MESSAGES[lang][m.msg] ? MESSAGES[lang][m.msg](m.params || {}) : m.note || ''))
+    .join('; ')
     .split(/;\s+/)
     .map(sentence => sentence.trim())
     .filter(Boolean)
@@ -1278,6 +1251,12 @@ function humanizeFeedback(raw) {
       return /[.!?]$/.test(capitalized) ? capitalized : `${capitalized}.`;
     })
     .join(' ');
+}
+
+// The Feedback column's text for a row
+function feedbackText(e) {
+  if (e.category === 'korrekt') return 'korrekt';
+  return e.messages ? messagesText(e.messages) : e.feedback || '';
 }
 
 const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
