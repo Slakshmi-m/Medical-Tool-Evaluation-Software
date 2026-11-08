@@ -47,6 +47,7 @@ const output = vm.runInContext(`
   ({
     default_lang: defaultLang,
     message_ids: { en: Object.keys(MESSAGES.en), de: Object.keys(MESSAGES.de) },
+    string_keys: { en: Object.keys(STRINGS.en), de: Object.keys(STRINGS.de) },
     results: (__input.results || []).map(data => {
       const log = data.annotated_log || [];
       const actionRows = log.filter(e => e.action !== 'patient_talk' && e.action !== 'cardiac_arrest');

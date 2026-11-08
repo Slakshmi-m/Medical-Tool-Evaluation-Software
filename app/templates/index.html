@@ -596,6 +596,15 @@ const STRINGS = {
     scenarioListFailed: 'The scenario list could not be loaded.',
     evaluate: 'Evaluate',
     hint: "Scenario is auto-detected from the file's header unless you choose one above.",
+    darkMode: 'Dark mode',
+    dropEmptyTitle: 'Drag and drop a session log here',
+    dropEmptyDetail: 'or click to browse. Accepts .pdf, .docx or .txt.',
+    dropReady: (size, scenario) => `${size}. Ready to evaluate${scenario ? ` as ${scenario}` : ''}. Click or drop to replace it.`,
+    dropOnlyOne: (n, scenario) => `Only this file was loaded, out of ${n} dropped. Ready to evaluate${scenario ? ` as ${scenario}` : ''}.`,
+    dropRefused: kept => `This file type isn't supported. Use .pdf, .docx or .txt.${kept ? ` Still using ${kept}.` : ''}`,
+    dropEvaluated: 'Evaluated. The results are below. Click or drop to use another file.',
+    dropEvaluationFailed: 'This file could not be evaluated. See the message below.',
+    bytes: 'bytes',
     download: 'Download',
     pdfReport: 'PDF Report',
     wordReport: 'Word Report',
@@ -621,6 +630,12 @@ const STRINGS = {
     filterAll: 'All',
     filterGroup: 'Filter table rows',
     filterEmpty: 'No rows in this category.',
+    statShowRows: 'Show these rows in the table',
+    statShowAll: 'Show all rows in the table, including patient talk and steps with no rating',
+    ratioShare: (label, n, total, share) => `${label}: ${n} of ${total} (${share})`,
+    ratioTotal: total => `of ${total} total actions`,
+    timelineTitle: 'Session timeline',
+    timelineIncorrect: 'incorrect',
     arrestRowAction: 'Cardiac arrest',
     arrestDetail: reason => `Patient in cardiac arrest: ${reason}`,
     arrestFromCprOnly: 'CPR started (no Vital Log, so the arrest could not be checked against the vitals)',
@@ -685,6 +700,15 @@ const STRINGS = {
     scenarioListFailed: 'Die Szenarioliste konnte nicht geladen werden.',
     evaluate: 'Auswerten',
     hint: 'Das Szenario wird aus dem Dateikopf erkannt, außer es wird oben eines ausgewählt.',
+    darkMode: 'Dunkelmodus',
+    dropEmptyTitle: 'Session-Log hierher ziehen und ablegen',
+    dropEmptyDetail: 'oder klicken, um eine Datei auszuwählen. Akzeptiert .pdf, .docx oder .txt.',
+    dropReady: (size, scenario) => `${size}. Bereit zur Auswertung${scenario ? ` als ${scenario}` : ''}. Zum Ersetzen klicken oder eine andere Datei ablegen.`,
+    dropOnlyOne: (n, scenario) => `Von ${n} abgelegten Dateien wurde nur diese geladen. Bereit zur Auswertung${scenario ? ` als ${scenario}` : ''}.`,
+    dropRefused: kept => `Dieser Dateityp wird nicht unterstützt. Bitte .pdf, .docx oder .txt verwenden.${kept ? ` Weiterhin wird ${kept} verwendet.` : ''}`,
+    dropEvaluated: 'Ausgewertet. Die Ergebnisse stehen unten. Für eine andere Datei klicken oder sie hier ablegen.',
+    dropEvaluationFailed: 'Diese Datei konnte nicht ausgewertet werden. Siehe die Meldung unten.',
+    bytes: 'Byte',
     download: 'Herunterladen',
     pdfReport: 'PDF-Bericht',
     wordReport: 'Word-Bericht',
@@ -710,6 +734,12 @@ const STRINGS = {
     filterAll: 'Alle',
     filterGroup: 'Tabellenzeilen filtern',
     filterEmpty: 'Keine Zeilen in dieser Kategorie.',
+    statShowRows: 'Diese Zeilen in der Tabelle anzeigen',
+    statShowAll: 'Alle Zeilen der Tabelle anzeigen, auch Äußerungen des Patienten und Schritte ohne Bewertung',
+    ratioShare: (label, n, total, share) => `${label}: ${n} von ${total} (${share})`,
+    ratioTotal: total => `von ${total} Aktionen gesamt`,
+    timelineTitle: 'Zeitleiste der Sitzung',
+    timelineIncorrect: 'falsch',
     arrestRowAction: 'Herzstillstand',
     arrestDetail: reason => `Patient im Herzstillstand: ${reason}`,
     arrestFromCprOnly: 'CPR begonnen (kein Vital Log, daher konnte der Herzstillstand nicht anhand der Vitalwerte geprüft werden)',
@@ -797,7 +827,10 @@ function applyStaticTexts() {
   document.documentElement.lang = s.htmlLang;
   document.title = s.title;
   document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = s[el.dataset.i18n]; });
+  scenarioOverride.setAttribute('aria-label', s.scenario);
   if (scenarioOverride.disabled) scenarioOverride.title = s.scenarioListFailed;
+  themeToggle.setAttribute('aria-label', s.darkMode);
+  showDropZoneTexts();
   if (!downloadBtn.disabled) downloadBtn.innerHTML = downloadLabelHtml();
   downloadPdfOption.innerHTML = `${escapeHtml(s.pdfReport)}<span class="ext">.pdf</span>`;
   downloadDocxOption.innerHTML = `${escapeHtml(s.wordReport)}<span class="ext">.docx</span>`;
@@ -837,14 +870,20 @@ const DROP_ZONE_ICONS = {
   done: DROP_ZONE_SVG('<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>'),
   error: DROP_ZONE_SVG('<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5"/><path d="M12 16.5h.01"/>'),
 };
-const SUPPORTED_TYPES = '.pdf, .docx or .txt';
-
 // Titles and details can hold a file name, so they are only ever set as text.
+// A text that depends on the language is a function of S(), so a switch can redo it.
+let dropZoneTexts = { title: '', detail: '' };
 function setDropZone(state, title, detail) {
   dropZone.dataset.state = state;
   dropZoneIcon.innerHTML = DROP_ZONE_ICONS[state];
-  dropZoneTitle.textContent = title;
-  dropZoneDetail.textContent = detail;
+  dropZoneTexts = { title, detail };
+  showDropZoneTexts();
+}
+
+function showDropZoneTexts() {
+  const inLanguage = text => (typeof text === 'function' ? text(S()) : text);
+  dropZoneTitle.textContent = inLanguage(dropZoneTexts.title);
+  dropZoneDetail.textContent = inLanguage(dropZoneTexts.detail);
 }
 
 // The last usable file, which the picker needs because it has already replaced
@@ -852,19 +891,20 @@ function setDropZone(state, title, detail) {
 let acceptedFile = null;
 
 function showSelectedFile() {
-  acceptedFile = fileInput.files[0] || null;
-  if (!acceptedFile) {
-    setDropZone('empty', 'Drag and drop a session log here', `or click to browse. Accepts ${SUPPORTED_TYPES}.`);
+  const file = fileInput.files[0] || null;
+  acceptedFile = file;
+  if (!file) {
+    setDropZone('empty', s => s.dropEmptyTitle, s => s.dropEmptyDetail);
   } else {
-    setDropZone('ready', acceptedFile.name, `${formatFileSize(acceptedFile.size)}. Ready to evaluate${scenarioNote()}. Click or drop to replace it.`);
+    setDropZone('ready', file.name, s => s.dropReady(formatFileSize(file.size), chosenScenario()));
   }
 }
 
 // A scenario chosen for one log shouldn't quietly apply to the next, which would
 // score it against the wrong rules. One chosen before uploading a file has to stay.
 let scenarioWasUsed = false;
-function scenarioNote() {
-  return scenarioOverride.value ? ` as ${scenarioOverride.selectedOptions[0].text}` : '';
+function chosenScenario() {
+  return scenarioOverride.value ? scenarioOverride.selectedOptions[0].text : '';
 }
 
 function resetUsedScenario() {
@@ -880,8 +920,8 @@ scenarioOverride.addEventListener('change', () => {
 // The current file and its results stay, so a wrong file costs nothing.
 function refuseFile(file) {
   selectFile(acceptedFile);
-  const keeping = acceptedFile ? ` Still using ${acceptedFile.name}.` : '';
-  setDropZone('error', file.name, `This file type isn't supported. Use ${SUPPORTED_TYPES}.${keeping}`);
+  const kept = acceptedFile ? acceptedFile.name : '';
+  setDropZone('error', file.name, s => s.dropRefused(kept));
 }
 
 function selectFile(file) {
@@ -896,9 +936,12 @@ function endpointFor(file) {
 }
 
 function formatFileSize(bytes) {
-  if (bytes < 1024) return `${bytes} bytes`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  const s = S();
+  // The decimal mark follows the page's language, as in num(), not the browser's locale
+  const oneDecimal = n => (lang === 'de' ? n.toFixed(1).replace('.', ',') : n.toFixed(1));
+  if (bytes < 1024) return `${bytes} ${s.bytes}`;
+  if (bytes < 1024 * 1024) return `${oneDecimal(bytes / 1024)} KB`;
+  return `${oneDecimal(bytes / (1024 * 1024))} MB`;
 }
 
 function isFileDrag(e) {
@@ -932,7 +975,7 @@ dropZone.addEventListener('drop', (e) => {
   selectFile(file);
   fileInput.dispatchEvent(new Event('change'));
   if (dropped.length > 1) {
-    setDropZone('ready', file.name, `Only this file was loaded, out of ${dropped.length} dropped. Ready to evaluate${scenarioNote()}.`);
+    setDropZone('ready', file.name, s => s.dropOnlyOne(dropped.length, chosenScenario()));
   }
 });
 
@@ -975,13 +1018,15 @@ function addTimeline(log) {
   const end = Math.max(...times);
   const position = t => (end === 0 ? 0 : t / end * 100);
 
+  const s = S();
+  const categoryLabels = { korrekt: s.statKorrekt, flagged: s.statFlagged, 'not-evaluated': s.statNotEvaluated };
   const timeline = document.createElement('div');
   timeline.className = 'timeline';
   timeline.setAttribute('role', 'group');
-  timeline.setAttribute('aria-label', 'Session timeline');
+  timeline.setAttribute('aria-label', s.timelineTitle);
   const title = document.createElement('div');
   title.className = 'timeline-title';
-  title.textContent = 'Session timeline';
+  title.textContent = s.timelineTitle;
   const track = document.createElement('div');
   track.className = 'timeline-track';
 
@@ -999,7 +1044,10 @@ function addTimeline(log) {
     mark.dataset.kind = kind;
     // Only the marks worth stopping at are tab stops, or a long log would take 90 presses to pass
     mark.tabIndex = kind ? 0 : -1;
-    const text = `${formatTime(e.time_s)} ${e.action_raw || e.action}, ${arrest ? 'cardiac arrest' : incorrect ? 'incorrect' : category.replace('-', ' ')}`;
+    // The backend names the arrest row in English, so it takes the table's name for it
+    const text = arrest
+      ? `${formatTime(e.time_s)} ${s.arrestRowAction}`
+      : `${formatTime(e.time_s)} ${e.action_raw || e.action}, ${incorrect ? s.timelineIncorrect : categoryLabels[category]}`;
     mark.title = text;
     mark.setAttribute('aria-label', text);
     const tick = document.createElement('span');
@@ -1011,7 +1059,7 @@ function addTimeline(log) {
       const label = document.createElement('span');
       label.className = `timeline-label${x < 12 ? ' at-start' : x > 88 ? ' at-end' : ''}`;
       label.style.left = `${x}%`;
-      label.textContent = 'Cardiac arrest';
+      label.textContent = s.arrestRowAction;
       track.append(label);
     }
   });
@@ -1019,7 +1067,7 @@ function addTimeline(log) {
   const axis = document.createElement('div');
   axis.className = 'timeline-axis';
   axis.setAttribute('aria-hidden', 'true');
-  const step = [15, 30, 60, 120, 300, 600, 1200, 1800].find(s => end / s <= 6) || 3600;
+  const step = [15, 30, 60, 120, 300, 600, 1200, 1800].find(seconds => end / seconds <= 6) || 3600;
   for (let t = 0; t <= end; t += step) {
     const label = document.createElement('span');
     label.style.left = `${position(t)}%`;
@@ -1202,7 +1250,7 @@ submitBtn.addEventListener('click', async () => {
   submitBtn.disabled = true;
   // A file swapped mid-request would show this file's results under the new name
   fileInput.disabled = true;
-  setDropZone('processing', file.name, 'Evaluating…');
+  setDropZone('processing', file.name, s => s.evaluating);
   lastResult = null;
   setDownloadAvailable(false);
   output.innerHTML = `<div class="loading">${escapeHtml(S().evaluating)}</div>`;
@@ -1228,9 +1276,9 @@ submitBtn.addEventListener('click', async () => {
     submitBtn.disabled = false;
     fileInput.disabled = false;
     if (evaluated) {
-      setDropZone('done', file.name, 'Evaluated. The results are below. Click or drop to use another file.');
+      setDropZone('done', file.name, s => s.dropEvaluated);
     } else {
-      setDropZone('error', file.name, 'This file could not be evaluated. See the message below.');
+      setDropZone('error', file.name, s => s.dropEvaluationFailed);
     }
   }
 });
@@ -1613,7 +1661,7 @@ function addStatShortcuts() {
     button.className = `${card.className} stat-button`;
     button.dataset.filter = match ? match[1] : 'all';
     button.setAttribute('aria-pressed', String(!match));
-    button.title = match ? 'Show these rows in the table' : 'Show all rows in the table, including patient talk and steps with no rating';
+    button.title = match ? S().statShowRows : S().statShowAll;
     for (const part of card.children) {
       const span = document.createElement('span');
       span.className = part.className;
@@ -1983,20 +2031,21 @@ function messagesText(messages) {
 function ratioBar(korrekt, flagged, notEvaluated) {
   const total = korrekt + flagged + notEvaluated;
   if (total === 0) return '';
+  const s = S();
   const counts = [korrekt, flagged, notEvaluated];
   const shown = counts.map(n => sharePercent(n, total));
   const categories = [
-    ['korrekt', 'ratio-korrekt', 'korrekt'],
-    ['flagged', 'ratio-flagged', 'flagged'],
-    ['not evaluated', 'ratio-not-evaluated', 'not-evaluated'],
+    [s.statKorrekt, 'ratio-korrekt', 'korrekt'],
+    [s.statFlagged, 'ratio-flagged', 'flagged'],
+    [s.statNotEvaluated, 'ratio-not-evaluated', 'not-evaluated'],
   ];
   const segments = categories.map(([label, cls, filter], i) => (counts[i] === 0 ? '' : `
-    <div class="ratio-segment ${cls}" data-filter="${filter}" style="flex-grow:${counts[i]}" title="${label}: ${counts[i]} of ${total} (${escapeHtml(shown[i])})"></div>`)).join('');
+    <div class="ratio-segment ${cls}" data-filter="${filter}" style="flex-grow:${counts[i]}" title="${escapeHtml(s.ratioShare(label, counts[i], total, shown[i]))}"></div>`)).join('');
   const keys = categories.map(([label, cls, filter], i) => `
     <button class="ratio-key" data-filter="${filter}" aria-pressed="false"><span class="ratio-swatch ${cls}"></span>${label} <strong>${escapeHtml(shown[i])}</strong></button>`).join('');
   return `<div class="ratio">
     <div class="ratio-bar" aria-hidden="true">${segments}</div>
-    <div class="ratio-legend">${keys}<span class="ratio-total">of ${total} total actions</span></div>
+    <div class="ratio-legend">${keys}<span class="ratio-total">${s.ratioTotal(total)}</span></div>
   </div>`;
 }
 
