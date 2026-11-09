@@ -332,6 +332,7 @@
     -webkit-print-color-adjust: exact; print-color-adjust: exact;
   }
   .score-chip.has-findings { background: var(--amber-bg); color: var(--amber); }
+  .score-chip.not-examined { background: var(--gray-bg); color: var(--muted); border: 1px solid var(--border); }
   .score-note { margin-top: 6px; font-size: 0.78rem; color: var(--muted); }
   .student-summary .review-group { margin: 10px 0 4px; font-weight: 600; }
   .review-number {
@@ -1504,13 +1505,17 @@ function scoreCard(data) {
   const score = data.score;
   if (!score) return '';
   const s = S();
+  const log = data.annotated_log || [];
   const chips = SCORE_GROUPS
     .filter(group => ABCDE.includes(group) || score.groups[group].findings > 0)
     .map(group => {
       const { deducted, findings } = score.groups[group];
-      const title = findings ? s.groupProblems(findings, deducted) : s.groupNoProblems;
-      return `<span class="score-chip${findings ? ' has-findings' : ''}" title="${escapeHtml(title)}">`
-        + `<strong>${escapeHtml(groupLabel(group))}</strong> ${findings ? `−${deducted}` : '✓'}</span>`;
+      // A step nobody examined has no deductions, but is no tick either
+      const examined = !ABCDE.includes(group) || stepActions(log, group).size > 0;
+      const [cls, mark, title] = findings > 0 ? [' has-findings', `−${deducted}`, s.groupProblems(findings, deducted)]
+        : examined ? ['', '✓', s.groupNoProblems] : [' not-examined', '–', s.abcdeNotExamined];
+      return `<span class="score-chip${cls}" title="${escapeHtml(title)}">`
+        + `<strong>${escapeHtml(groupLabel(group))}</strong> ${mark}</span>`;
     })
     .join('');
   const notes = [s.scoreExplained];
@@ -1544,19 +1549,25 @@ function findingRow(log, f) {
 // One line per ABCDE step: whether it had problems, and the actions that belong
 // to it in the order they were first used. A step with no action at all says
 // so, without costing points (see scoring.py).
+// The actions done for one ABCDE step, each at its first use: action -> 'Label (time)'
+function stepActions(log, letter) {
+  const done = new Map();
+  for (const e of log) {
+    if (e.step !== letter || done.has(e.action) || isPrepareRow(e)) continue;
+    // Repositioning is logged with status Info, not Start
+    if (e.status === 'start' || (e.status === 'info' && e.action === 'repositioning')) {
+      done.set(e.action, `${escapeHtml(summaryActionLabel(e))} (${formatTime(e.time_s)})`);
+    }
+  }
+  return done;
+}
+
 function summaryAbcde(data, log) {
   if (!log.some(e => e.step)) return '';
   const s = S();
   const groups = (data.score || {}).groups || {};
   const items = ABCDE.map(letter => {
-    const done = new Map();
-    for (const e of log) {
-      if (e.step !== letter || done.has(e.action) || isPrepareRow(e)) continue;
-      // Repositioning is logged with status Info, not Start
-      if (e.status === 'start' || (e.status === 'info' && e.action === 'repositioning')) {
-        done.set(e.action, `${escapeHtml(summaryActionLabel(e))} (${formatTime(e.time_s)})`);
-      }
-    }
+    const done = stepActions(log, letter);
     const { findings = 0, deducted = 0 } = groups[letter] || {};
     const state = findings > 0 ? s.groupProblems(findings, deducted)
       : done.size === 0 ? s.abcdeNotExamined : `✓ ${s.groupNoProblems}`;

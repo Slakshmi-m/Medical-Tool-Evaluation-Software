@@ -149,6 +149,10 @@ class TestFrontendLanguage(_PageScriptCase):
                 self.assertIn(f'<span class="score-num">{data["score"]["total"]}</span>', card)
                 for letter in "ABCDE":
                     self.assertIn(f"<strong>{letter} – ", card)
+                # a step the ABCDE section calls not examined is no tick on the card
+                for letter, line in re.findall(r"<li><strong>([A-E]) –[^<]*</strong> ([^<·]*)", result["summary"]):
+                    chip = re.search(rf'<span class="score-chip([^"]*)"[^>]*><strong>{letter} –', card).group(1)
+                    self.assertEqual("not-examined" in chip, line.strip() == "nicht untersucht", (letter, line))
 
     def test_every_backend_message_has_a_sentence_in_both_languages(self):
         backend = backend_message_ids()
