@@ -153,6 +153,10 @@ class TestBuildReportDocx(unittest.TestCase):
         self.assertNotIn("Score:", _all_text(_open(RESULT)))
         self.assertIn("Score: 87", _all_text(_open({**RESULT, "overall_score": 87})))
 
+    def test_score_is_shown_out_of_its_maximum(self):
+        score = {"total": 85, "max": 100, "groups": {}}
+        self.assertIn("Score: 85/100", _all_text(_open({**RESULT, "score": score, "overall_score": 85})))
+
     def test_landscape_page(self):
         section = _open(RESULT).sections[0]
         self.assertEqual(section.orientation, WD_ORIENT.LANDSCAPE)

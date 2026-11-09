@@ -31,7 +31,7 @@ app/
                                    patient, contraindications during CPR
     annotate.py                   findings -> per-action annotated_log / annotated_log_text;
                                    arrest marker injection
-    scoring.py                    findings -> sub-scores/overall score (opt-in only)
+    scoring.py                    findings -> score: 100 minus points per finding, by ABCDE step
   services/                     Service layer: adapters to the outside world
     log_parser.py                 raw log text -> structured events; German-phrase
                                    aliases; Vital Log + Patient Talk Log extraction;
@@ -72,8 +72,12 @@ the file's header when you upload a PDF, DOCX or TXT), and returns:
   `INCORRECT`, `UNNECESSARY_OR_LOW_PRIORITY`, `OMISSION`)
 - **`unmapped_actions`** — any action the scenario config doesn't recognize
   yet (currently empty against all three real sample logs)
-- **`overall_score`/`subscores`** — only included if you add
-  `?include_score=true` to the request; omitted by default
+- **`score`** — `total` out of `max` (100), and per group (`A`–`E`,
+  `resuscitation`, `other`) the points `deducted` and the `findings`
+  counted. Every finding carries its `group` and the `points` it cost, every
+  row of the annotated log its ABCDE `step`. `overall_score` repeats the
+  total for older callers. The points per finding code are a team
+  proposal, not yet confirmed by Dr. Adams (see `app/models/scoring.py`)
 
 Four scenario configs are wired up: `hemorrhage_l3`, `pe_l2`,
 `hypoglycemia_l1`, `healthy_l1`.

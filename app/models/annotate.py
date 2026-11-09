@@ -232,6 +232,12 @@ def add_feedback_categories(annotated_log: list[dict]) -> list[dict]:
     return [{**e, "category": feedback_category(e.get("feedback"))} for e in annotated_log]
 
 
+def add_abcde_steps(annotated_log: list[dict], abcde_map: dict) -> list[dict]:
+    """Give every row its ABCDE 'step' (A-E) from the scenario's map, or None for
+    actions the map has no letter for (patient talk, call_staff, ultrasound ...)."""
+    return [{**e, "step": abcde_map.get(e.get("action"))} for e in annotated_log]
+
+
 ## To merge the Patient Talk Log into the annotated log ##
 def merge_patient_talk_log(
     annotated_log: list[dict], patient_talk_log: list[dict] | None

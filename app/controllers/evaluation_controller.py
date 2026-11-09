@@ -8,6 +8,7 @@ lives in app.models and app.services, called from here.
 from flask import Blueprint, jsonify, request
 
 from app.models.annotate import (
+    add_abcde_steps,
     add_arrest_marker,
     add_feedback_categories,
     build_annotated_log,
@@ -17,7 +18,7 @@ from app.models.annotate import (
 from app.models.resuscitation import detect_arrest
 from app.models.rules import evaluate, find_unmapped_actions
 from app.models.scenario_config import get_scenario
-from app.models.scoring import build_report
+from app.models.scoring import score_findings
 from app.services.docx_ingest import extract_text as extract_text_docx
 from app.services.log_parser import (
     detect_scenario_id,
@@ -32,18 +33,20 @@ from app.services.txt_ingest import extract_text as extract_text_txt
 evaluation_bp = Blueprint("evaluation", __name__)
 
 
-def _build_response(events, config, vital_log, patient_talk_log, header=None, include_score=False):
+def _build_response(events, config, vital_log, patient_talk_log, header=None):
     """Shared response assembly for every /evaluate* route. Leads with
     the per-action annotated log (the Model's build_annotated_log);
-    findings and unmapped_actions stay available as supporting detail;
-    score is opt-in only, via the Model's build_report."""
+    findings and unmapped_actions stay available as supporting detail,
+    each finding with its ABCDE group and the points it cost the score."""
     findings = evaluate(events, config, vital_log, patient_talk_log)
     unmapped = find_unmapped_actions(events, config)
     arrest = detect_arrest(events, vital_log)
+    findings, score = score_findings(findings, config.get("abcde_map", {}), arrest)
     annotated_log = build_annotated_log(events, findings, config, arrest)
     annotated_log = merge_patient_talk_log(annotated_log, patient_talk_log)
     annotated_log = add_arrest_marker(annotated_log, arrest, findings)
     annotated_log = add_feedback_categories(annotated_log)
+    annotated_log = add_abcde_steps(annotated_log, config.get("abcde_map", {}))
 
     response = {
         "scenario": config["display_name"],
@@ -54,6 +57,8 @@ def _build_response(events, config, vital_log, patient_talk_log, header=None, in
         "unmapped_actions": unmapped,
         "arrest": arrest,
         "vital_log_missing": not vital_log,
+        "score": score,
+        "overall_score": score["total"],
     }
     if unmapped:
         actions_list = ", ".join(f"'{a['action_raw']}'" for a in unmapped)
@@ -61,10 +66,6 @@ def _build_response(events, config, vital_log, patient_talk_log, header=None, in
             f"{len(unmapped)} action(s) in this log were not recognized by the scenario "
             f"config and were marked 'not evaluated' rather than annotated: {actions_list}."
         )
-    if include_score:
-        score_report = build_report(findings, config["display_name"], unmapped)
-        response["overall_score"] = score_report["overall_score"]
-        response["subscores"] = score_report["subscores"]
     return response
 
 
@@ -97,7 +98,7 @@ def evaluate_raw_endpoint():
     }
     raw_log can be just the Aktion Log lines, or the full export including
     the Vital Log / Patient Talk Log sections -- both are parsed out of it
-    automatically if present. Query param ?include_score=true adds scoring.
+    automatically if present.
     """
     body = request.get_json(force=True, silent=True) or {}
     scenario_id = body.get("scenario_id")
@@ -120,15 +121,14 @@ def evaluate_raw_endpoint():
     vital_log = parse_vital_log(raw_text)
     patient_talk_log = parse_patient_talk_log(raw_text)
     header = parse_header(raw_text)
-    include_score = request.args.get("include_score", "").lower() == "true"
-    response = _build_response(events, config, vital_log, patient_talk_log, header, include_score)
+    response = _build_response(events, config, vital_log, patient_talk_log, header)
     response["parsed_event_count"] = len(events)
     response["vital_log_readings_found"] = len(vital_log)
     response["patient_talk_log_entries_found"] = len(patient_talk_log)
     return jsonify(response)
 
 
-def _run_upload_pipeline(raw_text: str, scenario_id_override, include_score: bool):
+def _run_upload_pipeline(raw_text: str, scenario_id_override):
     """Shared logic for /evaluate/pdf, /evaluate/docx and /evaluate/txt: header parse,
     scenario detection/override, parse action log + vital log + patient
     talk log, build the annotated log. Returns (response_dict, http_status)."""
@@ -162,7 +162,7 @@ def _run_upload_pipeline(raw_text: str, scenario_id_override, include_score: boo
 
     vital_log = parse_vital_log(raw_text)
     patient_talk_log = parse_patient_talk_log(raw_text)
-    response = _build_response(events, config, vital_log, patient_talk_log, header, include_score)
+    response = _build_response(events, config, vital_log, patient_talk_log, header)
     response["parsed_event_count"] = len(events)
     response["vital_log_readings_found"] = len(vital_log)
     response["patient_talk_log_entries_found"] = len(patient_talk_log)
@@ -181,7 +181,6 @@ def evaluate_pdf_endpoint():
       file          : the PDF log (required)
       scenario_id   : optional - overrides auto-detection from the
                        "Patient: <condition> (Stufe N)" header line
-    Query param ?include_score=true adds overall_score/subscores.
     """
     if "file" not in request.files:
         return jsonify({"error": "multipart form must include a 'file' field with the PDF"}), 400
@@ -194,9 +193,8 @@ def evaluate_pdf_endpoint():
     except Exception as exc:  # pypdf can raise several exception types on malformed PDFs
         return jsonify({"error": f"could not read PDF: {exc}"}), 400
 
-    include_score = request.args.get("include_score", "").lower() == "true"
     response, status = _run_upload_pipeline(
-        raw_text, request.form.get("scenario_id"), include_score
+        raw_text, request.form.get("scenario_id")
     )
     return jsonify(response), status
 
@@ -208,7 +206,6 @@ def evaluate_docx_endpoint():
       file          : the .docx log (required)
       scenario_id   : optional - overrides auto-detection from the
                        "Patient: <condition> (Stufe N)" header line
-    Query param ?include_score=true adds overall_score/subscores.
     """
     if "file" not in request.files:
         return jsonify({"error": "multipart form must include a 'file' field with the .docx"}), 400
@@ -221,9 +218,8 @@ def evaluate_docx_endpoint():
     except Exception as exc:  # python-docx raises on malformed/non-docx files
         return jsonify({"error": f"could not read .docx: {exc}"}), 400
 
-    include_score = request.args.get("include_score", "").lower() == "true"
     response, status = _run_upload_pipeline(
-        raw_text, request.form.get("scenario_id"), include_score
+        raw_text, request.form.get("scenario_id")
     )
     return jsonify(response), status
 
@@ -235,7 +231,6 @@ def evaluate_txt_endpoint():
       file          : the .txt log (required)
       scenario_id   : optional - overrides auto-detection from the
                        "Patient: <condition> (Stufe N)" header line
-    Query param ?include_score=true adds overall_score/subscores.
     """
     if "file" not in request.files:
         return jsonify({"error": "multipart form must include a 'file' field with the .txt"}), 400
@@ -248,8 +243,7 @@ def evaluate_txt_endpoint():
     except Exception as exc:  # e.g. a UTF-16 BOM followed by an odd byte count
         return jsonify({"error": f"could not read .txt: {exc}"}), 400
 
-    include_score = request.args.get("include_score", "").lower() == "true"
     response, status = _run_upload_pipeline(
-        raw_text, request.form.get("scenario_id"), include_score
+        raw_text, request.form.get("scenario_id")
     )
     return jsonify(response), status

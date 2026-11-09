@@ -7,11 +7,14 @@ path rather than mocking it away.
 
 import unittest
 from io import BytesIO
+from pathlib import Path
 
 from docx import Document
 from pypdf import PdfWriter
 
 from app import create_app
+
+CLEAN_LOGS = Path(__file__).resolve().parents[2] / "data" / "clean_logs"
 
 HEMORRHAGE_RAW_LOG = (
     "10:00:05 | 0:05 | Diane | Ansprache | Start |\n"
@@ -103,20 +106,27 @@ class TestEvaluateRawEndpoint(unittest.TestCase):
         self.assertEqual(len(data["annotated_log"]), 3)
         self.assertTrue(all(e["feedback"] == "korrekt" for e in data["annotated_log"]))
 
-    def test_score_omitted_by_default(self):
+    def test_every_response_carries_the_score(self):
         response = self.client.post(
             "/evaluate/raw", json={"scenario_id": "hemorrhage_l3", "raw_log": HEMORRHAGE_RAW_LOG}
         )
-        self.assertNotIn("overall_score", response.get_json())
-
-    def test_include_score_query_param_adds_score(self):
-        response = self.client.post(
-            "/evaluate/raw?include_score=true",
-            json={"scenario_id": "hemorrhage_l3", "raw_log": HEMORRHAGE_RAW_LOG},
-        )
         data = response.get_json()
-        self.assertIn("overall_score", data)
-        self.assertIn("subscores", data)
+        self.assertEqual(data["score"]["total"], 100)
+        self.assertEqual(data["overall_score"], 100)  # kept for older callers and the Word report
+        self.assertEqual([e["step"] for e in data["annotated_log"]], ["A", "A", "C"])
+
+    def test_score_adds_up_on_every_clean_log(self):
+        for path in sorted(CLEAN_LOGS.glob("*.txt")):
+            with self.subTest(log=path.name):
+                data = self.client.post(
+                    "/evaluate/txt", data={"file": (BytesIO(path.read_bytes()), path.name)}
+                ).get_json()
+                score = data["score"]
+                self.assertEqual(sum(f["points"] for f in data["findings"]), 100 - score["total"])
+                for group, totals in score["groups"].items():
+                    in_group = [f for f in data["findings"] if f["group"] == group]
+                    self.assertEqual(totals["findings"], len(in_group))
+                    self.assertEqual(totals["deducted"], sum(f["points"] for f in in_group))
 
     def test_hypoglycemia_wrong_route_flagged_incorrect(self):
         """End-to-end regression test for the fixed rule_low_bg_route bug:
