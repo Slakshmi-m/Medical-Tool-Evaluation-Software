@@ -8,12 +8,35 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 from app.models.annotate import (
     NOT_EVALUATED_NOTE,
+    add_feedback_categories,
     build_annotated_log,
+    feedback_category,
     render_annotated_text,
     summarize_annotated_log,
 )
 from app.models.scenario_config import get_scenario
 from tests.helpers import ev
+
+
+class TestFeedbackCategory(unittest.TestCase):
+    def test_each_kind_of_feedback_gets_its_category(self):
+        self.assertEqual(feedback_category(None), "none")
+        self.assertEqual(feedback_category(""), "none")
+        self.assertEqual(feedback_category("korrekt"), "korrekt")
+        self.assertEqual(feedback_category(NOT_EVALUATED_NOTE), "not_evaluated")
+        self.assertEqual(feedback_category("not evaluated - patient in cardiac arrest; ..."), "not_evaluated")
+        self.assertEqual(feedback_category("oxygen flow set to 5L/min, but ..."), "flagged")
+
+    def test_every_row_gets_a_category_and_keeps_its_fields(self):
+        rows = [{"action": "pulse_check", "feedback": "korrekt"}, {"action": "patient_talk", "feedback": None}]
+        self.assertEqual(
+            add_feedback_categories(rows),
+            [
+                {"action": "pulse_check", "feedback": "korrekt", "category": "korrekt"},
+                {"action": "patient_talk", "feedback": None, "category": "none"},
+            ],
+        )
+        self.assertNotIn("category", rows[0])  # the input is left as it was
 
 
 class TestBuildAnnotatedLog(unittest.TestCase):

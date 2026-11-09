@@ -164,5 +164,30 @@ class TestBuildReportDocx(unittest.TestCase):
         self.assertEqual(len(doc.tables[-1].rows), 1)
 
 
+class TestReportLanguage(unittest.TestCase):
+    GENERATED = datetime(2026, 9, 28, 14, 30)
+
+    def test_german_labels_when_the_page_was_in_german(self):
+        sections = [{"title": "Überblick", "paragraphs": ["Bearbeitetes Szenario: Blutung."], "items": []}]
+        doc = _open({**RESULT, "lang": "de", "summary_sections": sections}, generated_at=self.GENERATED)
+        text = _all_text(doc)
+        for label in ("VR-Bewertung — Auswertungsbericht", "Szenario: Hemorrhage", "Erstellt: 28.09.2026 14:30",
+                      "Sitzung", "Übersicht", "Zusammenfassung", "Kommentiertes Log",
+                      "Von der Szenario-Konfiguration nicht erkannt: Mystery Action"):
+            self.assertIn(label, text)
+        self.assertEqual([c.text for c in doc.tables[0].rows[1].cells],
+                         ["Aktionen gesamt", "korrekt", "markiert", "nicht bewertet"])
+        self.assertEqual([c.text for c in doc.tables[-1].rows[0].cells],
+                         ["Zeit", "Akteur", "Aktion", "Status", "Detail", "Feedback"])
+        self.assertNotIn("Annotated log", text)
+
+    def test_english_when_requested_or_when_no_language_is_sent(self):
+        for result in (RESULT, {**RESULT, "lang": "en"}, {**RESULT, "lang": "fr"}):
+            text = _all_text(_open(result, generated_at=self.GENERATED))
+            self.assertIn(REPORT_TITLE, text)
+            self.assertIn("Generated: 2026-09-28 14:30", text)
+            self.assertIn("Annotated log", text)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -9,9 +9,9 @@ from app.models.scenario_config import (
     ABCDE_RANK,
     OXYGEN_FLOW_THRESHOLD_LMIN,
     PATIENT_TALK_EXEMPTION_WINDOW_S,
+    RESUSCITATION_ACTIONS,
     VITAL_RESPONSE_WINDOW_BY_SEVERITY,
     VITAL_THRESHOLDS,
-    RESUSCITATION_ACTIONS,
 )
 
 
@@ -71,6 +71,8 @@ def rule1_expected_first_actions(
                 "action": expected_group[0],
                 "time_s": None,
                 "code": "OMISSION",
+                "msg": "first_action_missing",
+                "params": {"expected": list(expected_group)},
                 "note": f"expected one of {expected_group} early in the session, but none were ever logged",
             }
         )
@@ -80,6 +82,12 @@ def rule1_expected_first_actions(
                 "action": earliest_event["action"],
                 "time_s": earliest_event["time_s"],
                 "code": "CORRECT_BUT_MISORDERED",
+                "msg": "first_action_late",
+                "params": {
+                    "action": earliest_event["action"],
+                    "position": earliest_position + 1,
+                    "time_s": earliest_event["time_s"],
+                },
                 "note": f"'{earliest_event['action']}' should be among the first actions, but occurred at "
                 f"position {earliest_position + 1} ({_fmt_time(earliest_event['time_s'])})",
             }
@@ -120,6 +128,14 @@ def rule2_abcde_ordering(events: list[dict], config: dict) -> list[dict]:
                     "action": a_event["action"],
                     "time_s": a_event["time_s"],
                     "code": "CORRECT_BUT_MISORDERED",
+                    "msg": "abcde_order",
+                    "params": {
+                        "action": a_event["action"],
+                        "step": a_letter,
+                        "before": b_event["action"],
+                        "before_step": b_letter,
+                        "time_s": a_event["time_s"],
+                    },
                     "note": f"'{a_event['action']}' ({a_letter}) should follow '{b_event['action']}' ({b_letter}) "
                     f"per ABCDE order, but occurred before it at {_fmt_time(a_event['time_s'])}",
                 }
@@ -140,6 +156,8 @@ def rule3_contraindication(events: list[dict], config: dict) -> list[dict]:
                     "action": e["action"],
                     "time_s": e["time_s"],
                     "code": "INCORRECT",
+                    "msg": f"contraindicated.{e['action']}",  # text per action, from the config
+                    "params": {},
                     "note": contraindicated[e["action"]],
                 }
             )
@@ -150,6 +168,8 @@ def rule3_contraindication(events: list[dict], config: dict) -> list[dict]:
                     "action": e["action"],
                     "time_s": e["time_s"],
                     "code": "UNNECESSARY_OR_LOW_PRIORITY",
+                    "msg": f"low_value.{e['action']}",  # text per action, from the config
+                    "params": {},
                     "note": low_value[e["action"]],
                 }
             )
@@ -224,6 +244,13 @@ def rule4_vital_response(
                     "action": expected_actions[0],
                     "time_s": first_abnormal_time,
                     "code": "OMISSION",
+                    "msg": "vital_not_treated",
+                    "params": {
+                        "vital": vital,
+                        "critical": severity_label == "critically abnormal",
+                        "since_s": first_abnormal_time,
+                        "expected": list(expected_actions),
+                    },
                     "note": f"{vital} became {severity_label} at {_fmt_time(first_abnormal_time)} "
                     f"but none of {expected_actions} were given during the session",
                 }
@@ -236,6 +263,17 @@ def rule4_vital_response(
                     "action": response_action,
                     "time_s": response_time,
                     "code": "CORRECT_BUT_DELAYED",
+                    "msg": "vital_treated_late",
+                    "params": {
+                        "vital": vital,
+                        "critical": severity_label == "critically abnormal",
+                        "since_s": first_abnormal_time,
+                        "action": response_action,
+                        "time_s": response_time,
+                        "delay_s": response_time - first_abnormal_time,
+                        "window_s": window_s,
+                        "severity": severity,
+                    },
                     "note": f"{vital} became {severity_label} at {_fmt_time(first_abnormal_time)}; "
                     f"'{response_action}' didn't follow until {_fmt_time(response_time)} "
                     f"({response_time - first_abnormal_time}s later, expected within ~{window_s}s "
@@ -274,6 +312,8 @@ def special_rules(events: list[dict], config: dict) -> list[dict]:
                         "action": action,
                         "time_s": first_time[action],
                         "code": "CORRECT_BUT_MISORDERED",
+                        "msg": "must_follow",
+                        "params": {"action": action, "after": list(after)},
                         "note": f"'{action}' occurred before any of {after}; expected to follow them",
                     }
                 )
@@ -328,6 +368,8 @@ def rule_low_bg_route(events: list[dict], config: dict) -> list[dict]:
                     "action": e["action"],
                     "time_s": e["time_s"],
                     "code": "INCORRECT",
+                    "msg": "oral_glucose_insufficient",
+                    "params": {"bz": trigger_value, "time_s": trigger_time},
                     "note": f"{spec['note']} (BZ={trigger_value}mg/dl at {_fmt_time(trigger_time)})",
                 }
             )
@@ -337,6 +379,8 @@ def rule_low_bg_route(events: list[dict], config: dict) -> list[dict]:
                     "action": spec["action"],
                     "time_s": trigger_time,
                     "code": "OMISSION",
+                    "msg": "glucose_not_given",
+                    "params": {"bz": trigger_value},
                     "note": f"BZ={trigger_value}mg/dl is critically low but no glucose was administered "
                     f"by any route afterward",
                 }
@@ -387,6 +431,11 @@ def rule_oxygen_flow_adequacy(
                     "action": "oxygen",
                     "time_s": e["time_s"],
                     "code": "INSUFFICIENT",
+                    "msg": "oxygen_flow_low",
+                    "params": {
+                        "flow": e["result_oxygen_flow_lmin"],
+                        "minimum": OXYGEN_FLOW_THRESHOLD_LMIN,
+                    },
                     "note": f"oxygen flow set to {e['result_oxygen_flow_lmin']}L/min, but a critically "
                     f"unstable patient should receive >{OXYGEN_FLOW_THRESHOLD_LMIN}L/min via mask",
                 }

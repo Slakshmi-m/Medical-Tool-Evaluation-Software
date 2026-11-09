@@ -52,7 +52,7 @@ class TestReportDocxEndpoint(unittest.TestCase):
     def test_page_sends_its_display_text_with_the_word_report_request(self):
         html = self.client.get("/").data
         self.assertIn(b"body: JSON.stringify(wordReportData(lastResult))", html)
-        self.assertIn(b"feedback_display: humanizeFeedback(e.feedback)", html)
+        self.assertIn(b"feedback_display: feedbackText(e)", html)
         self.assertIn(b"summary_sections:", html)
 
     def test_filename_falls_back_when_no_scenario_id_used(self):
