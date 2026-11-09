@@ -104,6 +104,51 @@ class TestFrontendLanguage(_PageScriptCase):
                 text = _strip_tags(result["summary"])
                 self.assertIn("Zusammenfassung", text)
                 self.assertIsNone(ENGLISH.search(text), ENGLISH.search(text) and text)
+                card = _strip_tags(result["score_card"])
+                self.assertIsNone(ENGLISH.search(card), card)
+
+    def test_summary_has_one_abcde_line_per_step(self):
+        for lang, title in (("de", "ABCDE-Schema"), ("en", "ABCDE scheme")):
+            out = self._run(lang, results=self.results)
+            for path, result in zip(CLEAN_LOGS, out["results"], strict=True):
+                with self.subTest(lang=lang, log=path.name):
+                    summary = result["summary"]
+                    self.assertIn(title, summary)
+                    abcde = summary.split('<ul class="abcde-list">')[1].split("</ul>")[0]
+                    self.assertEqual(re.findall(r"<li><strong>([A-E]) –", abcde), list("ABCDE"))
+
+    def test_points_to_review_are_grouped_and_numbered_in_order(self):
+        order = ["A", "B", "C", "D", "E", "resuscitation", "other"]
+        out = self._run("de", results=self.results)
+        for path, data, result in zip(CLEAN_LOGS, self.results, out["results"], strict=True):
+            with self.subTest(log=path.name):
+                review = result["review"]
+                self.assertEqual([r["number"] for r in review], list(range(1, len(data["findings"]) + 1)))
+                ranks = [order.index(r["group"]) for r in review]
+                self.assertEqual(ranks, sorted(ranks))  # grouped, A first
+                self.assertEqual({r["group"] for r in review}, {f["group"] for f in data["findings"]})
+                shown = re.findall(r'<span class="review-number">(\d+)</span>', result["summary"])
+                self.assertEqual([int(n) for n in shown], [r["number"] for r in review])
+
+    def test_every_numbered_finding_with_a_time_points_at_its_flagged_row(self):
+        out = self._run("de", results=self.results)
+        for path, data, result in zip(CLEAN_LOGS, self.results, out["results"], strict=True):
+            log = data["annotated_log"]
+            for r in result["review"]:
+                with self.subTest(log=path.name, number=r["number"]):
+                    if r["row"] == -1:
+                        continue  # an omission has no row, so no timeline mark
+                    row = log[r["row"]]
+                    self.assertTrue(row["action"] == "cardiac_arrest" or row["category"] == "flagged", row)
+
+    def test_score_card_shows_the_total_and_every_step(self):
+        out = self._run("de", results=self.results)
+        for path, data, result in zip(CLEAN_LOGS, self.results, out["results"], strict=True):
+            with self.subTest(log=path.name):
+                card = result["score_card"]
+                self.assertIn(f'<span class="score-num">{data["score"]["total"]}</span>', card)
+                for letter in "ABCDE":
+                    self.assertIn(f"<strong>{letter} – ", card)
 
     def test_every_backend_message_has_a_sentence_in_both_languages(self):
         backend = backend_message_ids()

@@ -313,6 +313,32 @@
   .timeline-label.at-end { transform: translateX(-100%); }
   .timeline-axis { position: relative; height: 18px; margin: 0 6px; font-size: 0.7rem; color: var(--muted); }
   .timeline-axis span { position: absolute; top: 3px; transform: translateX(-50%); }
+  .timeline-number {
+    position: absolute; bottom: 33px; font-size: 0.62rem; font-weight: 700; color: var(--text);
+    white-space: nowrap; transform: translateX(-50%); pointer-events: none;
+  }
+  .score-card {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 14px;
+    padding: 12px 16px; border: 1px solid var(--border); border-radius: 10px;
+  }
+  .score-total { display: flex; align-items: baseline; gap: 6px; }
+  .score-label { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+  .score-num { font-size: 2rem; font-weight: 700; line-height: 1; }
+  .score-max { font-size: 0.85rem; color: var(--muted); }
+  .score-parts { flex: 1 1 260px; min-width: 0; }
+  .score-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .score-chip {
+    padding: 2px 9px; border-radius: 999px; font-size: 0.78rem; background: var(--green-bg); color: var(--green);
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .score-chip.has-findings { background: var(--amber-bg); color: var(--amber); }
+  .score-note { margin-top: 6px; font-size: 0.78rem; color: var(--muted); }
+  .student-summary .review-group { margin: 10px 0 4px; font-weight: 600; }
+  .review-number {
+    display: inline-block; min-width: 1.5em; padding: 0 4px; margin-right: 2px; border-radius: 4px;
+    font-size: 0.75rem; font-weight: 700; text-align: center; background: var(--gray-bg); border: 1px solid var(--border);
+  }
+  .points-lost { color: var(--muted); white-space: nowrap; }
   tbody tr { scroll-margin-top: 48px; }
   tbody tr:focus { outline: none; }
   /* Long enough to still be showing when a long smooth scroll arrives at the row. */
@@ -337,6 +363,7 @@
     .timeline-tick { -webkit-print-color-adjust: exact; print-color-adjust: exact; transform: none !important; }
     /* A report shouldn't show a mark or row as focused or just jumped to. */
     .timeline-mark, tbody tr { outline: none !important; }
+    .timeline-number { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     tr.row-flash td { animation: none; }
   }
 
@@ -543,7 +570,6 @@
           <button id="downloadDocxOption" role="menuitem">Word Report<span class="ext">.docx</span></button>
         </div>
       </div>
-      <label style="display:none"><input type="checkbox" id="includeScore" /> include score</label>
     </div>
     <div class="hint" data-i18n="hint">Scenario is auto-detected from the file's header unless you choose one above.</div>
   </div>
@@ -555,7 +581,6 @@
 const fileInput = document.getElementById('fileInput');
 const scenarioOverride = document.getElementById('scenarioOverride');
 const submitBtn = document.getElementById('submitBtn');
-const includeScore = document.getElementById('includeScore');
 const output = document.getElementById('output');
 const downloadMenu = document.getElementById('downloadMenu');
 const downloadBtn = document.getElementById('downloadBtn');
@@ -620,6 +645,20 @@ const STRINGS = {
     generated: 'Generated',
     scenario: 'Scenario',
     score: 'Score',
+    scoreOutOf: max => `of ${max}`,
+    scoreExplained: 'Every point lost belongs to a numbered point to review below.',
+    scoreUnmapped: n => `Not in the score: ${n === 1 ? '1 action type' : `${n} action types`} this scenario does not know.`,
+    scoreNoVitalLog: 'Without a Vital Log, the vitals-based checks are missing from the score.',
+    scoreArrest: 'From the cardiac arrest on, only CPR, adrenaline and drug choice count.',
+    scoreSentence: (total, max) => `Score: ${total} of ${max} points.`,
+    groups: {
+      A: 'Airway', B: 'Breathing', C: 'Circulation', D: 'Disability', E: 'Exposure',
+      resuscitation: 'Resuscitation', other: 'Other',
+    },
+    groupNoProblems: 'no problems',
+    groupProblems: (n, points) => `${n} ${n === 1 ? 'point' : 'points'} to review (−${points})`,
+    pointsLost: points => `−${points} ${points === 1 ? 'point' : 'points'}`,
+    abcdeNotExamined: 'not examined',
     statTotal: 'total actions',
     statKorrekt: 'korrekt',
     statFlagged: 'flagged',
@@ -643,7 +682,7 @@ const STRINGS = {
     arrestSignsAt: (signs, time) => `${signs} (first reading ${time})`,
     summaryTitle: 'Student Summary',
     sections: {
-      overview: 'Overview', done: 'What was done', results: 'Results recorded',
+      overview: 'Overview', done: 'What was done', results: 'Results recorded', abcde: 'ABCDE scheme',
       arrest: 'Cardiac arrest', wentWell: 'What went well', review: 'Points to review',
     },
     findingLabels: {
@@ -724,6 +763,20 @@ const STRINGS = {
     generated: 'Erstellt',
     scenario: 'Szenario',
     score: 'Score',
+    scoreOutOf: max => `von ${max}`,
+    scoreExplained: 'Jeder Punktabzug gehört zu einem nummerierten Verbesserungspunkt weiter unten.',
+    scoreUnmapped: n => `Nicht im Score: ${n === 1 ? '1 Aktionstyp' : `${n} Aktionstypen`}, die dieses Szenario nicht kennt.`,
+    scoreNoVitalLog: 'Ohne Vital Log fehlen die Prüfungen anhand der Vitalwerte im Score.',
+    scoreArrest: 'Ab dem Herzstillstand zählen nur CPR, Adrenalin und die Medikamentenwahl.',
+    scoreSentence: (total, max) => `Score: ${total} von ${max} Punkten.`,
+    groups: {
+      A: 'Atemweg', B: 'Atmung', C: 'Kreislauf', D: 'Neurologie', E: 'Exposition',
+      resuscitation: 'Reanimation', other: 'Weitere',
+    },
+    groupNoProblems: 'keine Probleme',
+    groupProblems: (n, points) => `${n} ${n === 1 ? 'Verbesserungspunkt' : 'Verbesserungspunkte'} (−${points})`,
+    pointsLost: points => `−${points} ${points === 1 ? 'Punkt' : 'Punkte'}`,
+    abcdeNotExamined: 'nicht untersucht',
     statTotal: 'Aktionen gesamt',
     statKorrekt: 'korrekt',
     statFlagged: 'markiert',
@@ -747,7 +800,7 @@ const STRINGS = {
     arrestSignsAt: (signs, time) => `${signs} (erster Messwert ${time})`,
     summaryTitle: 'Zusammenfassung',
     sections: {
-      overview: 'Überblick', done: 'Durchgeführte Maßnahmen', results: 'Erhobene Befunde',
+      overview: 'Überblick', done: 'Durchgeführte Maßnahmen', results: 'Erhobene Befunde', abcde: 'ABCDE-Schema',
       arrest: 'Herzstillstand', wentWell: 'Was gut lief', review: 'Verbesserungspunkte',
     },
     findingLabels: {
@@ -1009,7 +1062,7 @@ function applyTableFilter(filter) {
 
 // One mark for every rated action and the arrest. Blank Stop or Info rows and
 // patient talk stay out, or the rated actions would be lost among them.
-function addTimeline(log) {
+function addTimeline(log, findings) {
   const times = log.map(e => e.time_s).filter(Number.isFinite);
   const entries = log
     .map((e, row) => ({ e, row }))
@@ -1029,6 +1082,12 @@ function addTimeline(log) {
   title.textContent = s.timelineTitle;
   const track = document.createElement('div');
   track.className = 'timeline-track';
+  // The same numbers as the points to review, so a printout can be read without clicking
+  const numbers = new Map();
+  for (const f of reviewOrder(findings)) {
+    const row = findingRow(log, f);
+    if (row >= 0) numbers.set(row, [...(numbers.get(row) || []), f.number]);
+  }
 
   entries.forEach(({ e, row }) => {
     const x = position(e.time_s);
@@ -1059,8 +1118,14 @@ function addTimeline(log) {
       const label = document.createElement('span');
       label.className = `timeline-label${x < 12 ? ' at-start' : x > 88 ? ' at-end' : ''}`;
       label.style.left = `${x}%`;
-      label.textContent = s.arrestRowAction;
+      label.textContent = numbers.has(row) ? `${s.arrestRowAction} ${numbers.get(row).join(', ')}` : s.arrestRowAction;
       track.append(label);
+    } else if (numbers.has(row)) {
+      const number = document.createElement('span');
+      number.className = 'timeline-number';
+      number.style.left = `${x}%`;
+      number.textContent = numbers.get(row).join(', ');
+      track.append(number);
     }
   });
 
@@ -1189,8 +1254,8 @@ function wordReportData(result) {
     annotated_log: (result.annotated_log || []).map(e => ({ ...e, ...arrestRowDisplay(e, result.arrest), feedback_display: feedbackText(e) })),
     summary_sections: [...output.querySelectorAll('.student-summary section')].map(section => ({
       title: section.querySelector('h3').textContent,
-      paragraphs: [...section.querySelectorAll('p')].map(p => p.textContent),
-      items: [...section.querySelectorAll('li')].map(li => li.textContent),
+      paragraphs: [...section.querySelectorAll('p:not(.review-group)')].map(p => p.textContent),
+      items: [...section.querySelectorAll('li')].map(li => (li.dataset.group ? `${li.dataset.group}: ` : '') + li.textContent),
     })),
   };
 }
@@ -1257,8 +1322,7 @@ submitBtn.addEventListener('click', async () => {
   let evaluated = false;
 
   try {
-    const url = endpoint + (includeScore.checked ? '?include_score=true' : '');
-    const res = await fetch(url, { method: 'POST', body: formData });
+    const res = await fetch(endpoint, { method: 'POST', body: formData });
     const data = await res.json();
     if (!res.ok) {
       // The backend's wording is for API callers, and mentions a form field this page doesn't have
@@ -1310,10 +1374,8 @@ function render(data) {
   html += '<div class="panel">';
   html += `<div style="margin-bottom:10px;font-size:0.85rem;color:var(--muted)">
              ${s.scenario}: <strong style="color:var(--text)">${escapeHtml(data.scenario || data.scenario_id_used || '?')}</strong>`;
-  if (data.overall_score !== undefined) {
-    html += ` &nbsp;|&nbsp; ${s.score}: <strong style="color:var(--text)">${data.overall_score}</strong>`;
-  }
   html += '</div>';
+  html += scoreCard(data);
 
   html += '<div class="summary-grid">';
   html += stat(actionRows.length - noFeedbackCount, s.statTotal, '');
@@ -1363,7 +1425,7 @@ function render(data) {
   lastResult = data;
   setDownloadAvailable(true);
   addTableFilters(korrektCount, flaggedCount, notEvaluatedCount);
-  addTimeline(log);
+  addTimeline(log, data.findings || []);
 }
 
 const STATUS_BADGES = {
@@ -1427,6 +1489,83 @@ function arrestReason(arrest) {
   return s.arrestSignsAt(signs.join(', '), formatTime(arrest.reading_time_s));
 }
 
+const ABCDE = ['A', 'B', 'C', 'D', 'E'];
+// The score's groups, in the order the page lists them (scoring.GROUPS)
+const SCORE_GROUPS = [...ABCDE, 'resuscitation', 'other'];
+
+function groupLabel(group) {
+  const name = S().groups[group] || group;
+  return ABCDE.includes(group) ? `${group} – ${name}` : name;
+}
+
+// The score and what it is made of: one chip per ABCDE step, plus the
+// resuscitation phase and actions outside the scheme when they cost points.
+function scoreCard(data) {
+  const score = data.score;
+  if (!score) return '';
+  const s = S();
+  const chips = SCORE_GROUPS
+    .filter(group => ABCDE.includes(group) || score.groups[group].findings > 0)
+    .map(group => {
+      const { deducted, findings } = score.groups[group];
+      const title = findings ? s.groupProblems(findings, deducted) : s.groupNoProblems;
+      return `<span class="score-chip${findings ? ' has-findings' : ''}" title="${escapeHtml(title)}">`
+        + `<strong>${escapeHtml(groupLabel(group))}</strong> ${findings ? `−${deducted}` : '✓'}</span>`;
+    })
+    .join('');
+  const notes = [s.scoreExplained];
+  if ((data.unmapped_actions || []).length > 0) notes.push(s.scoreUnmapped(data.unmapped_actions.length));
+  if (data.vital_log_missing) notes.push(s.scoreNoVitalLog);
+  if (data.arrest) notes.push(s.scoreArrest);
+  return `<div class="score-card">
+    <div class="score-total"><span class="score-label">${s.score}</span><span class="score-num">${score.total}</span><span class="score-max">${s.scoreOutOf(score.max)}</span></div>
+    <div class="score-parts"><div class="score-chips">${chips}</div><div class="score-note">${notes.map(escapeHtml).join(' ')}</div></div>
+  </div>`;
+}
+
+// The points to review in the order the summary lists them: by ABCDE step, then
+// most severe first, then by time. Their numbers are the ones on the timeline.
+function reviewOrder(findings) {
+  const rank = f => (FINDING_ORDER.includes(f.code) ? FINDING_ORDER.indexOf(f.code) : FINDING_ORDER.length);
+  const group = f => SCORE_GROUPS.indexOf(SCORE_GROUPS.includes(f.group) ? f.group : 'other');
+  return [...findings]
+    .sort((a, b) => group(a) - group(b) || rank(a) - rank(b) || (a.time_s ?? -1) - (b.time_s ?? -1))
+    .map((f, i) => ({ ...f, group: SCORE_GROUPS[group(f)], number: i + 1 }));
+}
+
+// The table row a finding is shown on, as annotate.py attaches it: the arrest
+// marker, or the row with the finding's action and time. -1 for an omission.
+function findingRow(log, f) {
+  if (f.on_marker) return log.findIndex(e => e.action === 'cardiac_arrest');
+  if (f.time_s === null || f.time_s === undefined) return -1;
+  return log.findIndex(e => e.action === f.action && e.time_s === f.time_s);
+}
+
+// One line per ABCDE step: whether it had problems, and the actions that belong
+// to it in the order they were first used. A step with no action at all says
+// so, without costing points (see scoring.py).
+function summaryAbcde(data, log) {
+  if (!log.some(e => e.step)) return '';
+  const s = S();
+  const groups = (data.score || {}).groups || {};
+  const items = ABCDE.map(letter => {
+    const done = new Map();
+    for (const e of log) {
+      if (e.step !== letter || done.has(e.action) || isPrepareRow(e)) continue;
+      // Repositioning is logged with status Info, not Start
+      if (e.status === 'start' || (e.status === 'info' && e.action === 'repositioning')) {
+        done.set(e.action, `${escapeHtml(summaryActionLabel(e))} (${formatTime(e.time_s)})`);
+      }
+    }
+    const { findings = 0, deducted = 0 } = groups[letter] || {};
+    const state = findings > 0 ? s.groupProblems(findings, deducted)
+      : done.size === 0 ? s.abcdeNotExamined : `✓ ${s.groupNoProblems}`;
+    const actions = done.size > 0 ? ` · ${[...done.values()].join(', ')}` : '';
+    return `<li><strong>${escapeHtml(groupLabel(letter))}:</strong> ${escapeHtml(state)}${actions}</li>`;
+  });
+  return `<ul class="abcde-list">${items.join('')}</ul>`;
+}
+
 // Most severe first, the same order annotate.py ranks finding codes in. The
 // labels themselves are in STRINGS; only the order lives here.
 const FINDING_ORDER = [
@@ -1485,6 +1624,7 @@ function summaryOverview(data, log, counts) {
     assessment.push(s.unmappedNotChecked(unmapped.map(u => escapeHtml(u.action_raw)).join(', ')));
   }
   if (data.vital_log_missing) assessment.push(s.noVitalLog);
+  if (data.score) assessment.push(s.scoreSentence(data.score.total, data.score.max));
 
   return [session, assessment]
     .filter(sentences => sentences.length > 0)
@@ -1581,21 +1721,27 @@ function summaryWentWell(log) {
 
 // Lists the findings themselves, not just the flagged rows: they don't line up
 // one to one, and some findings have no row at all (e.g. an arrest with no CPR).
-// Only a session with no findings either is described as having no issues.
+// Grouped by ABCDE step and numbered like the timeline marks. Only a session
+// with no findings either is described as having no issues.
 function summaryPointsToReview(findings, flaggedCount) {
   const s = S();
   if (findings.length === 0) return flaggedCount > 0 ? '' : `<p>${s.noIssues}</p>`;
-  const rank = f => (FINDING_ORDER.includes(f.code) ? FINDING_ORDER.indexOf(f.code) : FINDING_ORDER.length);
-  const items = [...findings]
-    .sort((a, b) => rank(a) - rank(b))
-    .map(f => `<li><strong>${s.findingLabels[f.code] || s.otherFinding}:</strong> ${escapeHtml(messagesText([f]))}</li>`)
-    .join('');
+  const ordered = reviewOrder(findings);
+  const groups = SCORE_GROUPS.filter(group => ordered.some(f => f.group === group));
   const intro = flaggedCount === 0 ? `<p>${s.sessionLevelOnly(findings.length)}</p>` : '';
-  return `${intro}<ul>${items}</ul>`;
+  return intro + groups.map(group => {
+    const label = escapeHtml(groupLabel(group));
+    const items = ordered.filter(f => f.group === group).map(f => {
+      const points = f.points ? ` <span class="points-lost">(${s.pointsLost(f.points)})</span>` : '';
+      return `<li data-group="${label}"><span class="review-number">${f.number}</span> `
+        + `<strong>${s.findingLabels[f.code] || s.otherFinding}:</strong> ${escapeHtml(messagesText([f]))}${points}</li>`;
+    }).join('');
+    return `<p class="review-group">${label}</p><ul>${items}</ul>`;
+  }).join('');
 }
 
 // A factual overview of the session, built only from the evaluation response,
-// with no grade or verdict. Anything missing from the log is left out, so a log
+// with the score as the only verdict. Anything missing from the log is left out, so a log
 // with no header still gets a valid summary.
 function buildStudentSummary(data, counts) {
   const log = data.annotated_log || [];
@@ -1604,6 +1750,7 @@ function buildStudentSummary(data, counts) {
     [s.sections.overview, summaryOverview(data, log, counts)],
     [s.sections.done, summaryActionsDone(log)],
     [s.sections.results, summaryResults(log)],
+    [s.sections.abcde, summaryAbcde(data, log)],
     [s.sections.arrest, summaryArrest(data.arrest, log)],
     [s.sections.wentWell, summaryWentWell(log)],
     [s.sections.review, summaryPointsToReview(data.findings || [], counts.flagged)],

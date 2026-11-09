@@ -105,7 +105,7 @@ class TestFrontendController(unittest.TestCase):
 
     def test_timeline_is_added_above_the_table_filters(self):
         html = self.client.get("/").data
-        self.assertLess(html.index(b"addTableFilters(korrektCount, flaggedCount, notEvaluatedCount);\n  addTimeline(log);"), html.index(b"function stat(num, label, cls)"))
+        self.assertLess(html.index(b"addTableFilters(korrektCount, flaggedCount, notEvaluatedCount);\n  addTimeline(log, data.findings || []);"), html.index(b"function stat(num, label, cls)"))
 
     def test_timeline_picks_the_tick_under_the_pointer(self):
         html = self.client.get("/").data
