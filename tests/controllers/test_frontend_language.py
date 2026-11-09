@@ -112,6 +112,11 @@ class TestFrontendLanguage(_PageScriptCase):
         self.assertEqual(set(page["en"]), backend)  # none missing, none left over
         self.assertEqual(set(page["de"]), backend)
 
+    def test_every_page_text_exists_in_both_languages(self):
+        keys = self._run("en")["string_keys"]
+        self.assertGreaterEqual(len(keys["en"]), 60)  # the harness still reads STRINGS
+        self.assertEqual(set(keys["de"]), set(keys["en"]))
+
     def test_every_finding_on_the_real_logs_carries_a_message_id(self):
         known = backend_message_ids()
         for path, data in zip(CLEAN_LOGS, self.results, strict=True):

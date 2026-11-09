@@ -2,7 +2,18 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VR Evaluation Tool</title>
+<script>
+  // Runs before the first paint, so a dark page never flashes light. A saved
+  // choice wins, and until there is one the page follows the system setting.
+  (function () {
+    let saved = null;
+    try { saved = localStorage.getItem('theme'); } catch (e) { /* storage is blocked */ }
+    const systemDark = matchMedia('(prefers-color-scheme: dark)').matches;
+    document.documentElement.dataset.theme = saved === 'dark' || saved === 'light' ? saved : (systemDark ? 'dark' : 'light');
+  })();
+</script>
 <style>
   :root {
     --bg: #f6f8fa; --panel: #ffffff; --border: #d0d7de;
@@ -89,6 +100,13 @@
   }
   .filter-empty { color: var(--muted); font-size: 0.85rem; padding: 14px 10px 4px; }
 
+  /* Scenario dropdown. */
+  #scenarioOverride {
+    min-width: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--panel); color: var(--text); font-size: 0.85rem;
+  }
+  select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
   .error { color: var(--red); background: var(--red-bg); border-radius: 8px; padding: 12px 16px; font-size: 0.85rem; }
   .loading { color: var(--muted); font-size: 0.85rem; }
 
@@ -111,10 +129,36 @@
   .dropdown-menu button:hover, .dropdown-menu button:focus-visible { background: var(--gray-bg); }
   .dropdown-menu .ext { color: var(--muted); font-size: 0.8rem; margin-left: 6px; }
 
-  /* Language switch (DE | EN) next to the page title */
-  .title-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  /* Stat cards and the ratio bar act as shortcuts to the table filters. */
+  .table-filters { scroll-margin-top: 12px; }
+  .stat-button { display: block; width: 100%; border: 1px solid transparent; color: var(--text); font: inherit; }
+  .stat-button .num, .stat-button .label { display: block; }
+  .stat-button:hover { background: var(--gray-bg); border-color: var(--focus); }
+  .stat-button[aria-pressed="true"]:not([data-filter="all"]) { border-color: var(--focus); box-shadow: inset 0 0 0 1px var(--focus); }
+  .ratio-segment { cursor: pointer; }
+  .ratio-segment:hover { filter: brightness(1.15); }
+  .ratio-key {
+    margin: -2px -4px; padding: 2px 4px; border-radius: 4px;
+    background: none; color: inherit; font: inherit;
+  }
+  .ratio-key:hover, .ratio-key[aria-pressed="true"] { background: var(--gray-bg); color: var(--text); }
+  @media (forced-colors: active) {
+    /* The active filter relies on colours that forced colours remove, so it uses system colours instead. */
+    .stat-button:not([data-filter="all"])[aria-pressed="true"], .ratio-key[aria-pressed="true"], .table-filters button[aria-pressed="true"] {
+      forced-color-adjust: none; background: Highlight; color: HighlightText;
+    }
+    .stat.stat-button:not([data-filter="all"])[aria-pressed="true"] .num, .stat.stat-button:not([data-filter="all"])[aria-pressed="true"] .label, .ratio-key[aria-pressed="true"] strong { color: HighlightText; }
+  }
+  @media print {
+    /* A report shows every row, so nothing on it should look selected or focused. */
+    .stat-button, .stat-button[aria-pressed="true"]:not([data-filter="all"]) { border-color: transparent; box-shadow: none; }
+    .ratio-key, .ratio-key[aria-pressed="true"] { background: none; color: inherit; }
+    .stat-button, .ratio-key, .ratio-segment, .summary-toggle { outline: none !important; }
+  }
+
+  /* Language switch (DE | EN) next to the theme switch */
   .lang-switch {
-    display: inline-flex; flex-shrink: 0; margin-top: 18px;
+    display: inline-flex; flex-shrink: 0;
     border: 1px solid var(--border); border-radius: 999px; overflow: hidden;
   }
   .lang-switch button {
@@ -174,8 +218,61 @@
   tr.patient-talk td { color: var(--muted); font-style: italic; }
   tr.no-feedback td { color: var(--muted); }
 
+  /* Upload drop zone: data-state is one of empty, ready, processing, done, error. */
+  :root { --blue-tint: #f3f7ff; --green-tint: #f4fbf6; }
+  .dropzone {
+    position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px;
+    margin-bottom: 14px; padding: 24px 16px; text-align: center; cursor: pointer;
+    background: var(--gray-bg); color: var(--muted);
+    border: 1.5px dashed var(--border); border-radius: 10px;
+    transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s;
+  }
+  /* Only the zone itself takes drag events, so moving over its text doesn't end the highlight. */
+  .dropzone > * { pointer-events: none; }
+  .dropzone input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .dropzone-icon { display: flex; height: 32px; align-items: center; transition: transform 0.15s; }
+  .dropzone-icon svg { width: 32px; height: 32px; }
+  .dropzone-text { display: flex; flex-direction: column; gap: 2px; max-width: 100%; overflow-wrap: anywhere; }
+  .dropzone-title { font-size: 0.95rem; font-weight: 600; color: var(--text); }
+  .dropzone-detail { font-size: 0.8rem; }
+  .dropzone-spinner {
+    width: 26px; height: 26px; border-radius: 50%;
+    border: 3px solid var(--border); border-top-color: var(--focus);
+    animation: dropzone-spin 0.8s linear infinite;
+  }
+  @keyframes dropzone-spin { to { transform: rotate(360deg); } }
+  .dropzone:hover { box-shadow: 0 0 0 3px rgba(47,111,237,0.1); }
+  .dropzone:hover .dropzone-icon { transform: translateY(-2px); }
+  .dropzone:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .dropzone[data-state="empty"]:hover { border-color: var(--focus); background: var(--blue-tint); }
+  .dropzone[data-state="empty"]:hover .dropzone-icon { color: var(--focus); }
+  .dropzone[data-state="ready"] { border-style: solid; border-color: var(--green); background: var(--green-tint); }
+  .dropzone[data-state="done"] { border-style: solid; border-color: var(--green); background: var(--green-bg); }
+  .dropzone[data-state="ready"] .dropzone-icon, .dropzone[data-state="done"] .dropzone-icon { color: var(--green); }
+  .dropzone[data-state="processing"] {
+    border-style: solid; border-color: var(--focus); background: var(--blue-tint);
+    box-shadow: none; cursor: progress;
+  }
+  .dropzone[data-state="processing"] .dropzone-icon { transform: none; }
+  .dropzone[data-state="error"] { border-style: solid; border-color: var(--red); background: var(--red-tint); }
+  .dropzone[data-state="error"] .dropzone-icon { color: var(--red); }
+  .dropzone.dragover {
+    border-style: solid; border-color: var(--focus); background: var(--blue-tint);
+    box-shadow: 0 0 0 4px rgba(47,111,237,0.18);
+  }
+  .dropzone.dragover .dropzone-icon { color: var(--focus); transform: translateY(-3px) scale(1.08); }
+  #scenarioOverride { flex: 1 1 220px; }
+  /* The scenario box pushes Download to the end of the row, so its menu opens leftward. */
+  .dropdown-menu { left: auto; right: 0; }
+  @media screen and (max-width: 640px) {
+    #scenarioOverride { flex-basis: 100%; }
+    .dropdown-menu { left: 0; right: auto; }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     button, .summary-toggle::before { transition: none; }
+    .dropzone, .dropzone-icon { transition: none; }
+    .dropzone-spinner { animation: none; }
   }
 
   @media screen and (max-width: 640px) {
@@ -186,11 +283,99 @@
     input[type=text], input[type=file] { width: 100%; }
   }
 
+  /* Session timeline. Bars rise from a shared line, with the most serious drawn on top. */
+  .timeline { margin-bottom: 18px; }
+  .timeline-title { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+  .timeline-track { position: relative; height: 54px; margin: 0 6px; border-bottom: 1px solid var(--border); }
+  /* The track picks the tick under the pointer. Each mark's wider box only serves as a keyboard stop. */
+  .timeline-track.has-near { cursor: pointer; }
+  .timeline-mark {
+    position: absolute; bottom: 0; width: 9px; height: 40px; padding: 0; border-radius: 2px;
+    transform: translateX(-50%); background: none; z-index: 1; pointer-events: none;
+  }
+  .timeline-tick {
+    position: absolute; bottom: 0; left: 3px; width: 3px; height: 12px; border-radius: 1px 1px 0 0;
+    transform-origin: bottom; transition: transform 0.1s;
+  }
+  .timeline-mark.near .timeline-tick, .timeline-mark:focus-visible .timeline-tick { transform: scale(1.7, 1.2); }
+  .timeline-flagged { z-index: 2; }
+  .timeline-flagged .timeline-tick { height: 24px; }
+  .timeline-incorrect { z-index: 3; }
+  .timeline-incorrect .timeline-tick { height: 30px; background: var(--red); }
+  .timeline-arrest { z-index: 4; }
+  .timeline-arrest .timeline-tick { height: 40px; background: var(--red); }
+  .timeline-mark.dimmed .timeline-tick { opacity: 0.25; }
+  .timeline-label {
+    position: absolute; top: 0; font-size: 0.7rem; font-weight: 600; color: var(--red);
+    white-space: nowrap; transform: translateX(-50%);
+  }
+  .timeline-label.at-start { transform: none; }
+  .timeline-label.at-end { transform: translateX(-100%); }
+  .timeline-axis { position: relative; height: 18px; margin: 0 6px; font-size: 0.7rem; color: var(--muted); }
+  .timeline-axis span { position: absolute; top: 3px; transform: translateX(-50%); }
+  tbody tr { scroll-margin-top: 48px; }
+  tbody tr:focus { outline: none; }
+  /* Long enough to still be showing when a long smooth scroll arrives at the row. */
+  tr.row-flash td { animation: row-flash 3s ease-out; }
+  @keyframes row-flash { 0%, 60% { background-color: var(--flash); } }
+  :root { --flash: #cfe0ff; }
+  @media screen {
+    :root[data-theme="dark"] { --flash: #24497f; }
+  }
+  @media screen and (prefers-reduced-motion: reduce) {
+    .timeline-tick { transition: none; }
+    tr.row-flash td { animation: none; background-color: var(--flash); }
+  }
+  @media (forced-colors: active) {
+    /* The flash and the ticks rely on colours that forced colours remove. */
+    tbody tr.row-flash { outline: 2px solid Highlight; outline-offset: -2px; }
+    .timeline-tick { forced-color-adjust: none; }
+  }
+  @media print {
+    .timeline { break-inside: avoid; }
+    .timeline-mark.dimmed .timeline-tick { opacity: 1; }
+    .timeline-tick { -webkit-print-color-adjust: exact; print-color-adjust: exact; transform: none !important; }
+    /* A report shouldn't show a mark or row as focused or just jumped to. */
+    .timeline-mark, tbody tr { outline: none !important; }
+    tr.row-flash td { animation: none; }
+  }
+
   @media screen and (max-width: 820px) {
     /* The table scrolls inside its panel, so its header can't stick to the page. */
     .table-scroll { overflow-x: auto; }
     table { min-width: 720px; }
     th { position: static; }
+  }
+
+  /* Ratio bar under the stat cards. The three colours step from dark to light, so they stay distinct in greyscale. */
+  :root { --amber-strong: #bf8700; }
+  .ratio { margin-top: 14px; }
+  .ratio-bar {
+    display: flex; gap: 2px; height: 10px; border-radius: 999px; overflow: hidden;
+    transform-origin: left; animation: ratio-grow 0.5s ease-out;
+  }
+  @keyframes ratio-grow { from { transform: scaleX(0); } }
+  .ratio-segment { flex-basis: 0; min-width: 4px; }
+  .ratio-korrekt { background: var(--green); }
+  .ratio-flagged { background: var(--amber-strong); }
+  .ratio-not-evaluated { background: #c4cbd3; }
+  .ratio-legend {
+    display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px;
+    font-size: 0.78rem; color: var(--muted);
+  }
+  .ratio-key { display: inline-flex; align-items: center; gap: 6px; }
+  .ratio-key strong { color: var(--text); font-weight: 600; }
+  .ratio-swatch { width: 9px; height: 9px; border-radius: 50%; }
+  .ratio-total { margin-left: auto; }
+  @media (prefers-reduced-motion: reduce) {
+    .ratio-bar { animation: none; }
+  }
+  @media (forced-colors: active) {
+    .ratio-segment, .ratio-swatch { forced-color-adjust: none; }
+  }
+  @media print {
+    .ratio-bar { animation: none; }
+    .ratio-bar, .ratio-swatch { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   }
 
   @media print {
@@ -212,6 +397,46 @@
       print-color-adjust: exact;
     }
   }
+
+  /* Table badges. Status colours stay clear of the feedback colours, so a status never reads as a rating. */
+  .badge {
+    display: inline-block; max-width: 100%; padding: 2px 9px; border-radius: 999px;
+    border: 1px solid transparent; line-height: 1.45;
+  }
+  .badge-long { padding: 4px 10px; border-radius: 10px; }
+  .badge-korrekt { background: var(--green-bg); color: var(--green); font-weight: 500; }
+  .badge-flagged { background: var(--amber-bg); color: var(--amber); }
+  .badge-incorrect { background: var(--red-bg); color: var(--red); }
+  .badge-not-evaluated { background: #eaeef2; color: #57606a; }
+  .badge-arrest { background: var(--panel); color: var(--red); border-color: var(--red); }
+  .badge-status { font-size: 0.75rem; font-weight: 500; white-space: nowrap; }
+  .badge-start { background: #ddf4ff; color: #0550ae; }
+  .badge-stop { background: #eaeef2; color: #57606a; }
+  .badge-info { background: #f3eefc; color: #6639ba; }
+  .badge-warning { background: #fff1e5; color: #953800; }
+  .badge-cancel { background: #ffeff7; color: #99286e; }
+  /* Wide enough for 'abbrechen' inside its badge. */
+  th:nth-child(4) { width: 108px; }
+  @media screen and (max-width: 820px) {
+    /* The table scrolls sideways here, so its header sticks inside its own scroll area. */
+    .table-scroll { max-height: 80vh; overflow-y: auto; }
+    th { position: sticky; }
+  }
+  @media print {
+    /* Reports size columns to their content, and long words kept the other columns so wide
+       that Feedback was too narrow to read. Smaller text and padding free up its 30%.
+       An inline badge can also split across pages like plain text, where a block can't. */
+    table { font-size: 0.76rem; }
+    th, td { padding: 6px; }
+    .badge-status { font-size: 0.7rem; }
+    .badge { padding: 0 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .badge-long {
+      display: inline; padding: 0 3px; border-radius: 3px;
+      -webkit-box-decoration-break: clone; box-decoration-break: clone;
+    }
+    table th:nth-child(6) { width: 30%; }
+  }
+
   @media print {
     /* Reports size columns to their content, and thead repeats instead of sticking. */
     table { table-layout: auto; }
@@ -221,25 +446,95 @@
     .summary-toggle::before { display: none; }
     tr.arrest { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   }
+
+  /* Header with the language and theme switches. */
+  .page-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+  .header-controls { display: flex; align-items: center; gap: 12px; flex-shrink: 0; margin-top: 15px; }
+  .theme-toggle {
+    display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+    padding: 4px; background: none; color: var(--muted);
+  }
+  .theme-toggle:hover { background: none; color: var(--text); }
+  .theme-icon { width: 16px; height: 16px; }
+  .theme-track {
+    position: relative; width: 34px; height: 18px; border-radius: 999px;
+    background: var(--border); transition: background-color 0.15s;
+  }
+  .theme-thumb {
+    position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%;
+    background: #ffffff; box-shadow: 0 1px 2px rgba(0,0,0,0.3); transition: transform 0.15s;
+  }
+  .theme-toggle[aria-checked="true"] .theme-track { background: var(--focus); }
+  .theme-toggle[aria-checked="true"] .theme-thumb { transform: translateX(16px); }
+  @media (prefers-reduced-motion: reduce) {
+    .theme-track, .theme-thumb { transition: none; }
+  }
+  @media (forced-colors: active) {
+    .theme-track { border: 1px solid ButtonText; }
+    .theme-thumb { background: ButtonText; forced-color-adjust: none; }
+  }
+  @media print {
+    .theme-toggle { display: none !important; }
+  }
+
+  /* Dark theme. Screen only, so printed reports stay light whichever theme is on. */
+  @media screen {
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0d1117; --panel: #161b22; --border: #3d444d; --border-soft: #2a3038;
+      --text: #e6edf3; --muted: #9ea7b3;
+      --green: #3fb950; --green-bg: #12301c; --green-tint: #10231a;
+      --amber: #d9a441; --amber-bg: #33280a; --amber-tint: #211b0c; --amber-strong: #e3b341;
+      --red: #ff7b72; --red-bg: #3c1618; --red-tint: #281517;
+      --gray-bg: #21262d; --blue-tint: #13233c; --focus: #4c8dff;
+    }
+    [data-theme="dark"] button:disabled, [data-theme="dark"] #downloadBtn:disabled { background: #3d444d; color: #9ea7b3; }
+    [data-theme="dark"] .panel { box-shadow: 0 1px 2px rgba(0,0,0,0.4), 0 2px 8px rgba(0,0,0,0.3); }
+    [data-theme="dark"] tbody tr:not(.arrest):hover td { background-color: rgba(255,255,255,0.05); }
+    /* As in the light theme, the bar's three colours differ in brightness, not only in hue. */
+    [data-theme="dark"] .ratio-korrekt { background: #2ea043; }
+    [data-theme="dark"] .ratio-not-evaluated { background: #545d68; }
+    [data-theme="dark"] .badge-not-evaluated, [data-theme="dark"] .badge-stop { background: #30363d; color: #c9d1d9; }
+    [data-theme="dark"] .badge-start { background: #12304f; color: #79c0ff; }
+    [data-theme="dark"] .badge-info { background: #2b2150; color: #c8b4ff; }
+    [data-theme="dark"] .badge-warning { background: #3d2410; color: #ffa657; }
+    [data-theme="dark"] .badge-cancel { background: #3f1a30; color: #ff9bce; }
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="title-row">
+  <div class="page-header">
     <div>
       <h1 data-i18n="title">VR Evaluation Tool</h1>
       <div class="subtitle" data-i18n="subtitle">Upload a session log to see per-action feedback</div>
     </div>
-    <div class="lang-switch" role="group" aria-label="Sprache / Language">
-      <button type="button" data-lang="de" lang="de" aria-pressed="false">DE</button>
-      <button type="button" data-lang="en" lang="en" aria-pressed="false">EN</button>
+    <div class="header-controls">
+      <div class="lang-switch" role="group" aria-label="Sprache / Language">
+        <button type="button" data-lang="de" lang="de" aria-pressed="false">DE</button>
+        <button type="button" data-lang="en" lang="en" aria-pressed="false">EN</button>
+      </div>
+      <button class="theme-toggle" id="themeToggle" role="switch" aria-checked="false" aria-label="Dark mode">
+        <svg class="theme-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <span class="theme-track" aria-hidden="true"><span class="theme-thumb"></span></span>
+        <svg class="theme-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg>
+      </button>
     </div>
   </div>
 
   <div class="panel upload-panel">
-    <div class="upload-row">
+    <label class="dropzone" id="dropZone" data-state="empty">
       <input type="file" id="fileInput" accept=".pdf,.docx,.txt" />
-      <input type="text" id="scenarioOverride" placeholder="scenario_id override (optional)" />
+      <span class="dropzone-icon" id="dropZoneIcon" aria-hidden="true"></span>
+      <span class="dropzone-text" aria-live="polite">
+        <span class="dropzone-title" id="dropZoneTitle"></span>
+        <span class="dropzone-detail" id="dropZoneDetail"></span>
+      </span>
+    </label>
+    <div class="upload-row">
+      <select id="scenarioOverride" aria-label="Scenario">
+        <option value="" data-i18n="scenarioAuto">Auto-detect scenario from the file</option>
+      </select>
       <button id="submitBtn" data-i18n="evaluate">Evaluate</button>
       <div class="dropdown hidden" id="downloadMenu">
         <button id="downloadBtn" aria-haspopup="menu" aria-expanded="false">Download &#9662;</button>
@@ -250,7 +545,7 @@
       </div>
       <label style="display:none"><input type="checkbox" id="includeScore" /> include score</label>
     </div>
-    <div class="hint" data-i18n="hint">Accepts .pdf, .docx or .txt. Scenario is auto-detected from the file's header unless overridden above.</div>
+    <div class="hint" data-i18n="hint">Scenario is auto-detected from the file's header unless you choose one above.</div>
   </div>
 
   <div id="output"></div>
@@ -297,9 +592,19 @@ const STRINGS = {
     locale: undefined,
     title: 'VR Evaluation Tool',
     subtitle: 'Upload a session log to see per-action feedback',
-    scenarioPlaceholder: 'scenario_id override (optional)',
+    scenarioAuto: 'Auto-detect scenario from the file',
+    scenarioListFailed: 'The scenario list could not be loaded.',
     evaluate: 'Evaluate',
-    hint: "Accepts .pdf, .docx or .txt. Scenario is auto-detected from the file's header unless overridden above.",
+    hint: "Scenario is auto-detected from the file's header unless you choose one above.",
+    darkMode: 'Dark mode',
+    dropEmptyTitle: 'Drag and drop a session log here',
+    dropEmptyDetail: 'or click to browse. Accepts .pdf, .docx or .txt.',
+    dropReady: (size, scenario) => `${size}. Ready to evaluate${scenario ? ` as ${scenario}` : ''}. Click or drop to replace it.`,
+    dropOnlyOne: (n, scenario) => `Only this file was loaded, out of ${n} dropped. Ready to evaluate${scenario ? ` as ${scenario}` : ''}.`,
+    dropRefused: kept => `This file type isn't supported. Use .pdf, .docx or .txt.${kept ? ` Still using ${kept}.` : ''}`,
+    dropEvaluated: 'Evaluated. The results are below. Click or drop to use another file.',
+    dropEvaluationFailed: 'This file could not be evaluated. See the message below.',
+    bytes: 'bytes',
     download: 'Download',
     pdfReport: 'PDF Report',
     wordReport: 'Word Report',
@@ -309,6 +614,9 @@ const STRINGS = {
     errFileType: 'Unsupported file type -- use .pdf, .docx or .txt.',
     errWordReport: 'Could not create the Word report',
     errRequest: 'Request failed',
+    errScenarioUndetected: listFailed => `The scenario couldn't be detected from this file's header, ${listFailed
+      ? "and the scenario list couldn't be loaded. Reload the page and try again."
+      : 'so choose it from the scenario list above, then evaluate again.'}`,
     generated: 'Generated',
     scenario: 'Scenario',
     score: 'Score',
@@ -322,6 +630,12 @@ const STRINGS = {
     filterAll: 'All',
     filterGroup: 'Filter table rows',
     filterEmpty: 'No rows in this category.',
+    statShowRows: 'Show these rows in the table',
+    statShowAll: 'Show all rows in the table, including patient talk and steps with no rating',
+    ratioShare: (label, n, total, share) => `${label}: ${n} of ${total} (${share})`,
+    ratioTotal: total => `of ${total} total actions`,
+    timelineTitle: 'Session timeline',
+    timelineIncorrect: 'incorrect',
     arrestRowAction: 'Cardiac arrest',
     arrestDetail: reason => `Patient in cardiac arrest: ${reason}`,
     arrestFromCprOnly: 'CPR started (no Vital Log, so the arrest could not be checked against the vitals)',
@@ -382,9 +696,19 @@ const STRINGS = {
     locale: 'de-DE',
     title: 'VR-Bewertung',
     subtitle: 'Session-Log hochladen und Feedback zu jeder Aktion erhalten',
-    scenarioPlaceholder: 'scenario_id (optional)',
+    scenarioAuto: 'Szenario automatisch aus der Datei erkennen',
+    scenarioListFailed: 'Die Szenarioliste konnte nicht geladen werden.',
     evaluate: 'Auswerten',
-    hint: 'Akzeptiert .pdf, .docx oder .txt. Das Szenario wird aus dem Dateikopf erkannt, außer es wird oben überschrieben.',
+    hint: 'Das Szenario wird aus dem Dateikopf erkannt, außer es wird oben eines ausgewählt.',
+    darkMode: 'Dunkelmodus',
+    dropEmptyTitle: 'Session-Log hierher ziehen und ablegen',
+    dropEmptyDetail: 'oder klicken, um eine Datei auszuwählen. Akzeptiert .pdf, .docx oder .txt.',
+    dropReady: (size, scenario) => `${size}. Bereit zur Auswertung${scenario ? ` als ${scenario}` : ''}. Zum Ersetzen klicken oder eine andere Datei ablegen.`,
+    dropOnlyOne: (n, scenario) => `Von ${n} abgelegten Dateien wurde nur diese geladen. Bereit zur Auswertung${scenario ? ` als ${scenario}` : ''}.`,
+    dropRefused: kept => `Dieser Dateityp wird nicht unterstützt. Bitte .pdf, .docx oder .txt verwenden.${kept ? ` Weiterhin wird ${kept} verwendet.` : ''}`,
+    dropEvaluated: 'Ausgewertet. Die Ergebnisse stehen unten. Für eine andere Datei klicken oder sie hier ablegen.',
+    dropEvaluationFailed: 'Diese Datei konnte nicht ausgewertet werden. Siehe die Meldung unten.',
+    bytes: 'Byte',
     download: 'Herunterladen',
     pdfReport: 'PDF-Bericht',
     wordReport: 'Word-Bericht',
@@ -394,6 +718,9 @@ const STRINGS = {
     errFileType: 'Dateityp nicht unterstützt: bitte .pdf, .docx oder .txt verwenden.',
     errWordReport: 'Der Word-Bericht konnte nicht erstellt werden',
     errRequest: 'Anfrage fehlgeschlagen',
+    errScenarioUndetected: listFailed => `Das Szenario konnte nicht aus dem Dateikopf erkannt werden${listFailed
+      ? ', und die Szenarioliste ließ sich nicht laden. Bitte die Seite neu laden und es erneut versuchen.'
+      : '. Bitte oben ein Szenario aus der Liste wählen und erneut auswerten.'}`,
     generated: 'Erstellt',
     scenario: 'Szenario',
     score: 'Score',
@@ -407,6 +734,12 @@ const STRINGS = {
     filterAll: 'Alle',
     filterGroup: 'Tabellenzeilen filtern',
     filterEmpty: 'Keine Zeilen in dieser Kategorie.',
+    statShowRows: 'Diese Zeilen in der Tabelle anzeigen',
+    statShowAll: 'Alle Zeilen der Tabelle anzeigen, auch Äußerungen des Patienten und Schritte ohne Bewertung',
+    ratioShare: (label, n, total, share) => `${label}: ${n} von ${total} (${share})`,
+    ratioTotal: total => `von ${total} Aktionen gesamt`,
+    timelineTitle: 'Zeitleiste der Sitzung',
+    timelineIncorrect: 'falsch',
     arrestRowAction: 'Herzstillstand',
     arrestDetail: reason => `Patient im Herzstillstand: ${reason}`,
     arrestFromCprOnly: 'CPR begonnen (kein Vital Log, daher konnte der Herzstillstand nicht anhand der Vitalwerte geprüft werden)',
@@ -494,7 +827,10 @@ function applyStaticTexts() {
   document.documentElement.lang = s.htmlLang;
   document.title = s.title;
   document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = s[el.dataset.i18n]; });
-  scenarioOverride.placeholder = s.scenarioPlaceholder;
+  scenarioOverride.setAttribute('aria-label', s.scenario);
+  if (scenarioOverride.disabled) scenarioOverride.title = s.scenarioListFailed;
+  themeToggle.setAttribute('aria-label', s.darkMode);
+  showDropZoneTexts();
   if (!downloadBtn.disabled) downloadBtn.innerHTML = downloadLabelHtml();
   downloadPdfOption.innerHTML = `${escapeHtml(s.pdfReport)}<span class="ext">.pdf</span>`;
   downloadDocxOption.innerHTML = `${escapeHtml(s.wordReport)}<span class="ext">.docx</span>`;
@@ -502,9 +838,152 @@ function applyStaticTexts() {
 }
 
 fileInput.addEventListener('change', () => {
+  const chosen = fileInput.files[0];
+  if (chosen && !endpointFor(chosen)) {
+    refuseFile(chosen);
+    return;
+  }
   output.innerHTML = '';
   lastResult = null;
   setDownloadAvailable(false);
+  resetUsedScenario();
+  showSelectedFile();
+});
+
+// Browsers report picking the already chosen file again as a cancel, not a
+// change. It still has to clear an old error, or the zone would stay red.
+fileInput.addEventListener('cancel', () => {
+  if (dropZone.dataset.state !== 'error') return;
+  output.querySelectorAll(':scope > .error').forEach(el => el.remove());
+  showSelectedFile();
+});
+
+const dropZone = document.getElementById('dropZone');
+const dropZoneIcon = document.getElementById('dropZoneIcon');
+const dropZoneTitle = document.getElementById('dropZoneTitle');
+const dropZoneDetail = document.getElementById('dropZoneDetail');
+const DROP_ZONE_SVG = (paths) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+const DROP_ZONE_ICONS = {
+  empty: DROP_ZONE_SVG('<path d="M12 16V5"/><path d="M7.5 9.5 12 5l4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>'),
+  ready: DROP_ZONE_SVG('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="m9 14 2 2 4-4"/>'),
+  processing: '<span class="dropzone-spinner"></span>',
+  done: DROP_ZONE_SVG('<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>'),
+  error: DROP_ZONE_SVG('<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5"/><path d="M12 16.5h.01"/>'),
+};
+// Titles and details can hold a file name, so they are only ever set as text.
+// A text that depends on the language is a function of S(), so a switch can redo it.
+let dropZoneTexts = { title: '', detail: '' };
+function setDropZone(state, title, detail) {
+  dropZone.dataset.state = state;
+  dropZoneIcon.innerHTML = DROP_ZONE_ICONS[state];
+  dropZoneTexts = { title, detail };
+  showDropZoneTexts();
+}
+
+function showDropZoneTexts() {
+  const inLanguage = text => (typeof text === 'function' ? text(S()) : text);
+  dropZoneTitle.textContent = inLanguage(dropZoneTexts.title);
+  dropZoneDetail.textContent = inLanguage(dropZoneTexts.detail);
+}
+
+// The last usable file, which the picker needs because it has already replaced
+// the selection by the time a wrong file type can be refused.
+let acceptedFile = null;
+
+function showSelectedFile() {
+  const file = fileInput.files[0] || null;
+  acceptedFile = file;
+  if (!file) {
+    setDropZone('empty', s => s.dropEmptyTitle, s => s.dropEmptyDetail);
+  } else {
+    setDropZone('ready', file.name, s => s.dropReady(formatFileSize(file.size), chosenScenario()));
+  }
+}
+
+// A scenario chosen for one log shouldn't quietly apply to the next, which would
+// score it against the wrong rules. One chosen before uploading a file has to stay.
+let scenarioWasUsed = false;
+function chosenScenario() {
+  return scenarioOverride.value ? scenarioOverride.selectedOptions[0].text : '';
+}
+
+function resetUsedScenario() {
+  if (scenarioWasUsed) scenarioOverride.value = '';
+  scenarioWasUsed = false;
+}
+
+scenarioOverride.addEventListener('change', () => {
+  scenarioWasUsed = false;
+  if (dropZone.dataset.state === 'ready') showSelectedFile();
+});
+
+// The current file and its results stay, so a wrong file costs nothing.
+function refuseFile(file) {
+  selectFile(acceptedFile);
+  const kept = acceptedFile ? acceptedFile.name : '';
+  setDropZone('error', file.name, s => s.dropRefused(kept));
+}
+
+function selectFile(file) {
+  const selection = new DataTransfer();
+  if (file) selection.items.add(file);
+  fileInput.files = selection.files;
+}
+
+function endpointFor(file) {
+  const ext = file.name.split('.').pop().toLowerCase();
+  return Object.hasOwn(ENDPOINTS, ext) ? ENDPOINTS[ext] : null;
+}
+
+function formatFileSize(bytes) {
+  const s = S();
+  // The decimal mark follows the page's language, as in num(), not the browser's locale
+  const oneDecimal = n => (lang === 'de' ? n.toFixed(1).replace('.', ',') : n.toFixed(1));
+  if (bytes < 1024) return `${bytes} ${s.bytes}`;
+  if (bytes < 1024 * 1024) return `${oneDecimal(bytes / 1024)} KB`;
+  return `${oneDecimal(bytes / (1024 * 1024))} MB`;
+}
+
+function isFileDrag(e) {
+  return [...e.dataTransfer.types].includes('Files');
+}
+
+// A file dropped anywhere else would make the browser open it and lose the results.
+document.addEventListener('dragover', (e) => {
+  if (!isFileDrag(e)) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = dropZone.contains(e.target) && !fileInput.disabled ? 'copy' : 'none';
+});
+document.addEventListener('drop', (e) => {
+  if (isFileDrag(e)) e.preventDefault();
+});
+
+dropZone.addEventListener('dragover', (e) => {
+  if (isFileDrag(e) && !fileInput.disabled) dropZone.classList.add('dragover');
+});
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', (e) => {
+  dropZone.classList.remove('dragover');
+  if (fileInput.disabled) return;
+  const dropped = [...e.dataTransfer.files];
+  if (!dropped.length) return;
+  const file = dropped.find(endpointFor);
+  if (!file) {
+    refuseFile(dropped[0]);
+    return;
+  }
+  selectFile(file);
+  fileInput.dispatchEvent(new Event('change'));
+  if (dropped.length > 1) {
+    setDropZone('ready', file.name, s => s.dropOnlyOne(dropped.length, chosenScenario()));
+  }
+});
+
+showSelectedFile();
+// Going Back can restore the chosen file, but only after this script has run.
+// A page from the back/forward cache needs nothing, as it kept its whole state.
+window.addEventListener('pageshow', (e) => {
+  if (!e.persisted && !fileInput.disabled) showSelectedFile();
 });
 
 // render() rebuilds the filter buttons, so the listener sits on their container
@@ -514,6 +993,7 @@ output.addEventListener('click', (e) => {
 });
 
 function applyTableFilter(filter) {
+  syncTimelineDimming(filter);
   output.querySelectorAll('.table-filters button').forEach(button => {
     button.setAttribute('aria-pressed', String(button.dataset.filter === filter));
   });
@@ -524,7 +1004,154 @@ function applyTableFilter(filter) {
     if (visible) visibleRows++;
   });
   output.querySelector('.filter-empty').classList.toggle('hidden', visibleRows > 0);
+  syncFilterShortcuts(filter);
 }
+
+// One mark for every rated action and the arrest. Blank Stop or Info rows and
+// patient talk stay out, or the rated actions would be lost among them.
+function addTimeline(log) {
+  const times = log.map(e => e.time_s).filter(Number.isFinite);
+  const entries = log
+    .map((e, row) => ({ e, row }))
+    .filter(({ e }) => Number.isFinite(e.time_s) && (e.action === 'cardiac_arrest' || categoryFor(e)));
+  if (entries.length === 0) return;
+  const end = Math.max(...times);
+  const position = t => (end === 0 ? 0 : t / end * 100);
+
+  const s = S();
+  const categoryLabels = { korrekt: s.statKorrekt, flagged: s.statFlagged, 'not-evaluated': s.statNotEvaluated };
+  const timeline = document.createElement('div');
+  timeline.className = 'timeline';
+  timeline.setAttribute('role', 'group');
+  timeline.setAttribute('aria-label', s.timelineTitle);
+  const title = document.createElement('div');
+  title.className = 'timeline-title';
+  title.textContent = s.timelineTitle;
+  const track = document.createElement('div');
+  track.className = 'timeline-track';
+
+  entries.forEach(({ e, row }) => {
+    const x = position(e.time_s);
+    const arrest = e.action === 'cardiac_arrest';
+    const category = categoryFor(e);
+    const incorrect = rowClassFor(e) === 'incorrect';
+    const mark = document.createElement('button');
+    const kind = arrest ? 'timeline-arrest' : incorrect ? 'timeline-incorrect' : category === 'flagged' ? 'timeline-flagged' : '';
+    mark.className = `timeline-mark ${kind}`.trim();
+    mark.style.left = `${x}%`;
+    mark.dataset.row = row;
+    mark.dataset.category = arrest ? '' : category;
+    mark.dataset.kind = kind;
+    // Only the marks worth stopping at are tab stops, or a long log would take 90 presses to pass
+    mark.tabIndex = kind ? 0 : -1;
+    // The backend names the arrest row in English, so it takes the table's name for it
+    const text = arrest
+      ? `${formatTime(e.time_s)} ${s.arrestRowAction}`
+      : `${formatTime(e.time_s)} ${e.action_raw || e.action}, ${incorrect ? s.timelineIncorrect : categoryLabels[category]}`;
+    mark.title = text;
+    mark.setAttribute('aria-label', text);
+    const tick = document.createElement('span');
+    const colour = { korrekt: 'ratio-korrekt', flagged: 'ratio-flagged', 'not-evaluated': 'ratio-not-evaluated' }[category];
+    tick.className = `timeline-tick ${kind && kind !== 'timeline-flagged' ? '' : colour}`.trim();
+    mark.append(tick);
+    track.append(mark);
+    if (arrest) {
+      const label = document.createElement('span');
+      label.className = `timeline-label${x < 12 ? ' at-start' : x > 88 ? ' at-end' : ''}`;
+      label.style.left = `${x}%`;
+      label.textContent = s.arrestRowAction;
+      track.append(label);
+    }
+  });
+
+  const axis = document.createElement('div');
+  axis.className = 'timeline-axis';
+  axis.setAttribute('aria-hidden', 'true');
+  const step = [15, 30, 60, 120, 300, 600, 1200, 1800].find(seconds => end / seconds <= 6) || 3600;
+  for (let t = 0; t <= end; t += step) {
+    const label = document.createElement('span');
+    label.style.left = `${position(t)}%`;
+    label.textContent = formatTime(t);
+    axis.append(label);
+  }
+
+  track.addEventListener('mousemove', (e) => {
+    const near = markAtPointer(track, e.clientX, e.clientY);
+    track.querySelectorAll('.timeline-mark.near').forEach(mark => mark.classList.remove('near'));
+    track.classList.toggle('has-near', Boolean(near));
+    if (near) near.classList.add('near');
+    track.title = near ? marksAtSameMoment(near).map(mark => mark.title).join('; ') : '';
+  });
+  track.addEventListener('mouseleave', () => {
+    track.querySelectorAll('.timeline-mark.near').forEach(mark => mark.classList.remove('near'));
+  });
+
+  timeline.append(title, track, axis);
+  output.querySelector('table').closest('.panel').prepend(timeline);
+}
+
+const MARK_RANK = { 'timeline-arrest': 3, 'timeline-incorrect': 2, 'timeline-flagged': 1, '': 0 };
+
+// The tick under the pointer. Where ticks overlap that's the most serious, since
+// it's drawn on top. Otherwise it's the nearest tick, so narrow ticks stay easy to hit.
+function markAtPointer(track, clientX, clientY) {
+  const box = track.getBoundingClientRect();
+  const height = box.bottom - clientY;
+  const candidates = [...track.querySelectorAll('.timeline-mark')]
+    .map((mark, order) => ({
+      mark,
+      order,
+      distance: Math.abs(clientX - (box.left + box.width * parseFloat(mark.style.left) / 100)),
+      rank: MARK_RANK[mark.dataset.kind],
+      tall: mark.firstElementChild.offsetHeight >= height,
+    }))
+    .filter(c => c.distance <= 6);
+  const under = candidates.filter(c => c.distance <= 1.5 && c.tall).sort((a, b) => b.rank - a.rank || a.distance - b.distance || b.order - a.order);
+  if (under.length) return under[0].mark;
+  candidates.sort((a, b) => a.distance - b.distance || b.rank - a.rank || b.order - a.order);
+  return candidates.length ? candidates[0].mark : null;
+}
+
+// Marks drawn exactly on top of each other can't be told apart, so they act as one.
+function marksAtSameMoment(mark) {
+  return [...mark.parentElement.querySelectorAll('.timeline-mark')].filter(other => other.style.left === mark.style.left && other.dataset.kind === mark.dataset.kind);
+}
+
+function syncTimelineDimming(filter) {
+  output.querySelectorAll('.timeline-mark').forEach(mark => {
+    mark.classList.toggle('dimmed', filter !== 'all' && mark.dataset.category !== '' && mark.dataset.category !== filter);
+  });
+}
+
+function scrollBehavior() {
+  return matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+}
+
+let rowFlashTimer = null;
+function jumpToMark(mark) {
+  const tableRows = output.querySelectorAll('tbody tr');
+  const rows = marksAtSameMoment(mark).map(same => tableRows[Number(same.dataset.row)]);
+  if (rows.some(row => row.classList.contains('filtered-out'))) applyTableFilter('all');
+  rows[0].scrollIntoView({ block: 'center', behavior: scrollBehavior() });
+  // Keyboard users carry on from the row they jumped to
+  rows[0].tabIndex = -1;
+  rows[0].focus({ preventScroll: true });
+  const clearFlash = () => output.querySelectorAll('tr.row-flash').forEach(row => row.classList.remove('row-flash'));
+  clearFlash();
+  void rows[0].offsetWidth; // restarts the animation on the same row
+  rows.forEach(row => row.classList.add('row-flash'));
+  clearTimeout(rowFlashTimer);
+  rowFlashTimer = setTimeout(clearFlash, 3000);
+}
+
+// render() rebuilds the timeline, so the listener sits on its container
+output.addEventListener('click', (e) => {
+  const track = e.target.closest('.timeline-track');
+  if (!track) return;
+  // A key press lands on the focused mark, and a pointer on the track
+  const mark = e.target.closest('.timeline-mark') || markAtPointer(track, e.clientX, e.clientY);
+  if (mark) jumpToMark(mark);
+});
 
 function setDownloadAvailable(available) {
   downloadMenu.classList.toggle('hidden', !available);
@@ -607,8 +1234,7 @@ submitBtn.addEventListener('click', async () => {
     output.innerHTML = `<div class="error">${escapeHtml(S().errNoFile)}</div>`;
     return;
   }
-  const ext = file.name.split('.').pop().toLowerCase();
-  const endpoint = ENDPOINTS[ext];
+  const endpoint = endpointFor(file);
   if (!endpoint) {
     output.innerHTML = `<div class="error">${escapeHtml(S().errFileType)}</div>`;
     return;
@@ -619,25 +1245,41 @@ submitBtn.addEventListener('click', async () => {
   if (scenarioOverride.value.trim()) {
     formData.append('scenario_id', scenarioOverride.value.trim());
   }
+  scenarioWasUsed = Boolean(scenarioOverride.value);
 
   submitBtn.disabled = true;
+  // A file swapped mid-request would show this file's results under the new name
+  fileInput.disabled = true;
+  setDropZone('processing', file.name, s => s.evaluating);
   lastResult = null;
   setDownloadAvailable(false);
   output.innerHTML = `<div class="loading">${escapeHtml(S().evaluating)}</div>`;
+  let evaluated = false;
 
   try {
     const url = endpoint + (includeScore.checked ? '?include_score=true' : '');
     const res = await fetch(url, { method: 'POST', body: formData });
     const data = await res.json();
     if (!res.ok) {
-      output.innerHTML = `<div class="error">${escapeHtml(data.error || S().errRequest)}</div>`;
+      // The backend's wording is for API callers, and mentions a form field this page doesn't have
+      const message = /could not auto-detect scenario/.test(data.error)
+        ? S().errScenarioUndetected(scenarioOverride.disabled)
+        : data.error || S().errRequest;
+      output.innerHTML = `<div class="error">${escapeHtml(message)}</div>`;
       return;
     }
     render(data);
+    evaluated = true;
   } catch (err) {
     output.innerHTML = `<div class="error">${escapeHtml(String(err))}</div>`;
   } finally {
     submitBtn.disabled = false;
+    fileInput.disabled = false;
+    if (evaluated) {
+      setDropZone('done', file.name, s => s.dropEvaluated);
+    } else {
+      setDropZone('error', file.name, s => s.dropEvaluationFailed);
+    }
   }
 });
 
@@ -679,6 +1321,7 @@ function render(data) {
   html += stat(flaggedCount, s.statFlagged, 'flagged');
   html += stat(notEvaluatedCount, s.statNotEvaluated, 'unmapped');
   html += '</div>';
+  html += ratioBar(korrektCount, flaggedCount, notEvaluatedCount);
 
   if (data.vital_log_missing) {
     html += `<div class="notice">${s.noVitalLogNotice}</div>`;
@@ -714,10 +1357,55 @@ function render(data) {
   html += '</tbody></table></div>';
 
   output.innerHTML = html;
+  addStatShortcuts();
   polishResults(log);
+  addTableBadges();
   lastResult = data;
   setDownloadAvailable(true);
   addTableFilters(korrektCount, flaggedCount, notEvaluatedCount);
+  addTimeline(log);
+}
+
+const STATUS_BADGES = {
+  start: 'badge-start',
+  stop: 'badge-stop',
+  info: 'badge-info',
+  warning: 'badge-warning',
+  cancel: 'badge-cancel',
+  abbrechen: 'badge-cancel',
+};
+const FEEDBACK_BADGES = {
+  korrekt: 'badge-korrekt',
+  flagged: 'badge-flagged badge-long',
+  incorrect: 'badge-incorrect badge-long',
+  'not-evaluated': 'badge-not-evaluated badge-long',
+  arrest: 'badge-arrest badge-long',
+};
+
+// Wraps the finished cells, so the table text and the data behind it don't change.
+function addTableBadges() {
+  output.querySelectorAll('tbody tr').forEach(row => {
+    const statusCell = row.cells[3];
+    const status = statusCell.textContent.trim().toLowerCase();
+    const statusBadge = Object.hasOwn(STATUS_BADGES, status) ? STATUS_BADGES[status] : 'badge-stop';
+    wrapInBadge(statusCell, `badge-status ${statusBadge}`);
+    const category = Object.keys(FEEDBACK_BADGES).find(name => row.classList.contains(name));
+    wrapInBadge(row.cells[5], category ? FEEDBACK_BADGES[category] : 'badge-stop badge-long');
+  });
+}
+
+// At 820px or below the table scrolls inside its own area. A shorter filtered
+// list would otherwise keep the old position and start part way down.
+output.addEventListener('click', (e) => {
+  if (e.target.closest('.table-filters button')) output.querySelector('.table-scroll').scrollTop = 0;
+});
+
+function wrapInBadge(cell, classes) {
+  if (!cell.textContent) return;
+  const badge = document.createElement('span');
+  badge.className = `badge ${classes}`;
+  badge.append(...cell.childNodes);
+  cell.append(badge);
 }
 
 function stat(num, label, cls) {
@@ -927,6 +1615,23 @@ function buildStudentSummary(data, counts) {
   return `<div class="panel student-summary"><h2>${s.summaryTitle}</h2><div class="summary-body">${body}</div></div>`;
 }
 
+// The list stays on auto-detect if the scenarios can't be loaded, which still
+// evaluates every log with a readable header.
+async function loadScenarioOptions() {
+  try {
+    const res = await fetch('/scenarios');
+    if (!res.ok) throw new Error(res.statusText);
+    const scenarios = await res.json();
+    scenarios
+      .sort((a, b) => a.display_name.localeCompare(b.display_name))
+      .forEach(s => scenarioOverride.add(new Option(s.display_name, s.scenario_id)));
+  } catch (err) {
+    scenarioOverride.disabled = true;
+    scenarioOverride.title = S().scenarioListFailed;
+  }
+}
+loadScenarioOptions();
+
 // Row colors by category. Same colors as _row_style() in docx_report.py.
 function rowClassFor(e) {
   if (e.category === 'korrekt') return 'korrekt';
@@ -947,6 +1652,44 @@ function addTableFilters(korrektCount, flaggedCount, notEvaluatedCount) {
   panel.insertAdjacentHTML('beforeend', `<div class="filter-empty hidden">${s.filterEmpty}</div>`);
 }
 
+// Rebuilds each stat card as a button that shows its rows in the table.
+function addStatShortcuts() {
+  const filters = [['korrekt', 'korrekt'], ['flagged', 'flagged'], ['unmapped', 'not-evaluated']];
+  output.querySelectorAll('.stat').forEach(card => {
+    const match = filters.find(([cls]) => card.classList.contains(cls));
+    const button = document.createElement('button');
+    button.className = `${card.className} stat-button`;
+    button.dataset.filter = match ? match[1] : 'all';
+    button.setAttribute('aria-pressed', String(!match));
+    button.title = match ? S().statShowRows : S().statShowAll;
+    for (const part of card.children) {
+      const span = document.createElement('span');
+      span.className = part.className;
+      span.textContent = part.textContent;
+      button.append(span);
+    }
+    card.replaceWith(button);
+  });
+}
+
+function syncFilterShortcuts(filter) {
+  output.querySelectorAll('.stat-button, .ratio-key').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.filter === filter));
+  });
+}
+
+// render() rebuilds the cards and the legend, so the listener sits on their container
+output.addEventListener('click', (e) => {
+  const shortcut = e.target.closest('.stat-button, .ratio-key, .ratio-segment');
+  if (!shortcut) return;
+  applyTableFilter(shortcut.dataset.filter);
+  output.querySelector('.table-scroll').scrollTop = 0;
+  const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  output.querySelector('.table-filters').scrollIntoView({ block: 'start', behavior });
+  // Tab should carry on from the table, not back at the card far above it
+  output.querySelector('.table-filters button[aria-pressed="true"]').focus({ preventScroll: true });
+});
+
 function filterButton(filter, label) {
   return `<button data-filter="${filter}" aria-pressed="${filter === 'all'}">${label}</button>`;
 }
@@ -959,6 +1702,35 @@ const FILTER_FOR_CATEGORY = { korrekt: 'korrekt', flagged: 'flagged', not_evalua
 function categoryFor(e) {
   return FILTER_FOR_CATEGORY[e.category] || '';
 }
+
+const themeToggle = document.getElementById('themeToggle');
+const systemDarkTheme = matchMedia('(prefers-color-scheme: dark)');
+
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  themeToggle.setAttribute('aria-checked', String(theme === 'dark'));
+}
+
+// Without storage the switch still works, but only until the page is reloaded.
+function savedTheme() {
+  try {
+    return localStorage.getItem('theme');
+  } catch (e) {
+    return null;
+  }
+}
+
+applyTheme(document.documentElement.dataset.theme);
+themeToggle.addEventListener('click', () => {
+  const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  applyTheme(theme);
+  try {
+    localStorage.setItem('theme', theme);
+  } catch (e) { /* storage is blocked */ }
+});
+systemDarkTheme.addEventListener('change', (e) => {
+  if (!savedTheme()) applyTheme(e.matches ? 'dark' : 'light');
+});
 
 function formatTime(t) {
   if (t === null || t === undefined) return '?';
@@ -1251,6 +2023,41 @@ function messagesText(messages) {
       return /[.!?]$/.test(capitalized) ? capitalized : `${capitalized}.`;
     })
     .join(' ');
+}
+
+// The share of each category in the same total as the 'total actions' card.
+// Only numbers and constants reach the markup. The legend holds the values for
+// screen readers, so the bar itself is hidden from them.
+function ratioBar(korrekt, flagged, notEvaluated) {
+  const total = korrekt + flagged + notEvaluated;
+  if (total === 0) return '';
+  const s = S();
+  const counts = [korrekt, flagged, notEvaluated];
+  const shown = counts.map(n => sharePercent(n, total));
+  const categories = [
+    [s.statKorrekt, 'ratio-korrekt', 'korrekt'],
+    [s.statFlagged, 'ratio-flagged', 'flagged'],
+    [s.statNotEvaluated, 'ratio-not-evaluated', 'not-evaluated'],
+  ];
+  const segments = categories.map(([label, cls, filter], i) => (counts[i] === 0 ? '' : `
+    <div class="ratio-segment ${cls}" data-filter="${filter}" style="flex-grow:${counts[i]}" title="${escapeHtml(s.ratioShare(label, counts[i], total, shown[i]))}"></div>`)).join('');
+  const keys = categories.map(([label, cls, filter], i) => `
+    <button class="ratio-key" data-filter="${filter}" aria-pressed="false"><span class="ratio-swatch ${cls}"></span>${label} <strong>${escapeHtml(shown[i])}</strong></button>`).join('');
+  return `<div class="ratio">
+    <div class="ratio-bar" aria-hidden="true">${segments}</div>
+    <div class="ratio-legend">${keys}<span class="ratio-total">${s.ratioTotal(total)}</span></div>
+  </div>`;
+}
+
+// Each share is rounded on its own, so equal counts always show equal percentages,
+// even though the three can then add up to 99 or 101. A share that isn't really
+// 0 or 100 never shows as either, so 'korrekt 100%' can't sit beside a flagged action.
+function sharePercent(count, total) {
+  if (count === 0 || count === total) return `${count === 0 ? 0 : 100}%`;
+  const percent = Math.round(count * 100 / total);
+  if (percent === 0) return '<1%';
+  if (percent === 100) return '>99%';
+  return `${percent}%`;
 }
 
 // The Feedback column's text for a row

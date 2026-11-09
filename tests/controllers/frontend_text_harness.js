@@ -10,7 +10,10 @@ const fs = require('fs');
 const vm = require('vm');
 
 const html = fs.readFileSync(process.argv[2], 'utf8');
-const script = html.split('<script>')[1].split('</script>')[0];
+// The page script, not the small theme script that runs first in <head>
+const script = html.split('<script>')
+  .map(part => part.split('</script>')[0])
+  .find(part => part.includes('const STRINGS'));
 
 // Absorbs every DOM call made while the page script sets itself up
 const stub = new Proxy(function () {}, {
@@ -28,8 +31,10 @@ const context = vm.createContext({
     getElementById: () => stub,
     querySelectorAll: () => [],
     addEventListener: () => {},
-    documentElement: {},
+    documentElement: { dataset: {} },
   },
+  window: { addEventListener: () => {} },
+  matchMedia: () => ({ matches: false, addEventListener: () => {} }),
   localStorage: { getItem: () => null, setItem: () => {} },
 });
 vm.runInContext(script, context);
@@ -42,6 +47,7 @@ const output = vm.runInContext(`
   ({
     default_lang: defaultLang,
     message_ids: { en: Object.keys(MESSAGES.en), de: Object.keys(MESSAGES.de) },
+    string_keys: { en: Object.keys(STRINGS.en), de: Object.keys(STRINGS.de) },
     results: (__input.results || []).map(data => {
       const log = data.annotated_log || [];
       const actionRows = log.filter(e => e.action !== 'patient_talk' && e.action !== 'cardiac_arrest');
