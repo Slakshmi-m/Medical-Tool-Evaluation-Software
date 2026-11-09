@@ -5,6 +5,7 @@ in Node (see frontend_text_harness.js) on the evaluation results of every log
 in data/clean_logs. They are skipped where Node isn't installed.
 """
 
+import html
 import json
 import re
 import shutil
@@ -107,15 +108,30 @@ class TestFrontendLanguage(_PageScriptCase):
                 card = _strip_tags(result["score_card"])
                 self.assertIsNone(ENGLISH.search(card), card)
 
-    def test_summary_has_one_abcde_line_per_step(self):
-        for lang, title in (("de", "ABCDE-Schema"), ("en", "ABCDE scheme")):
+    def test_summary_has_one_card_per_abcde_step_in_order(self):
+        for lang in ("de", "en"):
             out = self._run(lang, results=self.results)
-            for path, result in zip(CLEAN_LOGS, out["results"], strict=True):
+            for path, data, result in zip(CLEAN_LOGS, self.results, out["results"], strict=True):
                 with self.subTest(lang=lang, log=path.name):
-                    summary = result["summary"]
-                    self.assertIn(title, summary)
-                    abcde = summary.split('<ul class="abcde-list">')[1].split("</ul>")[0]
-                    self.assertEqual(re.findall(r"<li><strong>([A-E]) –", abcde), list("ABCDE"))
+                    groups = re.findall(r'<section class="step-card [^"]*" data-group="(\w+)"', result["summary"])
+                    self.assertEqual(groups[:5], list("ABCDE"))
+                    self.assertEqual(groups[5:], [g for g in ("resuscitation", "other") if g in groups[5:]])
+                    self.assertEqual("resuscitation" in groups, bool(data["arrest"]))
+
+    def test_board_keeps_what_the_old_sections_listed(self):
+        """Every result, cancellation and warning in the log, and every finding,
+        still shows up somewhere on the board."""
+        out = self._run("de", results=self.results)
+        for path, data, result in zip(CLEAN_LOGS, self.results, out["results"], strict=True):
+            summary = result["summary"]
+            for e in data["annotated_log"]:
+                if e["action"] in ("patient_talk", "cardiac_arrest", "call_staff", "equipment_fetch") or not e.get("detail"):
+                    continue
+                if e["status"] in ("stop", "cancel", "abbrechen", "warning"):
+                    with self.subTest(log=path.name, row=e["time_s"], action=e["action"]):
+                        self.assertIn(html.escape(e["detail"], quote=False), summary)
+            numbers = re.findall(r'<span class="review-number">(\d+)</span>', summary)
+            self.assertEqual(len(numbers), len(data["findings"]), path.name)
 
     def test_points_to_review_are_grouped_and_numbered_in_order(self):
         order = ["A", "B", "C", "D", "E", "resuscitation", "other"]
@@ -149,10 +165,11 @@ class TestFrontendLanguage(_PageScriptCase):
                 self.assertIn(f'<span class="score-num">{data["score"]["total"]}</span>', card)
                 for letter in "ABCDE":
                     self.assertIn(f"<strong>{letter} – ", card)
-                # a step the ABCDE section calls not examined is no tick on the card
-                for letter, line in re.findall(r"<li><strong>([A-E]) –[^<]*</strong> ([^<·]*)", result["summary"]):
-                    chip = re.search(rf'<span class="score-chip([^"]*)"[^>]*><strong>{letter} –', card).group(1)
-                    self.assertEqual("not-examined" in chip, line.strip() == "nicht untersucht", (letter, line))
+                # the chip for a step says the same as its card below
+                for letter in "ABCDE":
+                    chip = re.search(rf'<span class="score-chip ([^"]*)"[^>]*><strong>{letter} –', card).group(1)
+                    step = re.search(rf'<section class="step-card ([^"]*)" data-group="{letter}"', result["summary"]).group(1)
+                    self.assertEqual(chip, step, letter)
 
     def test_every_backend_message_has_a_sentence_in_both_languages(self):
         backend = backend_message_ids()

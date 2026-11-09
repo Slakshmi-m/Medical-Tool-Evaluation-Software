@@ -97,7 +97,7 @@ class TestFrontendController(unittest.TestCase):
     def test_student_summary_is_built_between_stats_and_table(self):
         html = self.client.get("/").data
         stats = html.index(b"html += stat(actionRows.length - noFeedbackCount")
-        summary = html.index(b"html += buildStudentSummary(data, {")
+        summary = html.index(b"html += buildStudentSummary(data);")
         table = html.index(b"html += s.columns.map(")
         self.assertLess(stats, summary)
         self.assertLess(summary, table)
@@ -116,18 +116,11 @@ class TestFrontendController(unittest.TestCase):
         html = self.client.get("/").data
         self.assertIn(b".timeline-mark, tbody tr { outline: none !important; }", html)
 
-    def test_student_summary_covers_the_whole_session(self):
+    def test_student_summary_is_an_abcde_board(self):
         html = self.client.get("/").data
-        for key in (b"overview", b"done", b"results", b"arrest", b"wentWell", b"review"):
-            self.assertIn(b"[s.sections." + key + b", summary", html)
-        for title in (
-            b"'Overview'",
-            b"'What was done'",
-            b"'Points to review'",
-            b"'\xc3\x9cberblick'",
-            b"'Verbesserungspunkte'",
-        ):
-            self.assertIn(title, html)
+        self.assertIn(b'<div class="abcde-board">${cards}</div>', html)
+        self.assertIn(b"sections: { overview: 'Overview' }", html)
+        self.assertIn(b"sections: { overview: '\xc3\x9cberblick' }", html)
 
     def test_page_uses_the_device_width_on_phones(self):
         html = self.client.get("/").data

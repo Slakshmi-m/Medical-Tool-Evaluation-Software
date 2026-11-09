@@ -334,7 +334,36 @@
   .score-chip.has-findings { background: var(--amber-bg); color: var(--amber); }
   .score-chip.not-examined { background: var(--gray-bg); color: var(--muted); border: 1px solid var(--border); }
   .score-note { margin-top: 6px; font-size: 0.78rem; color: var(--muted); }
-  .student-summary .review-group { margin: 10px 0 4px; font-weight: 600; }
+  .abcde-board { display: grid; gap: 10px; margin-top: 12px; }
+  .student-summary .step-card {
+    border: 1px solid var(--border-soft); border-left: 4px solid var(--green); border-radius: 8px; padding: 10px 14px;
+    break-inside: avoid;
+  }
+  .step-card.has-findings { border-left-color: var(--amber); }
+  .step-card.not-examined, .step-card[data-group="other"]:not(.has-findings) { border-left-color: var(--border); }
+  .step-card[data-group="resuscitation"] { border-left-color: var(--red); }
+  .student-summary .step-card h3 {
+    margin: 0; padding: 0; border: 0; font-size: 0.95rem; letter-spacing: 0; text-transform: none; color: var(--text);
+  }
+  .step-state { margin-left: 6px; font-size: 0.8rem; font-weight: 600; color: var(--green); }
+  .step-card.has-findings .step-state { color: var(--amber); }
+  .step-card.not-examined .step-state { color: var(--muted); font-weight: 400; }
+  .step-card .summary-body > :first-child { margin-top: 8px; }
+  .step-card p { margin: 6px 0; }
+  .action-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .action-chip {
+    padding: 1px 8px; border-radius: 999px; font-size: 0.8rem; border: 1px solid var(--border); background: var(--panel);
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .action-chip.chip-korrekt { background: var(--green-bg); border-color: transparent; }
+  .action-chip.chip-flagged { background: var(--amber-bg); border-color: transparent; }
+  .action-chip.chip-incorrect { background: var(--red-bg); border-color: transparent; }
+  .action-chip.chip-not-evaluated { background: var(--border-soft); border-color: transparent; color: var(--muted); }
+  .chip-time { color: var(--muted); font-size: 0.75rem; }
+  .step-detail { font-size: 0.85rem; color: var(--muted); }
+  .step-findings { margin: 6px 0 2px; padding-left: 0; list-style: none; }
+  .step-findings li { margin-bottom: 4px; }
+  .chip-legend { margin: 10px 0 0; font-size: 0.75rem; color: var(--muted); }
   .review-number {
     display: inline-block; min-width: 1.5em; padding: 0 4px; margin-right: 2px; border-radius: 4px;
     font-size: 0.75rem; font-weight: 700; text-align: center; background: var(--gray-bg); border: 1px solid var(--border);
@@ -651,7 +680,6 @@ const STRINGS = {
     scoreUnmapped: n => `Not in the score: ${n === 1 ? '1 action type' : `${n} action types`} this scenario does not know.`,
     scoreNoVitalLog: 'Without a Vital Log, the vitals-based checks are missing from the score.',
     scoreArrest: 'From the cardiac arrest on, only CPR, adrenaline and drug choice count.',
-    scoreSentence: (total, max) => `Score: ${total} of ${max} points.`,
     groups: {
       A: 'Airway', B: 'Breathing', C: 'Circulation', D: 'Disability', E: 'Exposure',
       resuscitation: 'Resuscitation', other: 'Other',
@@ -660,6 +688,11 @@ const STRINGS = {
     groupProblems: (n, points) => `${n} ${n === 1 ? 'point' : 'points'} to review (−${points})`,
     pointsLost: points => `−${points} ${points === 1 ? 'point' : 'points'}`,
     abcdeNotExamined: 'not examined',
+    actionsLine: list => `Actions: ${list}.`,
+    resultsLine: list => `Results recorded: ${list}.`,
+    cancelledLine: text => `Cancelled: ${text}.`,
+    warningLine: text => `Warnings logged: ${text}.`,
+    chipLegend: 'Green: korrekt · yellow: flagged · red: incorrect · grey: not evaluated · white: not rated',
     statTotal: 'total actions',
     statKorrekt: 'korrekt',
     statFlagged: 'flagged',
@@ -682,10 +715,7 @@ const STRINGS = {
     arrestSigns: { RR: 'RR', HR: 'HR', SYS: 'systolic' },
     arrestSignsAt: (signs, time) => `${signs} (first reading ${time})`,
     summaryTitle: 'Student Summary',
-    sections: {
-      overview: 'Overview', done: 'What was done', results: 'Results recorded', abcde: 'ABCDE scheme',
-      arrest: 'Cardiac arrest', wentWell: 'What went well', review: 'Points to review',
-    },
+    sections: { overview: 'Overview' },
     findingLabels: {
       INCORRECT: 'Incorrect action',
       WRONG_DOSE: 'Adrenaline dose or repeat interval',
@@ -705,31 +735,12 @@ const STRINGS = {
     decision: decision => `The student's decision was ${decision}.`,
     tasksAssigned: (n, names) => `${n === 1 ? '1 task was' : `${n} tasks were`} assigned to the team (${names}).`,
     patientSpoke: (n, time) => `The patient spoke ${n === 1 ? 'once' : `${n} times`}, first at ${time}.`,
-    actionCounts: counts => {
-      const parts = [[counts.korrekt, 'korrekt'], [counts.flagged, 'flagged'], [counts.notEvaluated, 'not evaluated']]
-        .filter(([n]) => n > 0)
-        .map(([n, label]) => `${n} ${n === 1 ? 'was' : 'were'} ${label}`);
-      if (parts.length === 0) return 'No actions were assessed.';
-      return `Of ${counts.total} ${counts.total === 1 ? 'action' : 'actions'}, ${joinWithAnd(parts)}.`;
-    },
-    unmappedNotChecked: list => `Not recognized by the scenario, so not checked: ${list}.`,
-    noVitalLog: 'No Vital Log was found, so vitals-based checks were skipped.',
     atTime: (label, time) => `${label} at ${time}`,
-    actionsInOrder: list => `Actions in order of first use: ${list}.`,
-    treatmentsGiven: list => `Medications and fluids given: ${list}.`,
-    cancelledList: list => `Cancelled: ${list}.`,
-    warningsList: list => `Warnings logged: ${list}.`,
     arrestCprOnly: time => `CPR was logged at ${time}, but without a Vital Log the cardiac arrest could not be confirmed.`,
     arrestAt: time => `The patient went into cardiac arrest at ${time}.`,
     vitalSigns: reason => `Vital signs: ${reason}.`,
-    cprStarted: time => `CPR was started at ${time}.`,
-    adrenalineGiven: times => `Adrenaline was given at ${times}.`,
     arrestNotChecked: n =>
       `From then on only CPR, adrenaline and drug choice were checked, so ${n === 1 ? '1 other action was' : `${n} other actions were`} not evaluated.`,
-    wentWell: list => `Rated korrekt every time they were checked: ${list}.`,
-    noIssues: 'No issues were flagged.',
-    sessionLevelOnly: n =>
-      `No individual action was flagged, but ${n === 1 ? '1 session-level finding was' : `${n} session-level findings were`} recorded:`,
   },
   de: {
     htmlLang: 'de',
@@ -769,7 +780,6 @@ const STRINGS = {
     scoreUnmapped: n => `Nicht im Score: ${n === 1 ? '1 Aktionstyp' : `${n} Aktionstypen`}, die dieses Szenario nicht kennt.`,
     scoreNoVitalLog: 'Ohne Vital Log fehlen die Prüfungen anhand der Vitalwerte im Score.',
     scoreArrest: 'Ab dem Herzstillstand zählen nur CPR, Adrenalin und die Medikamentenwahl.',
-    scoreSentence: (total, max) => `Score: ${total} von ${max} Punkten.`,
     groups: {
       A: 'Atemweg', B: 'Atmung', C: 'Kreislauf', D: 'Neurologie', E: 'Exposition',
       resuscitation: 'Reanimation', other: 'Weitere',
@@ -778,6 +788,11 @@ const STRINGS = {
     groupProblems: (n, points) => `${n} ${n === 1 ? 'Verbesserungspunkt' : 'Verbesserungspunkte'} (−${points})`,
     pointsLost: points => `−${points} ${points === 1 ? 'Punkt' : 'Punkte'}`,
     abcdeNotExamined: 'nicht untersucht',
+    actionsLine: list => `Maßnahmen: ${list}.`,
+    resultsLine: list => `Erhobene Befunde: ${list}.`,
+    cancelledLine: text => `Abgebrochen: ${text}.`,
+    warningLine: text => `Protokollierte Warnungen: ${text}.`,
+    chipLegend: 'Grün: korrekt · gelb: markiert · rot: falsch · grau: nicht bewertet · weiß: ohne Bewertung',
     statTotal: 'Aktionen gesamt',
     statKorrekt: 'korrekt',
     statFlagged: 'markiert',
@@ -800,10 +815,7 @@ const STRINGS = {
     arrestSigns: { RR: 'RR', HR: 'HR', SYS: 'systolisch' },
     arrestSignsAt: (signs, time) => `${signs} (erster Messwert ${time})`,
     summaryTitle: 'Zusammenfassung',
-    sections: {
-      overview: 'Überblick', done: 'Durchgeführte Maßnahmen', results: 'Erhobene Befunde', abcde: 'ABCDE-Schema',
-      arrest: 'Herzstillstand', wentWell: 'Was gut lief', review: 'Verbesserungspunkte',
-    },
+    sections: { overview: 'Überblick' },
     findingLabels: {
       INCORRECT: 'Falsche Maßnahme',
       WRONG_DOSE: 'Adrenalin-Dosis oder Wiederholungsintervall',
@@ -823,31 +835,12 @@ const STRINGS = {
     decision: decision => `Getroffene Entscheidung: ${decision}.`,
     tasksAssigned: (n, names) => `${n === 1 ? '1 Aufgabe wurde' : `${n} Aufgaben wurden`} an das Team übertragen (${names}).`,
     patientSpoke: (n, time) => `Der Patient äußerte sich ${n === 1 ? 'einmal' : `${n}-mal`}, zuerst bei ${time}.`,
-    actionCounts: counts => {
-      const parts = [[counts.korrekt, 'korrekt'], [counts.flagged, 'markiert'], [counts.notEvaluated, 'nicht bewertet']]
-        .filter(([n]) => n > 0)
-        .map(([n, label]) => `${n} ${label}`);
-      if (parts.length === 0) return 'Es wurden keine Aktionen bewertet.';
-      return `Bewertung von ${counts.total} ${counts.total === 1 ? 'Aktion' : 'Aktionen'}: ${joinWithAnd(parts)}.`;
-    },
-    unmappedNotChecked: list => `Vom Szenario nicht erkannt und daher nicht geprüft: ${list}.`,
-    noVitalLog: 'Es wurde kein Vital Log gefunden, daher entfielen die Prüfungen anhand der Vitalwerte.',
     atTime: (label, time) => `${label} bei ${time}`,
-    actionsInOrder: list => `Maßnahmen in der Reihenfolge ihres ersten Auftretens: ${list}.`,
-    treatmentsGiven: list => `Gegebene Medikamente und Infusionen: ${list}.`,
-    cancelledList: list => `Abgebrochen: ${list}.`,
-    warningsList: list => `Protokollierte Warnungen: ${list}.`,
     arrestCprOnly: time => `CPR wurde bei ${time} protokolliert, ohne Vital Log ließ sich der Herzstillstand aber nicht bestätigen.`,
     arrestAt: time => `Der Patient erlitt bei ${time} einen Herzstillstand.`,
     vitalSigns: reason => `Vitalwerte: ${reason}.`,
-    cprStarted: time => `Die CPR wurde bei ${time} begonnen.`,
-    adrenalineGiven: times => `Adrenalin wurde bei ${times} gegeben.`,
     arrestNotChecked: n =>
       `Ab da wurden nur noch CPR, Adrenalin und die Medikamentenwahl geprüft, daher ${n === 1 ? 'wurde 1 weitere Aktion' : `wurden ${n} weitere Aktionen`} nicht bewertet.`,
-    wentWell: list => `Bei jeder Prüfung korrekt: ${list}.`,
-    noIssues: 'Es wurden keine Probleme markiert.',
-    sessionLevelOnly: n =>
-      `Keine einzelne Aktion wurde markiert, es ${n === 1 ? 'wurde aber 1 Befund' : `wurden aber ${n} Befunde`} zur gesamten Sitzung festgehalten:`,
   },
 };
 
@@ -1255,8 +1248,8 @@ function wordReportData(result) {
     annotated_log: (result.annotated_log || []).map(e => ({ ...e, ...arrestRowDisplay(e, result.arrest), feedback_display: feedbackText(e) })),
     summary_sections: [...output.querySelectorAll('.student-summary section')].map(section => ({
       title: section.querySelector('h3').textContent,
-      paragraphs: [...section.querySelectorAll('p:not(.review-group)')].map(p => p.textContent),
-      items: [...section.querySelectorAll('li')].map(li => (li.dataset.group ? `${li.dataset.group}: ` : '') + li.textContent),
+      paragraphs: [...section.querySelectorAll('p')].map(p => p.dataset.text || p.textContent),
+      items: [...section.querySelectorAll('li')].map(li => li.textContent),
     })),
   };
 }
@@ -1395,12 +1388,7 @@ function render(data) {
   }
   html += '</div>';
 
-  html += buildStudentSummary(data, {
-    total: korrektCount + flaggedCount + notEvaluatedCount,
-    korrekt: korrektCount,
-    flagged: flaggedCount,
-    notEvaluated: notEvaluatedCount,
-  });
+  html += buildStudentSummary(data);
 
   html += '<div class="panel"><table><thead><tr>';
   html += s.columns.map(column => `<th>${column}</th>`).join('');
@@ -1501,21 +1489,18 @@ function groupLabel(group) {
 
 // The score and what it is made of: one chip per ABCDE step, plus the
 // resuscitation phase and actions outside the scheme when they cost points.
+// The chips say the same as the step cards in the summary below.
 function scoreCard(data) {
   const score = data.score;
   if (!score) return '';
   const s = S();
-  const log = data.annotated_log || [];
+  const groups = summaryGroups(data);
   const chips = SCORE_GROUPS
     .filter(group => ABCDE.includes(group) || score.groups[group].findings > 0)
     .map(group => {
-      const { deducted, findings } = score.groups[group];
-      // A step nobody examined has no deductions, but is no tick either
-      const examined = !ABCDE.includes(group) || stepActions(log, group).size > 0;
-      const [cls, mark, title] = findings > 0 ? [' has-findings', `−${deducted}`, s.groupProblems(findings, deducted)]
-        : examined ? ['', '✓', s.groupNoProblems] : [' not-examined', '–', s.abcdeNotExamined];
-      return `<span class="score-chip${cls}" title="${escapeHtml(title)}">`
-        + `<strong>${escapeHtml(groupLabel(group))}</strong> ${mark}</span>`;
+      const state = stepState(group, groups[group], score.groups[group]);
+      return `<span class="score-chip ${state.cls}" title="${escapeHtml(state.title)}">`
+        + `<strong>${escapeHtml(groupLabel(group))}</strong> ${escapeHtml(state.mark)}</span>`;
     })
     .join('');
   const notes = [s.scoreExplained];
@@ -1546,37 +1531,6 @@ function findingRow(log, f) {
   return log.findIndex(e => e.action === f.action && e.time_s === f.time_s);
 }
 
-// One line per ABCDE step: whether it had problems, and the actions that belong
-// to it in the order they were first used. A step with no action at all says
-// so, without costing points (see scoring.py).
-// The actions done for one ABCDE step, each at its first use: action -> 'Label (time)'
-function stepActions(log, letter) {
-  const done = new Map();
-  for (const e of log) {
-    if (e.step !== letter || done.has(e.action) || isPrepareRow(e)) continue;
-    // Repositioning is logged with status Info, not Start
-    if (e.status === 'start' || (e.status === 'info' && e.action === 'repositioning')) {
-      done.set(e.action, `${escapeHtml(summaryActionLabel(e))} (${formatTime(e.time_s)})`);
-    }
-  }
-  return done;
-}
-
-function summaryAbcde(data, log) {
-  if (!log.some(e => e.step)) return '';
-  const s = S();
-  const groups = (data.score || {}).groups || {};
-  const items = ABCDE.map(letter => {
-    const done = stepActions(log, letter);
-    const { findings = 0, deducted = 0 } = groups[letter] || {};
-    const state = findings > 0 ? s.groupProblems(findings, deducted)
-      : done.size === 0 ? s.abcdeNotExamined : `✓ ${s.groupNoProblems}`;
-    const actions = done.size > 0 ? ` · ${[...done.values()].join(', ')}` : '';
-    return `<li><strong>${escapeHtml(groupLabel(letter))}:</strong> ${escapeHtml(state)}${actions}</li>`;
-  });
-  return `<ul class="abcde-list">${items.join('')}</ul>`;
-}
-
 // Most severe first, the same order annotate.py ranks finding codes in. The
 // labels themselves are in STRINGS; only the order lives here.
 const FINDING_ORDER = [
@@ -1604,173 +1558,149 @@ function isPrepareRow(e) {
   return (e.detail || '').toLowerCase().includes('(vorbereiten)');
 }
 
-function summaryOverview(data, log, counts) {
-  const s = S();
-  const header = data.header_found || {};
-  const scenario = data.scenario || data.scenario_id_used;
-  const session = [];
-  if (scenario) {
-    session.push(s.scenarioWorked(escapeHtml(scenario), header.Modul ? escapeHtml(header.Modul) : ''));
-  }
-  if (header.Dauer) {
-    session.push(s.sessionLasted(escapeHtml(header.Dauer)));
-  } else if (log.length > 0) {
-    session.push(s.logEndsAt(formatTime(Math.max(...log.map(e => e.time_s)))));
-  }
-  if (header.Entscheidung) session.push(s.decision(escapeHtml(header.Entscheidung)));
-
-  const assignments = log.filter(e => e.action === 'call_staff' && e.status === 'start' && /^\S+ -> (?!Antwort:)/.test(e.detail || ''));
-  if (assignments.length > 0) {
-    const names = [...new Set(assignments.map(e => e.detail.split(' ->')[0]))].map(escapeHtml);
-    session.push(s.tasksAssigned(assignments.length, joinWithAnd(names)));
-  }
-  const patientTalk = log.filter(e => e.action === 'patient_talk');
-  if (patientTalk.length > 0) {
-    session.push(s.patientSpoke(patientTalk.length, formatTime(patientTalk[0].time_s)));
-  }
-
-  const assessment = [s.actionCounts(counts)];
-  const unmapped = data.unmapped_actions || [];
-  if (unmapped.length > 0) {
-    assessment.push(s.unmappedNotChecked(unmapped.map(u => escapeHtml(u.action_raw)).join(', ')));
-  }
-  if (data.vital_log_missing) assessment.push(s.noVitalLog);
-  if (data.score) assessment.push(s.scoreSentence(data.score.total, data.score.max));
-
-  return [session, assessment]
-    .filter(sentences => sentences.length > 0)
-    .map(sentences => `<p>${sentences.join(' ')}</p>`)
-    .join('');
-}
-
-function summaryActionsDone(log) {
-  const s = S();
-  const firstUse = new Map();
-  const treatments = [];
-  const cancelled = [];
-  const warnings = [];
-  for (const e of log) {
-    const label = escapeHtml(summaryActionLabel(e));
-    const detail = escapeHtml(e.detail || '');
-    const time = formatTime(e.time_s);
-    if (e.status === 'cancel' || e.status === 'abbrechen') {
-      cancelled.push(detail ? `${s.atTime(label, time)}: ${detail}` : s.atTime(label, time));
-    } else if (e.status === 'warning') {
-      warnings.push(`${s.atTime(label, time)}: ${detail}`);
-    } else if (TREATMENT_ACTIONS.has(e.action)) {
-      if (e.status === 'start' && !isPrepareRow(e)) {
-        treatments.push(s.atTime(detail.replace(/^\(Gabe\)\s*/i, '') || label, time));
-      }
-    } else if (!ORGANIZING_ACTIONS.has(e.action) && !firstUse.has(e.action)) {
-      // Repositioning is logged with status Info, not Start
-      if (e.status === 'start' || (e.status === 'info' && e.action === 'repositioning')) {
-        firstUse.set(e.action, `${label} (${time})`);
-      }
-    }
-  }
-  const lines = [];
-  if (firstUse.size > 0) lines.push(s.actionsInOrder([...firstUse.values()].join(', ')));
-  if (treatments.length > 0) lines.push(s.treatmentsGiven(treatments.join('; ')));
-  if (cancelled.length > 0) lines.push(s.cancelledList(cancelled.join('; ')));
-  if (warnings.length > 0) lines.push(s.warningsList(warnings.join('; ')));
-  return lines.map(line => `<p>${line}</p>`).join('');
-}
-
 // These can log their value on the Start row, with or without a Stop row repeating it
 const RESULT_ON_START_ACTIONS = new Set(['blood_glucose_measurement', 'temperature_check']);
+// Chip colors, worst first: the same as the table rows (rowClassFor)
+const CHIP_RANK = ['incorrect', 'flagged', 'not-evaluated', 'korrekt', ''];
 
-function summaryResults(log) {
+// Everything the summary says about one ABCDE step, the resuscitation phase, or
+// the actions outside the scheme: the actions done (each at its first use, every
+// medication given), the results they recorded, what was cancelled or warned
+// about, and the points to review. Rows from the arrest on belong to the
+// resuscitation, as they do in the score.
+function summaryGroups(data) {
+  const s = S();
+  const log = data.annotated_log || [];
+  const arrestTime = data.arrest ? data.arrest.time_s : Infinity;
+  const groups = Object.fromEntries(SCORE_GROUPS.map(g => [g, { actions: new Map(), results: [], cancelled: [], warnings: [], findings: [] }]));
   const isResult = e => e.status === 'stop'
     || (e.status === 'info' && e.action !== 'repositioning')
     || (e.status === 'start' && RESULT_ON_START_ACTIONS.has(e.action)
       && !log.some(r => r.action === e.action && r.status === 'stop' && r.detail === e.detail));
-  const results = log
-    .filter(e => e.detail && !TREATMENT_ACTIONS.has(e.action) && !ORGANIZING_ACTIONS.has(e.action))
-    .filter(isResult)
-    .map(e => {
-      const label = summaryActionLabel(e);
-      return `${escapeHtml(label.charAt(0).toUpperCase() + label.slice(1))}: ${escapeHtml(e.detail)} (${formatTime(e.time_s)})`;
-    });
-  return results.length > 0 ? `<p>${results.join('; ')}.</p>` : '';
+  log.forEach((e, row) => {
+    if (ORGANIZING_ACTIONS.has(e.action)) return;
+    const g = groups[e.time_s >= arrestTime ? 'resuscitation' : e.step || 'other'];
+    const label = summaryActionLabel(e);
+    const time = formatTime(e.time_s);
+    const detail = e.detail || '';
+    const treatment = TREATMENT_ACTIONS.has(e.action);
+    if (e.status === 'cancel' || e.status === 'abbrechen') {
+      g.cancelled.push(s.atTime(label, time) + (detail ? `: ${detail}` : ''));
+      return;
+    }
+    if (e.status === 'warning') {
+      g.warnings.push(`${s.atTime(label, time)}: ${detail}`);
+      return;
+    }
+    // Every medication counts on its own; any other action once, at its first use
+    const key = treatment ? `${e.action}@${row}` : e.action;
+    const started = e.status === 'start' || (e.status === 'info' && e.action === 'repositioning');
+    if (started && !isPrepareRow(e) && !g.actions.has(key)) {
+      const name = treatment ? detail.replace(/^\(Gabe\)\s*/i, '') || label : label;
+      g.actions.set(key, { label: name, time, cls: '' });
+    }
+    // A chip takes the worst rating of its action's rows
+    const chip = g.actions.get(key);
+    if (chip && CHIP_RANK.indexOf(rowClassFor(e)) < CHIP_RANK.indexOf(chip.cls)) chip.cls = rowClassFor(e);
+    if (detail && !treatment && isResult(e)) g.results.push(`${label}: ${detail} (${time})`);
+  });
+  for (const f of reviewOrder(data.findings || [])) groups[f.group].findings.push(f);
+  return groups;
 }
 
+// How a step did: points lost, no problems, or never examined (which costs no
+// points, see scoring.py). The resuscitation and "other" only show points lost.
+function stepState(group, g, totals) {
+  const s = S();
+  const { findings = 0, deducted = 0 } = totals || {};
+  if (findings > 0) return { cls: 'has-findings', mark: `−${deducted}`, title: s.groupProblems(findings, deducted) };
+  if (!ABCDE.includes(group)) return { cls: '', mark: '', title: '' };
+  if (g.actions.size === 0) return { cls: 'not-examined', mark: '–', title: s.abcdeNotExamined };
+  return { cls: 'ok', mark: '✓', title: s.groupNoProblems };
+}
+
+// One line of session facts. The counts and the score are in the cards above.
+function summarySession(data, log) {
+  const s = S();
+  const header = data.header_found || {};
+  const scenario = data.scenario || data.scenario_id_used;
+  const facts = [];
+  if (scenario) facts.push(s.scenarioWorked(escapeHtml(scenario), header.Modul ? escapeHtml(header.Modul) : ''));
+  if (header.Dauer) {
+    facts.push(s.sessionLasted(escapeHtml(header.Dauer)));
+  } else if (log.length > 0) {
+    facts.push(s.logEndsAt(formatTime(Math.max(...log.map(e => e.time_s)))));
+  }
+  if (header.Entscheidung) facts.push(s.decision(escapeHtml(header.Entscheidung)));
+  const assignments = log.filter(e => e.action === 'call_staff' && e.status === 'start' && /^\S+ -> (?!Antwort:)/.test(e.detail || ''));
+  if (assignments.length > 0) {
+    const names = [...new Set(assignments.map(e => e.detail.split(' ->')[0]))].map(escapeHtml);
+    facts.push(s.tasksAssigned(assignments.length, joinWithAnd(names)));
+  }
+  const patientTalk = log.filter(e => e.action === 'patient_talk');
+  if (patientTalk.length > 0) facts.push(s.patientSpoke(patientTalk.length, formatTime(patientTalk[0].time_s)));
+  return facts.length > 0 ? `<p>${facts.join(' ')}</p>` : '';
+}
+
+// When and why the resuscitation phase began, and what it left unchecked.
+// CPR and adrenaline themselves are chips on the card.
 function summaryArrest(arrest, log) {
-  if (!arrest) return '';
   const s = S();
   const time = formatTime(arrest.time_s);
-  const sentences = [];
-  if (arrest.source === 'cpr_entry') {
-    sentences.push(s.arrestCprOnly(time));
-  } else {
-    sentences.push(s.arrestAt(time));
-    sentences.push(s.vitalSigns(escapeHtml(arrestReason(arrest))));
-    const inArrest = log.filter(e => e.status === 'start' && e.time_s >= arrest.time_s);
-    const cpr = inArrest.find(e => e.action === 'cpr');
-    if (cpr) sentences.push(s.cprStarted(formatTime(cpr.time_s)));
-    const adrenaline = inArrest.filter(e => e.action === 'epinephrine' && !isPrepareRow(e));
-    if (adrenaline.length > 0) {
-      sentences.push(s.adrenalineGiven(joinWithAnd(adrenaline.map(e => formatTime(e.time_s)))));
-    }
-    const notChecked = log.filter(e => (e.messages || []).some(m => m.msg === 'not_evaluated_arrest')).length;
-    if (notChecked > 0) sentences.push(s.arrestNotChecked(notChecked));
-  }
+  if (arrest.source === 'cpr_entry') return `<p>${s.arrestCprOnly(time)}</p>`;
+  const sentences = [s.arrestAt(time), s.vitalSigns(escapeHtml(arrestReason(arrest)))];
+  const notChecked = log.filter(e => (e.messages || []).some(m => m.msg === 'not_evaluated_arrest')).length;
+  if (notChecked > 0) sentences.push(s.arrestNotChecked(notChecked));
   return `<p>${sentences.join(' ')}</p>`;
 }
 
-function summaryWentWell(log) {
-  const byAction = new Map();
-  for (const e of log) {
-    // Only rows a rule actually checked
-    if (ORGANIZING_ACTIONS.has(e.action) || (e.category !== 'korrekt' && e.category !== 'flagged')) continue;
-    const entry = byAction.get(e.action) || { label: summaryActionLabel(e), alwaysKorrekt: true };
-    if (e.category !== 'korrekt') entry.alwaysKorrekt = false;
-    byAction.set(e.action, entry);
-  }
-  const labels = [...byAction.values()].filter(a => a.alwaysKorrekt).map(a => escapeHtml(a.label));
-  return labels.length > 0 ? `<p>${S().wentWell(labels.join(', '))}</p>` : '';
-}
-
-// Lists the findings themselves, not just the flagged rows: they don't line up
-// one to one, and some findings have no row at all (e.g. an arrest with no CPR).
-// Grouped by ABCDE step and numbered like the timeline marks. Only a session
-// with no findings either is described as having no issues.
-function summaryPointsToReview(findings, flaggedCount) {
+function findingItem(f) {
   const s = S();
-  if (findings.length === 0) return flaggedCount > 0 ? '' : `<p>${s.noIssues}</p>`;
-  const ordered = reviewOrder(findings);
-  const groups = SCORE_GROUPS.filter(group => ordered.some(f => f.group === group));
-  const intro = flaggedCount === 0 ? `<p>${s.sessionLevelOnly(findings.length)}</p>` : '';
-  return intro + groups.map(group => {
-    const label = escapeHtml(groupLabel(group));
-    const items = ordered.filter(f => f.group === group).map(f => {
-      const points = f.points ? ` <span class="points-lost">(${s.pointsLost(f.points)})</span>` : '';
-      return `<li data-group="${label}"><span class="review-number">${f.number}</span> `
-        + `<strong>${s.findingLabels[f.code] || s.otherFinding}:</strong> ${escapeHtml(messagesText([f]))}${points}</li>`;
-    }).join('');
-    return `<p class="review-group">${label}</p><ul>${items}</ul>`;
-  }).join('');
+  const points = f.points ? ` <span class="points-lost">(${s.pointsLost(f.points)})</span>` : '';
+  return `<li><span class="review-number">${f.number}</span> `
+    + `<strong>${s.findingLabels[f.code] || s.otherFinding}:</strong> ${escapeHtml(messagesText([f]))}${points}</li>`;
 }
 
-// A factual overview of the session, built only from the evaluation response,
-// with the score as the only verdict. Anything missing from the log is left out, so a log
-// with no header still gets a valid summary.
-function buildStudentSummary(data, counts) {
+// One card per step. The chips' data-text is what the Word report prints for them.
+function stepCard(group, g, totals, data) {
+  const s = S();
+  const state = stepState(group, g, totals);
+  const parts = [];
+  if (group === 'resuscitation' && data.arrest) parts.push(summaryArrest(data.arrest, data.annotated_log || []));
+  if (g.actions.size > 0) {
+    const actions = [...g.actions.values()];
+    const chips = actions
+      .map(a => `<span class="action-chip ${a.cls ? `chip-${a.cls}` : ''}">${escapeHtml(a.label)} <span class="chip-time">${a.time}</span></span>`)
+      .join('');
+    const text = s.actionsLine(actions.map(a => `${a.label} (${a.time})`).join(', '));
+    parts.push(`<p class="action-chips" data-text="${escapeHtml(text)}">${chips}</p>`);
+  }
+  if (g.results.length > 0) parts.push(`<p class="step-detail">${escapeHtml(s.resultsLine(g.results.join('; ')))}</p>`);
+  if (g.cancelled.length > 0) parts.push(`<p class="step-detail">${escapeHtml(s.cancelledLine(g.cancelled.join('; ')))}</p>`);
+  if (g.warnings.length > 0) parts.push(`<p class="step-detail">${escapeHtml(s.warningLine(g.warnings.join('; ')))}</p>`);
+  if (g.findings.length > 0) parts.push(`<ul class="step-findings">${g.findings.map(findingItem).join('')}</ul>`);
+  const mark = state.mark ? ` <span class="step-state" title="${escapeHtml(state.title)}">${escapeHtml(state.mark === '–' ? s.abcdeNotExamined : state.mark)}</span>` : '';
+  return `<section class="step-card ${state.cls}" data-group="${group}"><h3>${escapeHtml(groupLabel(group))}${mark}</h3>`
+    + `<div class="summary-body">${parts.join('')}</div></section>`;
+}
+
+// The Student Summary as an ABCDE board: a line of session facts, then one card
+// per step with its actions, results and points to review, then the
+// resuscitation and the actions outside the scheme when there are any. Only the
+// score is a verdict. Anything missing from the log is left out.
+function buildStudentSummary(data) {
   const log = data.annotated_log || [];
   const s = S();
-  const sections = [
-    [s.sections.overview, summaryOverview(data, log, counts)],
-    [s.sections.done, summaryActionsDone(log)],
-    [s.sections.results, summaryResults(log)],
-    [s.sections.abcde, summaryAbcde(data, log)],
-    [s.sections.arrest, summaryArrest(data.arrest, log)],
-    [s.sections.wentWell, summaryWentWell(log)],
-    [s.sections.review, summaryPointsToReview(data.findings || [], counts.flagged)],
-  ];
-  const body = sections
-    .filter(([, html]) => html)
-    .map(([title, html]) => `<section><h3>${title}</h3><div class="summary-body">${html}</div></section>`)
-    .join('');
-  return `<div class="panel student-summary"><h2>${s.summaryTitle}</h2><div class="summary-body">${body}</div></div>`;
+  const groups = summaryGroups(data);
+  const totals = (data.score || {}).groups || {};
+  const shown = SCORE_GROUPS.filter(group => ABCDE.includes(group)
+    || groups[group].actions.size > 0 || groups[group].findings.length > 0
+    || (group === 'resuscitation' && data.arrest));
+  const session = summarySession(data, log);
+  const overview = session ? `<section class="session"><h3>${s.sections.overview}</h3><div class="summary-body">${session}</div></section>` : '';
+  const cards = shown.map(group => stepCard(group, groups[group], totals[group], data)).join('');
+  return `<div class="panel student-summary"><h2>${s.summaryTitle}</h2><div class="summary-body">${overview}`
+    + `<div class="abcde-board">${cards}</div><p class="chip-legend">${s.chipLegend}</p></div></div>`;
 }
 
 // The list stays on auto-detect if the scenarios can't be loaded, which still
