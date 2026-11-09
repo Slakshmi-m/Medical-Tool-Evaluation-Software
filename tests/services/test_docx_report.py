@@ -9,7 +9,7 @@ from io import BytesIO
 from docx import Document
 from docx.enum.section import WD_ORIENT
 
-from app.services.docx_report import REPORT_TITLE, build_report_docx
+from app.services.docx_report import RED, REPORT_TITLE, build_report_docx
 
 RESULT = {
     "scenario": "Hemorrhage (Level 3)",
@@ -87,6 +87,19 @@ class TestBuildReportDocx(unittest.TestCase):
             ["1:15", "Diane", "Traubenzucker", "start", "", "wrong route"],
         )
 
+    def test_feedback_uses_the_displayed_sentence_when_sent(self):
+        rows = [{**RESULT["annotated_log"][2], "feedback_display": "Oral glucose was the wrong route."}]
+        table = _open({**RESULT, "annotated_log": rows}).tables[-1]
+        feedback_cell = table.rows[1].cells[-1]
+        self.assertEqual(feedback_cell.text, "Oral glucose was the wrong route.")
+        # The raw feedback still decides the row's look (INCORRECT is red)
+        self.assertEqual(feedback_cell.paragraphs[0].runs[0].font.color.rgb, RED)
+
+    def test_feedback_falls_back_to_the_raw_note(self):
+        rows = [{**RESULT["annotated_log"][2], "feedback_display": ""}]
+        table = _open({**RESULT, "annotated_log": rows}).tables[-1]
+        self.assertEqual(table.rows[1].cells[-1].text, "wrong route")
+
     def test_feedback_and_patient_talk_present(self):
         text = _all_text(_open(RESULT))
         self.assertIn("korrekt", text)
@@ -95,14 +108,46 @@ class TestBuildReportDocx(unittest.TestCase):
 
     def test_summary_counts_exclude_patient_talk(self):
         summary_numbers = [c.text for c in _open(RESULT).tables[0].rows[0].cells]
-        # total, korrekt, flagged, not evaluated, no feedback
-        self.assertEqual(summary_numbers, ["2", "1", "1", "0", "0"])
+        # total, korrekt, flagged, not evaluated
+        self.assertEqual(summary_numbers, ["2", "1", "1", "0"])
+
+    def test_summary_leaves_out_rows_with_no_feedback(self):
+        stop_row = {**RESULT["annotated_log"][0], "status": "stop", "feedback": None, "feedback_code": None}
+        result = {**RESULT, "annotated_log": [*RESULT["annotated_log"], stop_row]}
+        table = _open(result).tables[0]
+        self.assertEqual([c.text for c in table.rows[0].cells], ["2", "1", "1", "0"])
+        self.assertEqual(
+            [c.text for c in table.rows[1].cells],
+            ["total actions", "korrekt", "flagged", "not evaluated"],
+        )
 
     def test_header_fields_and_unmapped_actions_present(self):
         text = _all_text(_open(RESULT))
         self.assertIn("Blutung (Stufe 3)", text)
         self.assertIn("01.01.2026", text)
         self.assertIn("Mystery Action", text)
+
+    def test_student_summary_sits_between_summary_and_annotated_log(self):
+        sections = [
+            {"title": "Overview", "paragraphs": ["The student worked through it."], "items": []},
+            {"title": "Points to review", "paragraphs": [], "items": ["Order of actions: too early."]},
+        ]
+        doc = _open({**RESULT, "summary_sections": sections})
+        headings = [p.text for p in doc.paragraphs if p.style.name.startswith("Heading")]
+        self.assertEqual(
+            headings[headings.index("Summary") :],
+            ["Summary", "Student Summary", "Overview", "Points to review", "Annotated log"],
+        )
+        bullet = next(p for p in doc.paragraphs if p.text == "Order of actions: too early.")
+        self.assertEqual(bullet.style.name, "List Bullet")
+        self.assertIn("The student worked through it.", _all_text(doc))
+
+    def test_student_summary_left_out_when_not_sent_or_malformed(self):
+        for sections in (None, [], "text", ["not an object"]):
+            doc = _open({**RESULT, "summary_sections": sections})
+            self.assertNotIn("Student Summary", _all_text(doc))
+        doc = _open({**RESULT, "summary_sections": [{"title": "Overview", "paragraphs": 3, "items": "x"}]})
+        self.assertIn("Overview", _all_text(doc))
 
     def test_score_shown_only_when_present(self):
         self.assertNotIn("Score:", _all_text(_open(RESULT)))

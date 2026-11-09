@@ -165,6 +165,14 @@ report as a `.docx` attachment named
 `evaluation_<scenario_id_used>_<YYYYMMDD-HHMM>.docx`. Nothing is stored
 server-side.
 
+The web page also sends the text it displays, so the report matches the
+screen. Both fields are optional:
+- `feedback_display` on an `annotated_log` row: the feedback as a sentence.
+  Without it, the report shows the row's raw `feedback`.
+- `summary_sections`: the Student Summary, as a list of
+  `{"title": ..., "paragraphs": [...], "items": [...]}`. Without it, the report
+  has no Student Summary.
+
 
 ## Running the tests
 

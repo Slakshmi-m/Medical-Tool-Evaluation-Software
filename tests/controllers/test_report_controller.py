@@ -49,6 +49,12 @@ class TestReportDocxEndpoint(unittest.TestCase):
         doc = Document(BytesIO(response.data))
         self.assertEqual(len(doc.tables[-1].rows), 2)
 
+    def test_page_sends_its_display_text_with_the_word_report_request(self):
+        html = self.client.get("/").data
+        self.assertIn(b"body: JSON.stringify(wordReportData(lastResult))", html)
+        self.assertIn(b"feedback_display: humanizeFeedback(e.feedback)", html)
+        self.assertIn(b"summary_sections:", html)
+
     def test_filename_falls_back_when_no_scenario_id_used(self):
         result = {k: v for k, v in MINIMAL_RESULT.items() if k != "scenario_id_used"}
         response = self.client.post("/report/docx", json=result)

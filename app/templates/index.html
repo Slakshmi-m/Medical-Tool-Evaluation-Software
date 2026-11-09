@@ -42,7 +42,7 @@
   .hint { font-size: 0.78rem; color: var(--muted); margin-top: 8px; }
 
   .summary-grid {
-    display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
   }
   .stat { background: var(--gray-bg); border-radius: 8px; padding: 14px; text-align: center; }
   .stat .num { font-size: 1.6rem; font-weight: 600; }
@@ -50,6 +50,13 @@
   .stat.korrekt .num { color: var(--green); }
   .stat.flagged .num { color: var(--amber); }
   .stat.unmapped .num { color: var(--red); }
+
+  .student-summary h2 { font-size: 1rem; margin: 0 0 10px; }
+  .student-summary h3 { font-size: 0.85rem; margin: 16px 0 4px; }
+  .student-summary p, .student-summary li { font-size: 0.9rem; line-height: 1.5; }
+  .student-summary p { margin: 0 0 8px; }
+  .student-summary ul { margin: 0 0 8px; padding-left: 20px; }
+  .student-summary li { margin-bottom: 4px; }
 
   .unmapped-list { margin-top: 14px; font-size: 0.82rem; color: var(--muted); }
   .unmapped-list code { background: var(--gray-bg); padding: 2px 5px; border-radius: 4px; }
@@ -69,6 +76,18 @@
   tr.arrest td.feedback { font-weight: 400; }
   .time-col { color: var(--muted); white-space: nowrap; width: 70px; }
   .action-col { white-space: nowrap; }
+
+  tr.filtered-out { display: none; }
+  .table-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .table-filters button {
+    background: var(--gray-bg); color: var(--muted); border: 1px solid var(--border);
+    border-radius: 999px; padding: 5px 14px; font-size: 0.8rem;
+  }
+  .table-filters button:hover { background: var(--border); color: var(--text); }
+  .table-filters button[aria-pressed="true"] {
+    background: var(--text); color: var(--panel); border-color: var(--text);
+  }
+  .filter-empty { color: var(--muted); font-size: 0.85rem; padding: 14px 10px 4px; }
 
   .error { color: var(--red); background: var(--red-bg); border-radius: 8px; padding: 12px 16px; font-size: 0.85rem; }
   .loading { color: var(--muted); font-size: 0.85rem; }
@@ -92,8 +111,78 @@
   .dropdown-menu button:hover, .dropdown-menu button:focus-visible { background: var(--gray-bg); }
   .dropdown-menu .ext { color: var(--muted); font-size: 0.8rem; margin-left: 6px; }
 
+  /* Visual polish: these rules refine the styles above. */
+  :root { --border-soft: #e4e8ec; --amber-tint: #fffdf0; --red-tint: #fff6f5; --focus: #2f6fed; }
+  .panel {
+    border-color: var(--border-soft); border-radius: 12px; padding: 24px;
+    box-shadow: 0 1px 2px rgba(31,35,40,0.04), 0 2px 8px rgba(31,35,40,0.05);
+  }
+  button { transition: background-color 0.15s, color 0.15s, border-color 0.15s; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .stat.unmapped .num, .stat.zero .num { color: var(--muted); }
+
+  .student-summary h2 { font-size: 1.05rem; margin: 0; }
+  .student-summary > .summary-body { margin-top: 14px; }
+  .student-summary h3 {
+    font-size: 0.72rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;
+    color: var(--muted); margin: 16px 0 8px; padding-top: 14px; border-top: 1px solid var(--border-soft);
+  }
+  .student-summary section:first-child h3 { margin-top: 0; }
+  .student-summary p, .student-summary li { line-height: 1.55; }
+  .student-summary li { margin-bottom: 6px; }
+  .student-summary .summary-toggle {
+    display: block; width: 100%; padding: 0; border-radius: 4px; text-align: left;
+    background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit;
+  }
+  .student-summary .summary-toggle:hover { color: var(--text); }
+  .summary-toggle::before {
+    content: "\25BE"; display: inline-block; width: 1.1em; transition: transform 0.15s;
+  }
+  .summary-toggle[aria-expanded="false"]::before { transform: rotate(-90deg); }
+  .summary-body.collapsed { display: none; }
+
+  /* Fixed widths, so columns don't shift when a filter changes the rows shown. */
+  table { table-layout: fixed; }
+  th, td { border-bottom-color: var(--border-soft); overflow-wrap: break-word; }
+  th { position: sticky; top: 0; z-index: 1; background: var(--panel); box-shadow: inset 0 -1px 0 var(--border); }
+  th:nth-child(1) { width: 60px; }
+  th:nth-child(2) { width: 88px; }
+  th:nth-child(3) { width: 150px; }
+  th:nth-child(4) { width: 96px; }
+  th:nth-child(5) { width: 22%; }
+  .action-col { white-space: normal; }
+  tbody tr:not(.arrest):hover td { background-color: rgba(31,35,40,0.04); }
+  tr.flagged { background: var(--amber-tint); }
+  tr.flagged td:first-child { box-shadow: inset 3px 0 0 var(--amber); }
+  tr.incorrect { background: var(--red-tint); }
+  tr.incorrect td:first-child { box-shadow: inset 3px 0 0 var(--red); }
+  tr.arrest td:first-child { box-shadow: inset 3px 0 0 var(--red); }
+  tr.patient-talk td { color: var(--muted); font-style: italic; }
+  tr.no-feedback td { color: var(--muted); }
+
+  @media (prefers-reduced-motion: reduce) {
+    button, .summary-toggle::before { transition: none; }
+  }
+
+  @media screen and (max-width: 640px) {
+    body { padding: 20px 12px; }
+    .panel { padding: 16px; }
+    .summary-grid { grid-template-columns: repeat(2, 1fr); }
+    .dropdown { margin-left: 0; }
+    input[type=text], input[type=file] { width: 100%; }
+  }
+
+  @media screen and (max-width: 820px) {
+    /* The table scrolls inside its panel, so its header can't stick to the page. */
+    .table-scroll { overflow-x: auto; }
+    table { min-width: 720px; }
+    th { position: static; }
+  }
+
   @media print {
-    h1, .subtitle, .panel.upload-panel, .dropdown { display: none !important; }
+    h1, .subtitle, .panel.upload-panel, .dropdown, .table-filters, .filter-empty { display: none !important; }
+    /* A report always lists every row, whichever filter is active on screen. */
+    tr.filtered-out { display: table-row !important; }
     .print-only { display: block; margin-bottom: 12px; }
     .print-only .meta { color: var(--muted); font-size: 0.8rem; }
     .wrap { max-width: none; }
@@ -108,6 +197,15 @@
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
     }
+  }
+  @media print {
+    /* Reports size columns to their content, and thead repeats instead of sticking. */
+    table { table-layout: auto; }
+    th, th:nth-child(n) { position: static; width: auto; }
+    /* A report always holds the full summary, however much is folded on screen. */
+    .summary-body.collapsed { display: block !important; }
+    .summary-toggle::before { display: none; }
+    tr.arrest { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   }
 </style>
 </head>
@@ -158,6 +256,25 @@ fileInput.addEventListener('change', () => {
   setDownloadAvailable(false);
 });
 
+// render() rebuilds the filter buttons, so the listener sits on their container
+output.addEventListener('click', (e) => {
+  const button = e.target.closest('.table-filters button');
+  if (button) applyTableFilter(button.dataset.filter);
+});
+
+function applyTableFilter(filter) {
+  output.querySelectorAll('.table-filters button').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.filter === filter));
+  });
+  let visibleRows = 0;
+  output.querySelectorAll('tbody tr').forEach(row => {
+    const visible = filter === 'all' || row.dataset.category === filter;
+    row.classList.toggle('filtered-out', !visible);
+    if (visible) visibleRows++;
+  });
+  output.querySelector('.filter-empty').classList.toggle('hidden', visibleRows > 0);
+}
+
 function setDownloadAvailable(available) {
   downloadMenu.classList.toggle('hidden', !available);
   setMenuOpen(false);
@@ -185,6 +302,20 @@ downloadPdfOption.addEventListener('click', () => {
   window.print();
 });
 
+// The feedback sentences and the summary are written on this page, so they're
+// sent along with the result for the Word report to use. lastResult stays as is.
+function wordReportData(result) {
+  return {
+    ...result,
+    annotated_log: (result.annotated_log || []).map(e => ({ ...e, feedback_display: humanizeFeedback(e.feedback) })),
+    summary_sections: [...output.querySelectorAll('.student-summary section')].map(section => ({
+      title: section.querySelector('h3').textContent,
+      paragraphs: [...section.querySelectorAll('p')].map(p => p.textContent),
+      items: [...section.querySelectorAll('li')].map(li => li.textContent),
+    })),
+  };
+}
+
 downloadDocxOption.addEventListener('click', async () => {
   setMenuOpen(false);
   if (!lastResult) return;
@@ -194,7 +325,7 @@ downloadDocxOption.addEventListener('click', async () => {
     const res = await fetch('/report/docx', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(lastResult),
+      body: JSON.stringify(wordReportData(lastResult)),
     });
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
@@ -247,12 +378,12 @@ submitBtn.addEventListener('click', async () => {
     const res = await fetch(url, { method: 'POST', body: formData });
     const data = await res.json();
     if (!res.ok) {
-      output.innerHTML = `<div class="error">${data.error || 'Request failed'}</div>`;
+      output.innerHTML = `<div class="error">${escapeHtml(data.error || 'Request failed')}</div>`;
       return;
     }
     render(data);
   } catch (err) {
-    output.innerHTML = `<div class="error">${err}</div>`;
+    output.innerHTML = `<div class="error">${escapeHtml(String(err))}</div>`;
   } finally {
     submitBtn.disabled = false;
   }
@@ -263,7 +394,9 @@ function render(data) {
   // Excludes patient-talk rows (added by merge_patient_talk_log) 
   const actionRows = log.filter(e => e.action !== 'patient_talk' && e.action !== 'cardiac_arrest');
   // These four filters are mutually exclusive and cover every possible
-  // feedback value, so they always sum exactly to actionRows.length 
+  // feedback value, so they always sum exactly to actionRows.length.
+  // The stat grid leaves out noFeedbackCount, so its total is the sum of
+  // the three visible categories.
   const korrektCount = actionRows.filter(e => e.feedback === 'korrekt').length;
   const flaggedCount = actionRows.filter(e => e.feedback && e.feedback !== 'korrekt' && !e.feedback.startsWith('not evaluated')).length;
   const notEvaluatedCount = actionRows.filter(e => e.feedback && e.feedback.startsWith('not evaluated')).length;
@@ -280,18 +413,17 @@ function render(data) {
 
   html += '<div class="panel">';
   html += `<div style="margin-bottom:10px;font-size:0.85rem;color:var(--muted)">
-             Scenario: <strong style="color:var(--text)">${data.scenario || data.scenario_id_used || '?'}</strong>`;
+             Scenario: <strong style="color:var(--text)">${escapeHtml(data.scenario || data.scenario_id_used || '?')}</strong>`;
   if (data.overall_score !== undefined) {
     html += ` &nbsp;|&nbsp; Score: <strong style="color:var(--text)">${data.overall_score}</strong>`;
   }
   html += '</div>';
 
   html += '<div class="summary-grid">';
-  html += stat(actionRows.length, 'total actions', '');
+  html += stat(actionRows.length - noFeedbackCount, 'total actions', '');
   html += stat(korrektCount, 'korrekt', 'korrekt');
   html += stat(flaggedCount, 'flagged', 'flagged');
   html += stat(notEvaluatedCount, 'not evaluated', 'unmapped');
-  html += stat(noFeedbackCount, 'no feedback (stop/etc.)', '');
   html += '</div>';
 
   if (data.vital_log_missing) {
@@ -303,29 +435,244 @@ function render(data) {
   }
   html += '</div>';
 
+  html += buildStudentSummary(data, {
+    total: korrektCount + flaggedCount + notEvaluatedCount,
+    korrekt: korrektCount,
+    flagged: flaggedCount,
+    notEvaluated: notEvaluatedCount,
+  });
+
   html += '<div class="panel"><table><thead><tr>';
   html += '<th>Time</th><th>Actor</th><th>Action</th><th>Status</th><th>Detail</th><th>Feedback</th>';
   html += '</tr></thead><tbody>';
   for (const e of log) {
     const rowClass = e.action === 'cardiac_arrest' ? 'arrest' : rowClassFor(e.feedback, e.feedback_code);
-    html += `<tr class="${rowClass}">
+    html += `<tr class="${rowClass}" data-category="${categoryFor(e)}">
       <td class="time-col">${formatTime(e.time_s)}</td>
       <td>${escapeHtml(e.actor || '')}</td>
       <td class="action-col">${escapeHtml(e.action_raw || e.action)}</td>
       <td>${escapeHtml(e.status || '')}</td>
       <td>${escapeHtml(e.detail || '')}</td>
-      <td class="feedback">${escapeHtml(e.feedback || '')}</td>
+      <td class="feedback">${escapeHtml(humanizeFeedback(e.feedback))}</td>
     </tr>`;
   }
   html += '</tbody></table></div>';
 
   output.innerHTML = html;
+  polishResults(log);
   lastResult = data;
   setDownloadAvailable(true);
+  addTableFilters(korrektCount, flaggedCount, notEvaluatedCount);
 }
 
 function stat(num, label, cls) {
-  return `<div class="stat ${cls}"><div class="num">${num}</div><div class="label">${label}</div></div>`;
+  return `<div class="stat ${cls}${num === 0 ? ' zero' : ''}"><div class="num">${num}</div><div class="label">${label}</div></div>`;
+}
+
+// Most severe first, the same order annotate.py ranks finding codes in
+const FINDING_LABELS = {
+  INCORRECT: 'Incorrect action',
+  WRONG_DOSE: 'Adrenaline dose or repeat interval',
+  OMISSION: 'Omitted action',
+  CORRECT_BUT_DELAYED: 'Delayed action',
+  CORRECT_BUT_MISORDERED: 'Order of actions',
+  UNNECESSARY_OR_LOW_PRIORITY: 'Unnecessary or low priority',
+  INSUFFICIENT: 'Insufficient treatment',
+};
+const OTHER_FINDING_LABEL = 'Other finding';
+
+// Rows the summary reports separately from the list of actions done
+const TREATMENT_ACTIONS = new Set([
+  'aspirin', 'dextrose_tablets', 'epinephrine', 'glucose_administration', 'infusion', 'juice', 'ketamine',
+  'medication_unspecified', 'midazolam', 'norepinephrine', 'ppsb', 'sufentanil', 'transfusion',
+]);
+const ORGANIZING_ACTIONS = new Set(['call_staff', 'equipment_fetch', 'patient_talk', 'cardiac_arrest']);
+
+function summaryActionLabel(e) {
+  return ACTION_LABELS[e.action] || e.action_raw || e.action;
+}
+
+function joinWithAnd(items) {
+  if (items.length < 2) return items.join('');
+  return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+}
+
+function isPrepareRow(e) {
+  return (e.detail || '').toLowerCase().includes('(vorbereiten)');
+}
+
+function actionCountsSentence(counts) {
+  const parts = [[counts.korrekt, 'korrekt'], [counts.flagged, 'flagged'], [counts.notEvaluated, 'not evaluated']]
+    .filter(([n]) => n > 0)
+    .map(([n, label]) => `${n} ${n === 1 ? 'was' : 'were'} ${label}`);
+  if (parts.length === 0) return 'No actions were assessed.';
+  return `Of ${counts.total} ${counts.total === 1 ? 'action' : 'actions'}, ${joinWithAnd(parts)}.`;
+}
+
+function summaryOverview(data, log, counts) {
+  const header = data.header_found || {};
+  const scenario = data.scenario || data.scenario_id_used;
+  const session = [];
+  if (scenario) {
+    const moduleName = header.Modul ? ` in the ${escapeHtml(header.Modul)} module` : '';
+    session.push(`The student worked through the ${escapeHtml(scenario)} scenario${moduleName}.`);
+  }
+  if (header.Dauer) {
+    session.push(`The session lasted ${escapeHtml(header.Dauer)}.`);
+  } else if (log.length > 0) {
+    session.push(`The log ends at ${formatTime(Math.max(...log.map(e => e.time_s)))}.`);
+  }
+  if (header.Entscheidung) session.push(`The student's decision was ${escapeHtml(header.Entscheidung)}.`);
+
+  const assignments = log.filter(e => e.action === 'call_staff' && e.status === 'start' && /^\S+ -> (?!Antwort:)/.test(e.detail || ''));
+  if (assignments.length > 0) {
+    const names = [...new Set(assignments.map(e => e.detail.split(' ->')[0]))].map(escapeHtml);
+    const times = assignments.length === 1 ? '1 task was' : `${assignments.length} tasks were`;
+    session.push(`${times} assigned to the team (${joinWithAnd(names)}).`);
+  }
+  const patientTalk = log.filter(e => e.action === 'patient_talk');
+  if (patientTalk.length > 0) {
+    const spoke = patientTalk.length === 1 ? 'once' : `${patientTalk.length} times`;
+    session.push(`The patient spoke ${spoke}, first at ${formatTime(patientTalk[0].time_s)}.`);
+  }
+
+  const assessment = [actionCountsSentence(counts)];
+  const unmapped = data.unmapped_actions || [];
+  if (unmapped.length > 0) {
+    assessment.push(`Not recognized by the scenario, so not checked: ${unmapped.map(u => escapeHtml(u.action_raw)).join(', ')}.`);
+  }
+  if (data.vital_log_missing) assessment.push('No Vital Log was found, so vitals-based checks were skipped.');
+
+  return [session, assessment]
+    .filter(sentences => sentences.length > 0)
+    .map(sentences => `<p>${sentences.join(' ')}</p>`)
+    .join('');
+}
+
+function summaryActionsDone(log) {
+  const firstUse = new Map();
+  const treatments = [];
+  const cancelled = [];
+  const warnings = [];
+  for (const e of log) {
+    const label = escapeHtml(summaryActionLabel(e));
+    const detail = escapeHtml(e.detail || '');
+    const time = formatTime(e.time_s);
+    if (e.status === 'cancel' || e.status === 'abbrechen') {
+      cancelled.push(detail ? `${label} at ${time}: ${detail}` : `${label} at ${time}`);
+    } else if (e.status === 'warning') {
+      warnings.push(`${label} at ${time}: ${detail}`);
+    } else if (TREATMENT_ACTIONS.has(e.action)) {
+      if (e.status === 'start' && !isPrepareRow(e)) {
+        treatments.push(`${detail.replace(/^\(Gabe\)\s*/i, '') || label} at ${time}`);
+      }
+    } else if (!ORGANIZING_ACTIONS.has(e.action) && !firstUse.has(e.action)) {
+      // Repositioning is logged with status Info, not Start
+      if (e.status === 'start' || (e.status === 'info' && e.action === 'repositioning')) {
+        firstUse.set(e.action, `${label} (${time})`);
+      }
+    }
+  }
+  const lines = [];
+  if (firstUse.size > 0) lines.push(`Actions in order of first use: ${[...firstUse.values()].join(', ')}.`);
+  if (treatments.length > 0) lines.push(`Medications and fluids given: ${treatments.join('; ')}.`);
+  if (cancelled.length > 0) lines.push(`Cancelled: ${cancelled.join('; ')}.`);
+  if (warnings.length > 0) lines.push(`Warnings logged: ${warnings.join('; ')}.`);
+  return lines.map(line => `<p>${line}</p>`).join('');
+}
+
+// These can log their value on the Start row, with or without a Stop row repeating it
+const RESULT_ON_START_ACTIONS = new Set(['blood_glucose_measurement', 'temperature_check']);
+
+function summaryResults(log) {
+  const isResult = e => e.status === 'stop'
+    || (e.status === 'info' && e.action !== 'repositioning')
+    || (e.status === 'start' && RESULT_ON_START_ACTIONS.has(e.action)
+      && !log.some(r => r.action === e.action && r.status === 'stop' && r.detail === e.detail));
+  const results = log
+    .filter(e => e.detail && !TREATMENT_ACTIONS.has(e.action) && !ORGANIZING_ACTIONS.has(e.action))
+    .filter(isResult)
+    .map(e => {
+      const label = summaryActionLabel(e);
+      return `${escapeHtml(label.charAt(0).toUpperCase() + label.slice(1))}: ${escapeHtml(e.detail)} (${formatTime(e.time_s)})`;
+    });
+  return results.length > 0 ? `<p>${results.join('; ')}.</p>` : '';
+}
+
+function summaryArrest(arrest, log) {
+  if (!arrest) return '';
+  const time = formatTime(arrest.time_s);
+  const sentences = [];
+  if (arrest.source === 'cpr_entry') {
+    sentences.push(`CPR was logged at ${time}, but without a Vital Log the cardiac arrest could not be confirmed.`);
+  } else {
+    sentences.push(`The patient went into cardiac arrest at ${time}.`);
+    if (arrest.reason) sentences.push(`Vital signs: ${escapeHtml(arrest.reason)}.`);
+    const inArrest = log.filter(e => e.status === 'start' && e.time_s >= arrest.time_s);
+    const cpr = inArrest.find(e => e.action === 'cpr');
+    if (cpr) sentences.push(`CPR was started at ${formatTime(cpr.time_s)}.`);
+    const adrenaline = inArrest.filter(e => e.action === 'epinephrine' && !isPrepareRow(e));
+    if (adrenaline.length > 0) {
+      sentences.push(`Adrenaline was given at ${joinWithAnd(adrenaline.map(e => formatTime(e.time_s)))}.`);
+    }
+    const notChecked = log.filter(e => (e.feedback || '').startsWith('not evaluated - patient in cardiac arrest')).length;
+    if (notChecked > 0) {
+      const actions = notChecked === 1 ? '1 other action was' : `${notChecked} other actions were`;
+      sentences.push(`From then on only CPR, adrenaline and drug choice were checked, so ${actions} not evaluated.`);
+    }
+  }
+  return `<p>${sentences.join(' ')}</p>`;
+}
+
+function summaryWentWell(log) {
+  const byAction = new Map();
+  for (const e of log) {
+    if (ORGANIZING_ACTIONS.has(e.action) || !e.feedback || e.feedback.startsWith('not evaluated')) continue;
+    const entry = byAction.get(e.action) || { label: summaryActionLabel(e), alwaysKorrekt: true };
+    if (e.feedback !== 'korrekt') entry.alwaysKorrekt = false;
+    byAction.set(e.action, entry);
+  }
+  const labels = [...byAction.values()].filter(a => a.alwaysKorrekt).map(a => escapeHtml(a.label));
+  return labels.length > 0 ? `<p>Rated korrekt every time they were checked: ${labels.join(', ')}.</p>` : '';
+}
+
+// Lists the findings themselves, not just the flagged rows: they don't line up
+// one to one, and some findings have no row at all (e.g. an arrest with no CPR).
+// Only a session with no findings either is described as having no issues.
+function summaryPointsToReview(findings, flaggedCount) {
+  if (findings.length === 0) return flaggedCount > 0 ? '' : '<p>No issues were flagged.</p>';
+  const severity = Object.keys(FINDING_LABELS);
+  const rank = f => (severity.includes(f.code) ? severity.indexOf(f.code) : severity.length);
+  const items = [...findings]
+    .sort((a, b) => rank(a) - rank(b))
+    .map(f => `<li><strong>${FINDING_LABELS[f.code] || OTHER_FINDING_LABEL}:</strong> ${escapeHtml(humanizeFeedback(f.note))}</li>`)
+    .join('');
+  let intro = '';
+  if (flaggedCount === 0) {
+    const recorded = findings.length === 1 ? '1 session-level finding was' : `${findings.length} session-level findings were`;
+    intro = `<p>No individual action was flagged, but ${recorded} recorded:</p>`;
+  }
+  return `${intro}<ul>${items}</ul>`;
+}
+
+// A factual overview of the session, built only from the evaluation response,
+// with no grade or verdict. Anything missing from the log is left out, so a log
+// with no header still gets a valid summary.
+function buildStudentSummary(data, counts) {
+  const log = data.annotated_log || [];
+  const sections = [
+    ['Overview', summaryOverview(data, log, counts)],
+    ['What was done', summaryActionsDone(log)],
+    ['Results recorded', summaryResults(log)],
+    ['Cardiac arrest', summaryArrest(data.arrest, log)],
+    ['What went well', summaryWentWell(log)],
+    ['Points to review', summaryPointsToReview(data.findings || [], counts.flagged)],
+  ];
+  const body = sections
+    .filter(([, html]) => html)
+    .map(([title, html]) => `<section><h3>${title}</h3><div class="summary-body">${html}</div></section>`)
+    .join('');
+  return `<div class="panel student-summary"><h2>Student Summary</h2><div class="summary-body">${body}</div></div>`;
 }
 
 function rowClassFor(feedback, code) {
@@ -336,6 +683,31 @@ function rowClassFor(feedback, code) {
   return 'flagged';
 }
 
+function addTableFilters(korrektCount, flaggedCount, notEvaluatedCount) {
+  const panel = output.querySelector('table').closest('.panel');
+  panel.insertAdjacentHTML('afterbegin', `<div class="table-filters" role="group" aria-label="Filter table rows">
+    ${filterButton('all', 'All')}
+    ${filterButton('korrekt', `korrekt (${korrektCount})`)}
+    ${filterButton('flagged', `flagged (${flaggedCount})`)}
+    ${filterButton('not-evaluated', `not evaluated (${notEvaluatedCount})`)}
+  </div>`);
+  panel.insertAdjacentHTML('beforeend', '<div class="filter-empty hidden">No rows in this category.</div>');
+}
+
+function filterButton(filter, label) {
+  return `<button data-filter="${filter}" aria-pressed="${filter === 'all'}">${label}</button>`;
+}
+
+// The filter a table row belongs to, by the same rules as the stat cards. Rows
+// with no feedback only show under All. The arrest marker isn't counted as an
+// action, but a finding on it (e.g. no CPR was started) still belongs in flagged.
+function categoryFor(e) {
+  if (!e.feedback) return '';
+  if (e.feedback === 'korrekt') return 'korrekt';
+  if (e.feedback.startsWith('not evaluated')) return 'not-evaluated';
+  return 'flagged';
+}
+
 function formatTime(t) {
   if (t === null || t === undefined) return '?';
   const m = Math.floor(t / 60);
@@ -343,11 +715,204 @@ function formatTime(t) {
   return `${m}:${s}`;
 }
 
+// Display names for the action codes and vital signs quoted in feedback notes
+const ACTION_LABELS = {
+  abdomen_palpation: 'abdominal palpation',
+  address_patient: 'addressing the patient',
+  airway_management: 'airway management',
+  aspirin: 'aspirin',
+  auscultation: 'auscultation',
+  bga_durchführen: 'blood gas analysis',
+  blood_draw_abg: 'blood draw',
+  blood_glucose_measurement: 'blood glucose measurement',
+  bp_cuff: 'blood pressure measurement',
+  check_breathing: 'checking breathing',
+  chest_palpation: 'chest palpation',
+  cpr: 'CPR',
+  defibrillator: 'defibrillator',
+  dextrose_tablets: 'oral glucose',
+  ecg_12lead: '12-lead ECG',
+  ecg_3lead: '3-lead ECG',
+  epinephrine: 'adrenaline',
+  gcs_check: 'GCS check',
+  glucose_administration: 'glucose administration',
+  infusion: 'infusion',
+  intubation: 'intubation',
+  iv_placement: 'IV placement',
+  juice: 'juice',
+  ketamine: 'ketamine',
+  leave_room: 'leaving the room',
+  long_bone_palpation: 'long bone palpation',
+  medication_unspecified: 'medication',
+  midazolam: 'midazolam',
+  monitoring: 'patient monitoring',
+  neuro_exam: 'neurological exam',
+  norepinephrine: 'norepinephrine',
+  oxygen: 'oxygen',
+  palpation_unspecified: 'palpation',
+  patch_removal: 'patch removal',
+  pelvis_palpation: 'pelvic palpation',
+  ppsb: 'PPSB',
+  pulse_check: 'pulse check',
+  pulse_ox: 'pulse oximetry',
+  recap: 'capillary refill check',
+  repositioning: 'repositioning',
+  sufentanil: 'sufentanil',
+  temperature_check: 'temperature check',
+  transfusion: 'transfusion',
+  troponin_test: 'troponin test',
+  ultrasound: 'ultrasound',
+  undress_patient: 'undressing the patient',
+  wells_genfer_score: 'Wells/Genfer score',
+};
+const VITAL_LABELS = {
+  OXY: 'oxygen saturation',
+  SYS: 'systolic blood pressure',
+  DIA: 'diastolic blood pressure',
+  MEAN: 'mean arterial pressure',
+  HR: 'heart rate',
+  RR: 'respiratory rate',
+  GCS: 'GCS',
+};
+
+function actionLabel(code) {
+  return ACTION_LABELS[code] || code.replace(/_/g, ' ');
+}
+
+function vitalLabel(code) {
+  return VITAL_LABELS[code] || code;
+}
+
+// "['pulse_ox', 'oxygen']" -> ['pulse oximetry', 'oxygen']
+function listedActions(list) {
+  return [...list.matchAll(/'([^'\s]+)'/g)].map(m => actionLabel(m[1]));
+}
+
+function joinWithOr(labels) {
+  if (labels.length < 2) return labels.join('');
+  return `${labels.slice(0, -1).join(', ')} or ${labels[labels.length - 1]}`;
+}
+
+function noneGiven(labels) {
+  if (labels.length === 1) return `${labels[0]} was not given`;
+  if (labels.length === 2) return `neither ${labels[0]} nor ${labels[1]} was given`;
+  return `none of ${joinWithOr(labels)} was given`;
+}
+
+// Parsed values are floats: '25.0' -> '25', while '9.1' stays as it is
+function trimNumber(value) {
+  return value.replace(/\.0+$/, '');
+}
+
+// One rewrite per note template in app/models. A '; ' left in the result
+// becomes a sentence break in humanizeFeedback(), so a replacement can use it
+// to end a sentence. Several notes can share a cell, joined with '; ', so no
+// pattern may match across one: times, lists and codes are matched exactly.
+const FEEDBACK_REWRITES = [
+  [/'([^'\s]+)' \((\w)\) should follow '([^'\s]+)' \((\w)\) per ABCDE order, but occurred before it at (\d+:\d{2})/g,
+    (_, a, aStep, b, bStep, time) => `${actionLabel(a)} was started at ${time}, before ${actionLabel(b)}; the ABCDE order puts ${bStep} steps before ${aStep} steps`],
+  [/expected one of (\[[^\]]*\]) early in the session, but none were ever logged/g,
+    (_, list) => {
+      const labels = listedActions(list);
+      const none = labels.length === 1 ? 'it was not' : labels.length === 2 ? 'neither was' : 'none of these was';
+      return `${joinWithOr(labels)} was expected early in the session, but ${none} logged`;
+    }],
+  [/'([^'\s]+)' should be among the first actions, but occurred at position (\d+) \((\d+:\d{2})\)/g,
+    (_, a, position, time) => `${actionLabel(a)} should be among the first actions, but it was entry ${position} in the log, at ${time}`],
+  [/(\w+) became (critically abnormal|abnormal) at (\d+:\d{2}); '([^'\s]+)' didn't follow until (\d+:\d{2}) \((\d+)s later, expected within ~(\d+)s for a severity (\d+) scenario\)/g,
+    (_, vital, level, time, a, responseTime, delay, limit, severity) => `${vitalLabel(vital)} became ${level} at ${time}, but ${actionLabel(a)} did not follow until ${responseTime}; that was ${delay} seconds later, and a severity ${severity} scenario expects it within about ${limit} seconds`],
+  [/(\w+) became (critically abnormal|abnormal) at (\d+:\d{2}) but none of (\[[^\]]*\]) were given during the session/g,
+    (_, vital, level, time, list) => `${vitalLabel(vital)} became ${level} at ${time}, but ${noneGiven(listedActions(list))} during the session`],
+  [/'([^'\s]+)' occurred before any of (\[[^\]]*\]); expected to follow them/g,
+    (_, a, list) => {
+      const labels = listedActions(list);
+      if (labels.length === 1) return `${actionLabel(a)} was started before ${labels[0]}, but it should follow it`;
+      const before = labels.length === 2 ? 'either' : 'any of';
+      return `${actionLabel(a)} was started before ${before} ${joinWithOr(labels)}, but it should follow them`;
+    }],
+  [/oxygen flow set to (\d+(?:\.\d+)?)L\/min, but a critically unstable patient should receive >(\d+(?:\.\d+)?)L\/min via mask/g,
+    (_, flow, minimum) => `oxygen flow was set to ${trimNumber(flow)} L/min, but a critically unstable patient should receive more than ${trimNumber(minimum)} L/min via mask`],
+  [/blood glucose was critically low; oral glucose is not sufficient - IV glucose\/infusion is expected instead/g,
+    'blood glucose was critically low, and oral glucose is not sufficient; IV glucose or an infusion is expected instead'],
+  [/ \(BZ=(\d+(?:\.\d+)?)mg\/dl at (\d+:\d{2})\)/g,
+    (_, value, time) => `; blood glucose was ${trimNumber(value)} mg/dl at ${time}`],
+  [/BZ=(\d+(?:\.\d+)?)mg\/dl is critically low but no glucose was administered by any route afterward/g,
+    (_, value) => `blood glucose of ${trimNumber(value)} mg/dl is critically low, but no glucose was given by any route afterward`],
+  [/not evaluated - patient in cardiac arrest/g, 'not evaluated, because the patient was in cardiac arrest'],
+  [/not evaluated - CPR was logged, but/g, 'not evaluated, because CPR was logged but'],
+  [/not evaluated - /g, 'not evaluated, because '],
+  [/it is wrong \(norepinephrine is the appropriate pressor\)/g, 'it is wrong, and norepinephrine is the appropriate pressor'],
+  [/giving fluids were considered first, before giving noradrenaline \(fluids given so far: (\d+(?:\.\d+)?) ml, at least (\d+(?:\.\d+)?) ml expected\)/g,
+    (_, given, minimum) => `fluids should be considered before giving noradrenaline; ${trimNumber(given)} ml had been given so far, and at least ${trimNumber(minimum)} ml is expected`],
+  [/an unconscious patient \(GCS <= (\d+(?:\.\d+)?)\); GCS was (\d+(?:\.\d+)?)/g,
+    (_, limit, gcs) => `an unconscious patient with a GCS of ${trimNumber(limit)} or lower, but the GCS was ${trimNumber(gcs)}`],
+  [/adrenaline in cardiac arrest is (\d+(?:\.\d+)?) mg \(given: (\d+(?:\.\d+)?) mg\)/g,
+    (_, dose, given) => `adrenaline in cardiac arrest is ${trimNumber(dose)} mg, but ${trimNumber(given)} mg was given`],
+  [/no adrenaline was given during cardiac arrest \(([^)]*) is expected\)/g,
+    (_, expected) => `no adrenaline was given during cardiac arrest, and ${expected} is expected`],
+  [/first adrenaline dose given (\d+) s after CPR started; expected within (\d+) s/g,
+    (_, delay, limit) => `the first adrenaline dose was given ${delay} s after CPR started, but it is expected within ${limit} s`],
+  [/not indicated during CPR; adrenaline 1 mg every 3-5 min is/g, 'not indicated during CPR, but adrenaline 1 mg every 3-5 min is'],
+  [/not necessary in this scenario \(Wells\/Genfer is a PE risk score\)/g, 'not necessary in this scenario, since Wells/Genfer is a PE risk score'],
+];
+
+// Display text for a feedback note. The raw note stays untouched on the event:
+// rowClassFor() and the Word report both depend on it.
+function humanizeFeedback(raw) {
+  if (!raw) return '';
+  if (raw === 'korrekt') return raw;
+  let text = String(raw);
+  for (const [pattern, replacement] of FEEDBACK_REWRITES) {
+    text = text.replace(pattern, replacement);
+  }
+  // A note with no rewrite above still loses its brackets and quoted codes
+  text = text
+    .replace(/'([^'\s]+)'/g, (_, code) => actionLabel(code))
+    .replace(/\b[a-z0-9]+(?:_[a-z0-9]+)+\b/g, actionLabel)
+    .replace(/[[\]{}()]/g, '');
+  return text
+    .split(/;\s+/)
+    .map(sentence => sentence.trim())
+    .filter(Boolean)
+    .map(sentence => {
+      const capitalized = sentence.charAt(0).toUpperCase() + sentence.slice(1);
+      return /[.!?]$/.test(capitalized) ? capitalized : `${capitalized}.`;
+    })
+    .join(' ');
+}
+
 function escapeHtml(s) {
   const div = document.createElement('div');
   div.textContent = s == null ? '' : String(s);
   return div.innerHTML;
 }
+
+// Final touches on the rendered results: quieter secondary rows, a table that
+// can scroll on narrow screens, and a summary whose parts can be folded.
+function polishResults(log) {
+  output.querySelectorAll('tbody tr').forEach((row, i) => {
+    const e = log[i];
+    if (e.action === 'patient_talk') row.classList.add('patient-talk');
+    else if (!e.feedback && e.action !== 'cardiac_arrest') row.classList.add('no-feedback');
+  });
+  const table = output.querySelector('table');
+  const scroller = document.createElement('div');
+  scroller.className = 'table-scroll';
+  table.before(scroller);
+  scroller.append(table);
+  output.querySelectorAll('.student-summary h2, .student-summary h3').forEach(heading => {
+    heading.innerHTML = `<button class="summary-toggle" aria-expanded="true">${heading.innerHTML}</button>`;
+  });
+}
+
+// render() rebuilds the summary, so the listener sits on its container
+output.addEventListener('click', (e) => {
+  const toggle = e.target.closest('.summary-toggle');
+  if (!toggle) return;
+  const expanded = toggle.getAttribute('aria-expanded') === 'true';
+  toggle.setAttribute('aria-expanded', String(!expanded));
+  toggle.parentElement.nextElementSibling.classList.toggle('collapsed', expanded);
+});
 </script>
 </body>
 </html>

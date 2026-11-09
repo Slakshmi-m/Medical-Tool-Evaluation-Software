@@ -161,8 +161,9 @@ def summarize_annotated_log(annotated_log: list[dict]) -> dict:
     """Counts for the summary panel, over action rows only (Patient Talk
     rows added by merge_patient_talk_log() aren't actions and are left
     out). The four categories are mutually exclusive and cover every
-    feedback value, so they always sum exactly to total_actions. Mirrors
-    the frontend's stat grid so the Word report shows the same numbers.
+    feedback value, so they always sum exactly to total_actions. The Word
+    report and the frontend's stat grid both leave out no_feedback, showing
+    total_actions - no_feedback as their total.
     """
     action_rows = [e for e in annotated_log if e.get("action") not in NON_ACTION_ROWS]
     counts = {
