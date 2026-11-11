@@ -306,13 +306,15 @@
   .timeline-arrest .timeline-tick { height: 40px; background: var(--red); }
   .timeline-mark.dimmed .timeline-tick { opacity: 0.25; }
   .timeline-label {
-    position: absolute; top: 0; font-size: 0.7rem; font-weight: 600; color: var(--red);
+    position: absolute; bottom: 44px; font-size: 0.7rem; font-weight: 600; color: var(--red);
     white-space: nowrap; transform: translateX(-50%);
   }
   .timeline-label.at-start { transform: none; }
   .timeline-label.at-end { transform: translateX(-100%); }
   .timeline-axis { position: relative; height: 18px; margin: 0 6px; font-size: 0.7rem; color: var(--muted); }
   .timeline-axis span { position: absolute; top: 3px; transform: translateX(-50%); }
+  /* 0:00 starts at the left edge instead of hanging over it */
+  .timeline-axis span:first-child { transform: none; }
   .timeline-number {
     position: absolute; bottom: 33px; font-size: 0.62rem; font-weight: 700; color: var(--text);
     white-space: nowrap; transform: translateX(-50%); pointer-events: none;
@@ -376,6 +378,7 @@
   .action-chip.chip-incorrect { background: var(--red-bg); border-color: transparent; }
   .action-chip.chip-not-evaluated { background: var(--border-soft); border-color: transparent; color: var(--muted); }
   .chip-time { color: var(--muted); font-size: 0.75rem; }
+  .action-chip.chip-cancelled { text-decoration: line-through; }
   .step-detail { font-size: 0.85rem; color: var(--muted); }
   .step-findings { margin: 6px 0 2px; padding-left: 0; list-style: none; }
   .step-findings li { margin-bottom: 4px; }
@@ -1167,7 +1170,40 @@ function addTimeline(log, findings) {
 
   timeline.append(title, track, axis);
   output.querySelector('table').closest('.panel').prepend(timeline);
+  stackTimelineLabels();
 }
+
+// The numbers and the arrest label sit on rows above the bars. A label that
+// would cover the one before it moves up a row, so findings close in time stay
+// readable on a phone and on paper. The rows are worked out for a track width:
+// the screen's, or an A4 page's while printing.
+const LABEL_ROW = 12;
+const PRINT_TRACK_WIDTH = 600; // A4 portrait minus page and panel margins (about 624 CSS px), with room to spare
+function stackTimelineLabels(width) {
+  const track = document.querySelector('.timeline-track');
+  if (!track) return;
+  width = width || track.clientWidth;
+  const rowEnds = [];
+  const labels = [...track.querySelectorAll('.timeline-number, .timeline-label')].map(el => {
+    const x = parseFloat(el.style.left) / 100 * width;
+    const w = el.offsetWidth;
+    const left = el.classList.contains('at-start') ? x : el.classList.contains('at-end') ? x - w : x - w / 2;
+    // The arrest label starts one row up, above its own tall bar
+    return { el, left, right: left + w, row: el.classList.contains('timeline-label') ? 1 : 0 };
+  }).sort((a, b) => a.left - b.left);
+  let height = 54;
+  for (const label of labels) {
+    while ((rowEnds[label.row] ?? -Infinity) > label.left - 3) label.row++;
+    rowEnds[label.row] = label.right;
+    const bottom = 32 + label.row * LABEL_ROW;
+    label.el.style.bottom = `${bottom}px`;
+    height = Math.max(height, bottom + label.el.offsetHeight + 2);
+  }
+  track.style.height = `${height}px`;
+}
+window.addEventListener('resize', () => stackTimelineLabels());
+window.addEventListener('beforeprint', () => stackTimelineLabels(PRINT_TRACK_WIDTH));
+window.addEventListener('afterprint', () => stackTimelineLabels());
 
 const MARK_RANK = { 'timeline-arrest': 3, 'timeline-incorrect': 2, 'timeline-flagged': 1, '': 0 };
 
@@ -1608,6 +1644,8 @@ function summaryGroups(data) {
     const treatment = TREATMENT_ACTIONS.has(e.action);
     if (e.status === 'cancel' || e.status === 'abbrechen') {
       g.cancelled.push(s.atTime(label, time) + (detail ? `: ${detail}` : ''));
+      // Cancelled until the action is started again
+      if (!treatment && g.actions.has(e.action)) g.actions.get(e.action).cancelled = true;
       return;
     }
     if (e.status === 'warning') {
@@ -1620,6 +1658,8 @@ function summaryGroups(data) {
     if (started && !isPrepareRow(e) && !g.actions.has(key)) {
       const name = treatment ? detail.replace(/^\(Gabe\)\s*/i, '') || label : label;
       g.actions.set(key, { label: name, time, cls: '' });
+    } else if (started && g.actions.has(key)) {
+      g.actions.get(key).cancelled = false;
     }
     // A chip takes the worst rating of its action's rows
     const chip = g.actions.get(key);
@@ -1631,13 +1671,14 @@ function summaryGroups(data) {
 }
 
 // How a step did: points lost, no problems, or never examined (which costs no
-// points, see scoring.py). The resuscitation and "other" only show points lost.
+// points, see scoring.py). A step whose actions were all cancelled was not
+// examined either. The resuscitation and "other" only show points lost.
 function stepState(group, g, totals) {
   const s = S();
   const { findings = 0, deducted = 0 } = totals || {};
   if (findings > 0) return { cls: 'has-findings', mark: `−${deducted}`, title: s.groupProblems(findings, deducted) };
   if (!ABCDE.includes(group)) return { cls: '', mark: '', title: '' };
-  if (g.actions.size === 0) return { cls: 'not-examined', mark: '–', title: s.abcdeNotExamined };
+  if (![...g.actions.values()].some(a => !a.cancelled)) return { cls: 'not-examined', mark: '–', title: s.abcdeNotExamined };
   return { cls: 'ok', mark: '✓', title: s.groupNoProblems };
 }
 
@@ -1692,7 +1733,7 @@ function stepCard(group, g, totals, data) {
   if (g.actions.size > 0) {
     const actions = [...g.actions.values()];
     const chips = actions
-      .map(a => `<span class="action-chip ${a.cls ? `chip-${a.cls}` : ''}">${escapeHtml(a.label)} <span class="chip-time">${a.time}</span></span>`)
+      .map(a => `<span class="action-chip ${a.cls ? `chip-${a.cls}` : ''}${a.cancelled ? ' chip-cancelled' : ''}">${escapeHtml(a.label)} <span class="chip-time">${a.time}</span></span>`)
       .join('');
     const text = s.actionsLine(actions.map(a => `${a.label} (${a.time})`).join(', '));
     parts.push(`<p class="action-chips" data-text="${escapeHtml(text)}">${chips}</p>`);

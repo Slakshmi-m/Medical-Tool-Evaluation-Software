@@ -193,9 +193,7 @@ def evaluate_pdf_endpoint():
     except Exception as exc:  # pypdf can raise several exception types on malformed PDFs
         return jsonify({"error": f"could not read PDF: {exc}"}), 400
 
-    response, status = _run_upload_pipeline(
-        raw_text, request.form.get("scenario_id")
-    )
+    response, status = _run_upload_pipeline(raw_text, request.form.get("scenario_id"))
     return jsonify(response), status
 
 
@@ -218,9 +216,7 @@ def evaluate_docx_endpoint():
     except Exception as exc:  # python-docx raises on malformed/non-docx files
         return jsonify({"error": f"could not read .docx: {exc}"}), 400
 
-    response, status = _run_upload_pipeline(
-        raw_text, request.form.get("scenario_id")
-    )
+    response, status = _run_upload_pipeline(raw_text, request.form.get("scenario_id"))
     return jsonify(response), status
 
 
@@ -243,7 +239,5 @@ def evaluate_txt_endpoint():
     except Exception as exc:  # e.g. a UTF-16 BOM followed by an odd byte count
         return jsonify({"error": f"could not read .txt: {exc}"}), 400
 
-    response, status = _run_upload_pipeline(
-        raw_text, request.form.get("scenario_id")
-    )
+    response, status = _run_upload_pipeline(raw_text, request.form.get("scenario_id"))
     return jsonify(response), status

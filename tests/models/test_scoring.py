@@ -4,7 +4,13 @@ import unittest
 
 from app.models.scoring import DEDUCTIONS, GROUPS, MAX_SCORE, finding_group, score_findings
 
-ABCDE_MAP = {"address_patient": "A", "oxygen": "B", "ecg_3lead": "C", "gcs_check": "D", "ultrasound": None}
+ABCDE_MAP = {
+    "address_patient": "A",
+    "oxygen": "B",
+    "ecg_3lead": "C",
+    "gcs_check": "D",
+    "ultrasound": None,
+}
 ARREST = {"time_s": 500}
 
 
@@ -42,12 +48,20 @@ class TestScore(unittest.TestCase):
         self.assertEqual(score["total"], 0)
 
     def test_total_is_max_minus_every_group(self):
-        many = [finding("INCORRECT", "oxygen"), finding("OMISSION", "address_patient", None),
-                finding("CORRECT_BUT_MISORDERED", "ecg_3lead"), finding("UNNECESSARY_OR_LOW_PRIORITY", "ultrasound")]
+        many = [
+            finding("INCORRECT", "oxygen"),
+            finding("OMISSION", "address_patient", None),
+            finding("CORRECT_BUT_MISORDERED", "ecg_3lead"),
+            finding("UNNECESSARY_OR_LOW_PRIORITY", "ultrasound"),
+        ]
         _, score = score_findings(many, ABCDE_MAP, None)
-        self.assertEqual(score["total"], MAX_SCORE - sum(g["deducted"] for g in score["groups"].values()))
+        self.assertEqual(
+            score["total"], MAX_SCORE - sum(g["deducted"] for g in score["groups"].values())
+        )
         self.assertEqual(score["groups"]["A"]["deducted"], DEDUCTIONS["OMISSION"])
-        self.assertEqual(score["groups"]["other"]["deducted"], DEDUCTIONS["UNNECESSARY_OR_LOW_PRIORITY"])
+        self.assertEqual(
+            score["groups"]["other"]["deducted"], DEDUCTIONS["UNNECESSARY_OR_LOW_PRIORITY"]
+        )
 
     def test_findings_keep_their_own_fields(self):
         original = finding(msg="abcde_order", params={"step": "C"})
@@ -58,7 +72,12 @@ class TestScore(unittest.TestCase):
 
 class TestFindingGroup(unittest.TestCase):
     def test_group_is_the_letter_of_the_finding_action(self):
-        for action, letter in (("address_patient", "A"), ("oxygen", "B"), ("ecg_3lead", "C"), ("gcs_check", "D")):
+        for action, letter in (
+            ("address_patient", "A"),
+            ("oxygen", "B"),
+            ("ecg_3lead", "C"),
+            ("gcs_check", "D"),
+        ):
             with self.subTest(action=action):
                 self.assertEqual(finding_group(finding(action=action), ABCDE_MAP, None), letter)
 
@@ -67,8 +86,12 @@ class TestFindingGroup(unittest.TestCase):
         self.assertEqual(finding_group(finding(action="ketamine"), ABCDE_MAP, None), "other")
 
     def test_findings_from_the_arrest_on_belong_to_the_resuscitation(self):
-        self.assertEqual(finding_group(finding(action="oxygen", time_s=500), ABCDE_MAP, ARREST), "resuscitation")
-        self.assertEqual(finding_group(finding(action="oxygen", time_s=499), ABCDE_MAP, ARREST), "B")
+        self.assertEqual(
+            finding_group(finding(action="oxygen", time_s=500), ABCDE_MAP, ARREST), "resuscitation"
+        )
+        self.assertEqual(
+            finding_group(finding(action="oxygen", time_s=499), ABCDE_MAP, ARREST), "B"
+        )
 
     def test_marker_findings_belong_to_the_resuscitation(self):
         marker = finding("OMISSION", "cpr", time_s=None, on_marker=True)
