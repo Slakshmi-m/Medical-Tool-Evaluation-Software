@@ -96,7 +96,7 @@ class TestFrontendController(unittest.TestCase):
 
     def test_student_summary_is_built_between_stats_and_table(self):
         html = self.client.get("/").data
-        stats = html.index(b"html += stat(actionRows.length - noFeedbackCount")
+        stats = html.index(b"stat(actionRows.length - noFeedbackCount")
         summary = html.index(b"html += buildStudentSummary(data);")
         table = html.index(b"html += s.columns.map(")
         self.assertLess(stats, summary)

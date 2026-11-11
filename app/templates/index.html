@@ -318,14 +318,30 @@
     white-space: nowrap; transform: translateX(-50%); pointer-events: none;
   }
   .score-card {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 14px;
-    padding: 12px 16px; border: 1px solid var(--border); border-radius: 10px;
+    display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px 28px; align-items: start;
+    padding: 18px 20px; border: 1px solid var(--border); border-radius: 12px;
   }
-  .score-total { display: flex; align-items: baseline; gap: 6px; }
-  .score-label { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
-  .score-num { font-size: 2rem; font-weight: 700; line-height: 1; }
-  .score-max { font-size: 0.85rem; color: var(--muted); }
-  .score-parts { flex: 1 1 260px; min-width: 0; }
+  .score-card.no-score { display: block; }
+  .score-total {
+    display: grid; grid-template-columns: auto auto; align-items: baseline; column-gap: 6px;
+    padding-right: 28px; border-right: 1px solid var(--border-soft);
+  }
+  .score-label { grid-column: 1 / -1; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+  .score-num { font-size: 2.6rem; font-weight: 700; line-height: 1.1; }
+  .score-max { font-size: 0.9rem; color: var(--muted); }
+  .score-parts { min-width: 0; }
+  .score-card .score-note { grid-column: 1 / -1; margin-top: 0; padding-top: 10px; border-top: 1px solid var(--border-soft); }
+  /* The counts sit in the card as compact tiles under the chips */
+  .score-card .summary-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
+  .score-card .stat { display: flex; align-items: baseline; gap: 6px; padding: 7px 10px; text-align: left; }
+  .score-card .stat .num { display: inline; font-size: 1.15rem; }
+  .score-card .stat .label { display: inline; margin-top: 0; }
+  .score-card .ratio { margin-top: 10px; }
+  @media (max-width: 640px) {
+    .score-card { grid-template-columns: minmax(0, 1fr); }
+    .score-total { padding-right: 0; border-right: 0; }
+    .score-card .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
   .score-chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .score-chip {
     padding: 2px 9px; border-radius: 999px; font-size: 0.78rem; background: var(--green-bg); color: var(--green);
@@ -436,7 +452,7 @@
   }
 
   @media print {
-    h1, .subtitle, .lang-switch, .panel.upload-panel, .dropdown, .table-filters, .filter-empty { display: none !important; }
+    h1:not(.print-title), .subtitle, .lang-switch, .panel.upload-panel, .dropdown, .table-filters, .filter-empty { display: none !important; }
     /* A report always lists every row, whichever filter is active on screen. */
     tr.filtered-out { display: table-row !important; }
     .print-only { display: block; margin-bottom: 12px; }
@@ -449,6 +465,10 @@
     /* Repeat the table header on every printed page and keep each row intact. */
     thead { display: table-header-group; }
     tr { page-break-inside: avoid; break-inside: avoid; }
+    /* Feedback sheet first (result, ABCDE board, timeline), the full table on its own pages */
+    .table-scroll { break-before: page; }
+    .score-card, .timeline { break-inside: avoid; }
+    .print-title { margin: 0 0 2px; font-size: 1.2rem; }
     .stat, tr.flagged, tr.incorrect, tr.not-evaluated {
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
@@ -1362,6 +1382,7 @@ function render(data) {
   const s = S();
   // Print-only line: just a timestamp -- the panel below already shows the scenario.
   let html = '<div class="print-only">';
+  html += `<h1 class="print-title">${escapeHtml(s.title)}</h1>`;
   html += `<div class="meta">${s.generated}: ${escapeHtml(new Date().toLocaleString(s.locale))}</div>`;
   html += '</div>';
 
@@ -1369,15 +1390,14 @@ function render(data) {
   html += `<div style="margin-bottom:10px;font-size:0.85rem;color:var(--muted)">
              ${s.scenario}: <strong style="color:var(--text)">${escapeHtml(data.scenario || data.scenario_id_used || '?')}</strong>`;
   html += '</div>';
-  html += scoreCard(data);
-
-  html += '<div class="summary-grid">';
-  html += stat(actionRows.length - noFeedbackCount, s.statTotal, '');
-  html += stat(korrektCount, s.statKorrekt, 'korrekt');
-  html += stat(flaggedCount, s.statFlagged, 'flagged');
-  html += stat(notEvaluatedCount, s.statNotEvaluated, 'unmapped');
-  html += '</div>';
-  html += ratioBar(korrektCount, flaggedCount, notEvaluatedCount);
+  // One result card: the score and its ABCDE chips, then the counts and the ratio bar
+  const counts = '<div class="summary-grid">'
+    + stat(actionRows.length - noFeedbackCount, s.statTotal, '')
+    + stat(korrektCount, s.statKorrekt, 'korrekt')
+    + stat(flaggedCount, s.statFlagged, 'flagged')
+    + stat(notEvaluatedCount, s.statNotEvaluated, 'unmapped')
+    + '</div>';
+  html += scoreCard(data, counts + ratioBar(korrektCount, flaggedCount, notEvaluatedCount));
 
   if (data.vital_log_missing) {
     html += `<div class="notice">${s.noVitalLogNotice}</div>`;
@@ -1487,12 +1507,13 @@ function groupLabel(group) {
   return ABCDE.includes(group) ? `${group} – ${name}` : name;
 }
 
-// The score and what it is made of: one chip per ABCDE step, plus the
-// resuscitation phase and actions outside the scheme when they cost points.
-// The chips say the same as the step cards in the summary below.
-function scoreCard(data) {
+// The result card: the score and what it is made of (one chip per ABCDE step,
+// plus the resuscitation phase and actions outside the scheme when they cost
+// points), with the counts and ratio bar passed in as `details`. The chips say
+// the same as the step cards in the summary below.
+function scoreCard(data, details = '') {
   const score = data.score;
-  if (!score) return '';
+  if (!score) return `<div class="score-card no-score">${details}</div>`;
   const s = S();
   const groups = summaryGroups(data);
   const chips = SCORE_GROUPS
@@ -1509,7 +1530,8 @@ function scoreCard(data) {
   if (data.arrest) notes.push(s.scoreArrest);
   return `<div class="score-card">
     <div class="score-total"><span class="score-label">${s.score}</span><span class="score-num">${score.total}</span><span class="score-max">${s.scoreOutOf(score.max)}</span></div>
-    <div class="score-parts"><div class="score-chips">${chips}</div><div class="score-note">${notes.map(escapeHtml).join(' ')}</div></div>
+    <div class="score-parts"><div class="score-chips">${chips}</div>${details}</div>
+    <div class="score-note">${notes.map(escapeHtml).join(' ')}</div>
   </div>`;
 }
 
