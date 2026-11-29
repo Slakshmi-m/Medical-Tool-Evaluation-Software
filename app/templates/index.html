@@ -1637,10 +1637,13 @@ function summaryGroups(data) {
       && !log.some(r => r.action === e.action && r.status === 'stop' && r.detail === e.detail));
   log.forEach((e, row) => {
     if (ORGANIZING_ACTIONS.has(e.action)) return;
+    // An NPC's own line for an order: the order line above already counts it
+    if (e.executes_order_at !== undefined) return;
     const g = groups[e.time_s >= arrestTime ? 'resuscitation' : e.step || 'other'];
     const label = summaryActionLabel(e);
     const time = formatTime(e.time_s);
-    const detail = e.detail || '';
+    // An order line ("Kim -> PVK | Anlage links") counts with the ordered action's detail
+    const detail = (e.delegated_to ? e.delegated_detail : e.detail) || '';
     const treatment = TREATMENT_ACTIONS.has(e.action);
     if (e.status === 'cancel' || e.status === 'abbrechen') {
       g.cancelled.push(s.atTime(label, time) + (detail ? `: ${detail}` : ''));
@@ -1695,9 +1698,9 @@ function summarySession(data, log) {
     facts.push(s.logEndsAt(formatTime(Math.max(...log.map(e => e.time_s)))));
   }
   if (header.Entscheidung) facts.push(s.decision(escapeHtml(header.Entscheidung)));
-  const assignments = log.filter(e => e.action === 'call_staff' && e.status === 'start' && /^\S+ -> (?!Antwort:)/.test(e.detail || ''));
+  const assignments = log.filter(e => e.status === 'start' && e.delegated_to);
   if (assignments.length > 0) {
-    const names = [...new Set(assignments.map(e => e.detail.split(' ->')[0]))].map(escapeHtml);
+    const names = [...new Set(assignments.map(e => e.delegated_to))].map(escapeHtml);
     facts.push(s.tasksAssigned(assignments.length, joinWithAnd(names)));
   }
   const patientTalk = log.filter(e => e.action === 'patient_talk');

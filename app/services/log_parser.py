@@ -123,6 +123,17 @@ LINE_RE = re.compile(
 # PDF-extracted text (see reassemble_wrapped_lines).
 ENTRY_START_RE = re.compile(r"^\s*\d{1,2}:\d{2}:\d{2}\s*\|\s*\d{1,3}:\d{2}\s*\|")
 
+# An order to an NPC: "NPC beauftragen | Start | Kim -> PVK | Anlage links".
+# The part after the status column names the NPC, the ordered action and its detail.
+NPC_ORDER_RE = re.compile(
+    r"^(?P<npc>[^|>]+?)\s*->\s*(?P<action>[^|]+?)\s*(?:\|\s*(?P<detail>.*))?$"
+)
+# Orders that are not an action, e.g. "Sascha -> Antwort: Ja" (a reply to an NPC)
+NON_ACTION_ORDER_PREFIXES = ("antwort",)
+# How long after an order the NPC's own line for it may follow. In the logs
+# it is the same second or the next one.
+ORDER_EXECUTION_WINDOW_S = 5
+
 SECTION_END_MARKERS = ("vital log", "patient talk log", "voice control log", "vital-log")
 
 GCS_RESULT_RE = re.compile(r"GCS\s*(\d+)", re.IGNORECASE)
@@ -231,26 +242,75 @@ def parse_action_log(raw_text: str) -> list[dict]:
             "status": m.group("status_raw").lower(),
             "detail": detail,
         }
-        gcs = GCS_RESULT_RE.search(detail)
+        result_text = detail
+        order = _npc_order(action_code, detail)
+        if order:
+            npc, ordered_raw, result_text = order
+            event["action"] = _disambiguate_generic_action(
+                normalize_action(ordered_raw), ordered_raw, result_text
+            )
+            event["delegated_to"] = npc
+            event["delegated_action_raw"] = ordered_raw
+            event["delegated_detail"] = result_text
+        gcs = GCS_RESULT_RE.search(result_text)
         if gcs:
             event["result_gcs"] = int(gcs.group(1))
-        bz = BZ_RESULT_RE.search(detail)
+        bz = BZ_RESULT_RE.search(result_text)
         if bz:
             event["result_bz_mgdl"] = float(bz.group(1).replace(",", "."))
-        flow = OXYGEN_FLOW_RE.search(detail)
+        flow = OXYGEN_FLOW_RE.search(result_text)
         if flow:
             event["result_oxygen_flow_lmin"] = float(flow.group(1).replace(",", "."))
-        dose = DOSE_MG_RE.search(detail)
+        dose = DOSE_MG_RE.search(result_text)
         if dose:
             event["result_dose_mg"] = float(dose.group(1).replace(",", "."))
-        volume = VOLUME_ML_RE.search(detail)
+        volume = VOLUME_ML_RE.search(result_text)
         if volume:
             event["result_volume_ml"] = float(volume.group(1).replace(",", "."))
         events.append(event)
 
     events.sort(key=lambda e: e["time_s"])
     _carry_forward_disambiguation(events)
+    _link_order_executions(events)
     return events
+
+
+def _npc_order(action_code: str, detail: str) -> tuple[str, str, str] | None:
+    """(npc, ordered action as logged, its detail) for an order to an NPC, else
+    None. Dr. Adams judges an ordered action like one the student did himself
+    and writes his comment on the order line (e.g. "Kim -> PVK": "sollte
+    grundsätzlich unter C erfolgen"), so the order line is evaluated as that
+    action. Calling an NPC ("NPC rufen: Pflege") and replies stay call_staff."""
+    if action_code != "call_staff":
+        return None
+    m = NPC_ORDER_RE.match(detail)
+    if not m:
+        return None
+    ordered_raw = m.group("action").strip()
+    if ordered_raw.lower().startswith(NON_ACTION_ORDER_PREFIXES):
+        return None
+    return m.group("npc").strip(), ordered_raw, (m.group("detail") or "").strip()
+
+
+def _link_order_executions(events: list[dict]) -> None:
+    """In newer logs the NPC's own line follows each order ("Kim | PVK | Start"
+    right after "Kim -> PVK"). That line is the same action, already judged on
+    the order line, so it is marked to be left out of the rules: one action,
+    one verdict. Mutates events in place."""
+    for i, order in enumerate(events):
+        if "delegated_to" not in order:
+            continue
+        for e in events[i + 1 :]:
+            if e["time_s"] - order["time_s"] > ORDER_EXECUTION_WINDOW_S:
+                break
+            if (
+                e["status"] == "start"
+                and e["actor"] == order["delegated_to"]
+                and e["action_raw"].lower() == order["delegated_action_raw"].lower()
+                and "executes_order_at" not in e
+            ):
+                e["executes_order_at"] = order["time_s"]
+                break
 
 
 _GENERIC_FALLBACK_SUFFIX = "_unspecified"

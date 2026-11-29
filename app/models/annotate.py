@@ -76,6 +76,10 @@ def build_annotated_log(
 
     annotated = []
     for i, e in enumerate(events):
+        if "executes_order_at" in e:
+            # the NPC carrying out an order: judged on the order line above
+            annotated.append({**e, "feedback": None, "feedback_code": None})
+            continue
         key = (e["action"], e["time_s"])
         notes = list(findings_by_event.get(key, []))
         if i == 0 and unresolved_findings:

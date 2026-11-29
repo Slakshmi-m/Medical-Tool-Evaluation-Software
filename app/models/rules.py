@@ -506,6 +506,8 @@ def evaluate(
     rules (app/models/resuscitation.py) validate what the student does.
     """
     findings = []
+    # An NPC's own line for an order is the same action, already on the order line
+    events = [e for e in events if "executes_order_at" not in e]
     arrest = detect_arrest(events, vital_log)
     if arrest:
         scenario_events = [e for e in events if e["time_s"] < arrest["time_s"]]
