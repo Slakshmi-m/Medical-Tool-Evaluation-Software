@@ -47,11 +47,13 @@ class TestArrestAndVitalNotice(unittest.TestCase):
     def test_arrest_is_none_for_a_normal_log(self):
         self.assertIsNone(self.evaluate(NO_VITALS_LOG)["arrest"])
 
-    def test_include_score_works_with_arrest_findings(self):
-        response = self.client.post(
-            "/evaluate/raw?include_score=true", json={"scenario_id": "hemorrhage_l3", "raw_log": ARREST_LOG})
-        self.assertEqual(response.status_code, 200)
-        self.assertIn("overall_score", response.get_json())
+    def test_arrest_findings_are_scored_under_the_resuscitation(self):
+        data = self.evaluate(ARREST_LOG)
+        arrest_time = data["arrest"]["time_s"]
+        for f in data["findings"]:
+            if f.get("on_marker") or (f["time_s"] is not None and f["time_s"] >= arrest_time):
+                self.assertEqual(f["group"], "resuscitation")
+        self.assertGreater(data["score"]["groups"]["resuscitation"]["findings"], 0)
 
 
 if __name__ == "__main__":

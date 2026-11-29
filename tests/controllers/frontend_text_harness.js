@@ -5,6 +5,7 @@
 //
 // Prints JSON: the message ids the page has sentences for; per result the counts,
 // the Student Summary HTML and per row the displayed feedback, color and filter;
+// the score card and the points to review in their numbered order;
 // per message its displayed sentence.
 const fs = require('fs');
 const vm = require('vm');
@@ -68,6 +69,8 @@ const output = vm.runInContext(`
         filter_categories: log.map(e => categoryFor(e)),
         arrest_rows: log.filter(e => e.action === 'cardiac_arrest').map(e => ({ ...e, ...arrestRowDisplay(e, data.arrest) })),
         report_lang: wordReportData(data).lang,
+        score_card: scoreCard(data),
+        review: reviewOrder(data.findings || []).map(f => ({ number: f.number, group: f.group, row: findingRow(log, f) })),
       };
     }),
     messages: (__input.messages || []).map(m => messagesText([m])),

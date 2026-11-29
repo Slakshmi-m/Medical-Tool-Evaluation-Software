@@ -76,6 +76,10 @@ def build_annotated_log(
 
     annotated = []
     for i, e in enumerate(events):
+        if "executes_order_at" in e:
+            # the NPC carrying out an order: judged on the order line above
+            annotated.append({**e, "feedback": None, "feedback_code": None})
+            continue
         key = (e["action"], e["time_s"])
         notes = list(findings_by_event.get(key, []))
         if i == 0 and unresolved_findings:
@@ -230,6 +234,12 @@ def add_feedback_categories(annotated_log: list[dict]) -> list[dict]:
     """Give every row its 'category' (see feedback_category). Run last, once all
     rows (patient talk, arrest marker) are in."""
     return [{**e, "category": feedback_category(e.get("feedback"))} for e in annotated_log]
+
+
+def add_abcde_steps(annotated_log: list[dict], abcde_map: dict) -> list[dict]:
+    """Give every row its ABCDE 'step' (A-E) from the scenario's map, or None for
+    actions the map has no letter for (patient talk, call_staff, ultrasound ...)."""
+    return [{**e, "step": abcde_map.get(e.get("action"))} for e in annotated_log]
 
 
 ## To merge the Patient Talk Log into the annotated log ##

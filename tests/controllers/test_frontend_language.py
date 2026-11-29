@@ -5,6 +5,7 @@ in Node (see frontend_text_harness.js) on the evaluation results of every log
 in data/clean_logs. They are skipped where Node isn't installed.
 """
 
+import html
 import json
 import re
 import shutil
@@ -104,6 +105,108 @@ class TestFrontendLanguage(_PageScriptCase):
                 text = _strip_tags(result["summary"])
                 self.assertIn("Zusammenfassung", text)
                 self.assertIsNone(ENGLISH.search(text), ENGLISH.search(text) and text)
+                card = _strip_tags(result["score_card"])
+                self.assertIsNone(ENGLISH.search(card), card)
+
+    def test_summary_has_one_card_per_abcde_step_in_order(self):
+        for lang in ("de", "en"):
+            out = self._run(lang, results=self.results)
+            for path, data, result in zip(CLEAN_LOGS, self.results, out["results"], strict=True):
+                with self.subTest(lang=lang, log=path.name):
+                    groups = re.findall(
+                        r'<section class="step-card [^"]*" data-group="(\w+)"', result["summary"]
+                    )
+                    self.assertEqual(groups[:5], list("ABCDE"))
+                    self.assertEqual(
+                        groups[5:], [g for g in ("resuscitation", "other") if g in groups[5:]]
+                    )
+                    self.assertEqual("resuscitation" in groups, bool(data["arrest"]))
+
+    def test_board_keeps_what_the_old_sections_listed(self):
+        """Every result, cancellation and warning in the log, and every finding,
+        still shows up somewhere on the board."""
+        out = self._run("de", results=self.results)
+        for path, data, result in zip(CLEAN_LOGS, self.results, out["results"], strict=True):
+            summary = result["summary"]
+            for e in data["annotated_log"]:
+                if e["action"] in (
+                    "patient_talk",
+                    "cardiac_arrest",
+                    "call_staff",
+                    "equipment_fetch",
+                ) or not e.get("detail"):
+                    continue
+                if e["status"] in ("stop", "cancel", "abbrechen", "warning"):
+                    with self.subTest(log=path.name, row=e["time_s"], action=e["action"]):
+                        self.assertIn(html.escape(e["detail"], quote=False), summary)
+            numbers = re.findall(r'<span class="review-number">(\d+)</span>', summary)
+            self.assertEqual(len(numbers), len(data["findings"]), path.name)
+
+    def test_a_step_with_only_cancelled_actions_counts_as_not_examined(self):
+        out = self._run("de", results=self.results)
+        seen = 0
+        for path, result in zip(CLEAN_LOGS, out["results"], strict=True):
+            cards = re.findall(
+                r'<section class="step-card ([^"]*)" data-group="([A-E])">(.*?)</section>',
+                result["summary"],
+            )
+            for cls, letter, body in cards:
+                chips = re.findall(r'<span class="action-chip ([^"]*)">', body)
+                if chips and "has-findings" not in cls:
+                    with self.subTest(log=path.name, step=letter):
+                        done = any("chip-cancelled" not in c for c in chips)
+                        self.assertEqual(cls, "ok" if done else "not-examined")
+                        seen += not done
+        self.assertGreater(seen, 0)  # the clean logs do have such a step
+
+    def test_points_to_review_are_grouped_and_numbered_in_order(self):
+        order = ["A", "B", "C", "D", "E", "resuscitation", "other"]
+        out = self._run("de", results=self.results)
+        for path, data, result in zip(CLEAN_LOGS, self.results, out["results"], strict=True):
+            with self.subTest(log=path.name):
+                review = result["review"]
+                self.assertEqual(
+                    [r["number"] for r in review], list(range(1, len(data["findings"]) + 1))
+                )
+                ranks = [order.index(r["group"]) for r in review]
+                self.assertEqual(ranks, sorted(ranks))  # grouped, A first
+                self.assertEqual(
+                    {r["group"] for r in review}, {f["group"] for f in data["findings"]}
+                )
+                shown = re.findall(r'<span class="review-number">(\d+)</span>', result["summary"])
+                self.assertEqual([int(n) for n in shown], [r["number"] for r in review])
+
+    def test_every_numbered_finding_with_a_time_points_at_its_flagged_row(self):
+        out = self._run("de", results=self.results)
+        for path, data, result in zip(CLEAN_LOGS, self.results, out["results"], strict=True):
+            log = data["annotated_log"]
+            for r in result["review"]:
+                with self.subTest(log=path.name, number=r["number"]):
+                    if r["row"] == -1:
+                        continue  # an omission has no row, so no timeline mark
+                    row = log[r["row"]]
+                    self.assertTrue(
+                        row["action"] == "cardiac_arrest" or row["category"] == "flagged", row
+                    )
+
+    def test_score_card_shows_the_total_and_every_step(self):
+        out = self._run("de", results=self.results)
+        for path, data, result in zip(CLEAN_LOGS, self.results, out["results"], strict=True):
+            with self.subTest(log=path.name):
+                card = result["score_card"]
+                self.assertIn(f'<span class="score-num">{data["score"]["total"]}</span>', card)
+                for letter in "ABCDE":
+                    self.assertIn(f"<strong>{letter} – ", card)
+                # the chip for a step says the same as its card below
+                for letter in "ABCDE":
+                    chip = re.search(
+                        rf'<span class="score-chip ([^"]*)"[^>]*><strong>{letter} –', card
+                    ).group(1)
+                    step = re.search(
+                        rf'<section class="step-card ([^"]*)" data-group="{letter}"',
+                        result["summary"],
+                    ).group(1)
+                    self.assertEqual(chip, step, letter)
 
     def test_every_backend_message_has_a_sentence_in_both_languages(self):
         backend = backend_message_ids()

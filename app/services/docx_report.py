@@ -79,7 +79,10 @@ def build_report_docx(result: dict, generated_at: datetime | None = None) -> byt
     doc.add_heading(labels["title"], level=1)
     scenario = result.get("scenario") or result.get("scenario_id_used") or "?"
     meta = f"{labels['scenario']}: {scenario}  |  {labels['generated']}: {generated_at.strftime(labels['date_format'])}"
-    if result.get("overall_score") is not None:
+    score = result.get("score")
+    if isinstance(score, dict) and "total" in score:
+        meta += f"  |  Score: {score['total']}/{score.get('max', 100)}"
+    elif result.get("overall_score") is not None:
         meta += f"  |  Score: {result['overall_score']}"
     doc.add_paragraph().add_run(meta).font.color.rgb = MUTED
 
