@@ -134,6 +134,7 @@ HEMORRHAGE_L3 = {
             "type": "must_follow_any",
             "action": "ultrasound",
             "after": ["chest_palpation", "abdomen_palpation"],
+            "msg": "must_follow",
         },
     ],
 }
@@ -197,6 +198,7 @@ PE_L2 = {
             "type": "must_follow_any",
             "action": "ultrasound",
             "after": ["chest_palpation", "abdomen_palpation"],
+            "msg": "must_follow",
         },
     ],
 }
@@ -250,6 +252,11 @@ HYPOGLYCEMIA_L1 = {
         "ultrasound": "correct but not strictly required in this scenario",
     },
     "special_rules": [],
+    # Dr. Adams, Hypoglykämie Test 1 log, 7:46: "G5 zu gering dosiert besser G10, G20
+    # oder G40 (8-16g Glucose sollen initial gegeben werden bei hypoglykämie
+    # eines erwachsenen)". Not encoded: an upper limit - he called 100 ml of G40
+    # "viel" in Test 2 but "korrekt" in Test 1, and 500 ml of G20 "korrekt".
+    "glucose_infusion_check": {"min_concentration_pct": 10},
     "low_bg_route_check": {
         "trigger_action": "blood_glucose_measurement",
         "trigger_below": 40,
@@ -363,7 +370,30 @@ MYOCARDIAL_INFARCTION_L2 = {
     },
     "contraindicated_actions": {},
     "low_value_actions": {},
-    "special_rules": [],
+    "special_rules": [
+        # Dr. Adams, Myokardinfarkt log, 3:13: "sollte aber erst erfolgen nach der
+        # Basismonitoring (EKG, RR, Spo2)"
+        {
+            "type": "must_follow_any",
+            "action": "ecg_12lead",
+            "after": ["monitoring", "ecg_3lead", "bp_cuff", "pulse_ox"],
+            "msg": "ecg12_after_basic_monitoring",
+        },
+        # Dr. Adams, Myokardinfarkt log, 9:36: "sollte aber vor der Gabe von blutverdünnenden
+        # Medikamenten wie ASS" (the neurological exam)
+        {
+            "type": "must_follow_any",
+            "action": "aspirin",
+            "after": ["neuro_exam"],
+            "msg": "neuro_exam_before_anticoagulant",
+        },
+    ],
+    # Dr. Adams, Myokardinfarkt log, 5:41: "Falsch, Sauerstoffgabe bei SpO2 über 90% sollte
+    # beim Akuten Coronarsyndrom nicht erfolgen"
+    "oxygen_not_indicated_above_spo2": 90,
+    # Dr. Adams, Myokardinfarkt log, 8:39: "Korrekt, Dosierung falsch, ASS 250mg als
+    # Kautablette oder intravenös" (500 mg had been given)
+    "max_dose_mg": {"aspirin": 250},
 }
 
 # --------------------------------------------------------------------------

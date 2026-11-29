@@ -741,7 +741,7 @@ const STRINGS = {
     sections: { overview: 'Overview' },
     findingLabels: {
       INCORRECT: 'Incorrect action',
-      WRONG_DOSE: 'Adrenaline dose or repeat interval',
+      WRONG_DOSE: 'Dose or repeat interval',
       OMISSION: 'Omitted action',
       CORRECT_BUT_DELAYED: 'Delayed action',
       CORRECT_BUT_MISORDERED: 'Order of actions',
@@ -841,7 +841,7 @@ const STRINGS = {
     sections: { overview: 'Überblick' },
     findingLabels: {
       INCORRECT: 'Falsche Maßnahme',
-      WRONG_DOSE: 'Adrenalin-Dosis oder Wiederholungsintervall',
+      WRONG_DOSE: 'Dosis oder Wiederholungsintervall',
       OMISSION: 'Ausgelassene Maßnahme',
       CORRECT_BUT_DELAYED: 'Verspätete Maßnahme',
       CORRECT_BUT_MISORDERED: 'Reihenfolge',
@@ -2102,6 +2102,16 @@ const MESSAGES = {
       `the next adrenaline dose was overdue; the last dose was at ${formatTime(p.last_s)}, and a new dose is due every ${interval(p)}`,
     norepinephrine_in_arrest: () => 'norepinephrine is not indicated during CPR, but adrenaline 1 mg every 3-5 min is',
     induction_in_arrest: () => 'no induction drugs are needed during cardiac arrest',
+    // From Dr. Adams' own comments on his annotated logs
+    ecg12_after_basic_monitoring: () =>
+      'the 12-lead ECG came before the basic monitoring (ECG, blood pressure, SpO₂); it belongs after it',
+    neuro_exam_before_anticoagulant: p =>
+      `${actionLabel(p.action)} came before the neurological exam; that exam belongs before blood-thinning drugs such as aspirin`,
+    oxygen_not_indicated: p =>
+      `oxygen was given at an SpO₂ of ${num(p.spo2)} %; in an acute coronary syndrome, no oxygen above ${num(p.limit)} %`,
+    dose_too_high: p => `${actionLabel(p.action)} was given at ${num(p.given_mg)} mg; the dose is ${num(p.max_mg)} mg`,
+    glucose_too_weak: p =>
+      `glucose ${num(p.percent)} % is too weak; G10, G20 or G40 is better, and 8-16 g of glucose should be given at first`,
   },
   de: {
     first_action_missing: p => {
@@ -2160,6 +2170,16 @@ const MESSAGES = {
       `die nächste Adrenalin-Dosis war überfällig; die letzte Dosis wurde bei ${formatTime(p.last_s)} gegeben, fällig ist eine neue alle ${interval(p)}`,
     norepinephrine_in_arrest: () => 'Noradrenalin ist während der CPR nicht indiziert, angezeigt ist Adrenalin 1 mg alle 3-5 min',
     induction_in_arrest: () => 'im Herzstillstand werden keine Narkosemedikamente benötigt',
+    // Aus Dr. Adams' eigenen Kommentaren zu seinen annotierten Logs
+    ecg12_after_basic_monitoring: () =>
+      'das 12-Kanal-EKG erfolgte vor dem Basismonitoring (EKG, Blutdruck, SpO₂); es sollte erst danach erfolgen',
+    neuro_exam_before_anticoagulant: p =>
+      `${actionLabel(p.action)} wurde vor der neurologischen Untersuchung gegeben; diese sollte vor der Gabe blutverdünnender Medikamente wie ASS erfolgen`,
+    oxygen_not_indicated: p =>
+      `Sauerstoff wurde bei einer SpO₂ von ${num(p.spo2)} % gegeben; beim akuten Koronarsyndrom sollte bei einer SpO₂ über ${num(p.limit)} % kein Sauerstoff gegeben werden`,
+    dose_too_high: p => `${actionLabel(p.action)} wurde mit ${num(p.given_mg)} mg gegeben; die Dosis beträgt ${num(p.max_mg)} mg`,
+    glucose_too_weak: p =>
+      `Glukose ${num(p.percent)} % ist zu gering dosiert; besser ist G10, G20 oder G40, initial sollen 8-16 g Glukose gegeben werden`,
   },
 };
 

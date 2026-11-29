@@ -4,6 +4,9 @@ Rule engine:
     CORRECT_NO_ISSUE, CORRECT_BUT_MISORDERED, CORRECT_BUT_DELAYED,
     UNNECESSARY_OR_LOW_PRIORITY, INSUFFICIENT, INCORRECT, OMISSION
 """
+
+import re
+
 from app.models.resuscitation import detect_arrest, evaluate_resuscitation
 from app.models.scenario_config import (
     ABCDE_RANK,
@@ -13,6 +16,8 @@ from app.models.scenario_config import (
     VITAL_RESPONSE_WINDOW_BY_SEVERITY,
     VITAL_THRESHOLDS,
 )
+
+GLUCOSE_PERCENT_RE = re.compile(r"glukose\w*\s+(\d+(?:[.,]\d+)?)\s*%", re.IGNORECASE)
 
 
 def _fmt_time(t):
@@ -312,7 +317,7 @@ def special_rules(events: list[dict], config: dict) -> list[dict]:
                         "action": action,
                         "time_s": first_time[action],
                         "code": "CORRECT_BUT_MISORDERED",
-                        "msg": "must_follow",
+                        "msg": rule.get("msg", "must_follow"),
                         "params": {"action": action, "after": list(after)},
                         "note": f"'{action}' occurred before any of {after}; expected to follow them",
                     }
@@ -443,6 +448,99 @@ def rule_oxygen_flow_adequacy(
     return findings
 
 
+def _is_prepare_row(e: dict) -> bool:
+    return "(vorbereiten)" in (e.get("detail") or "").lower()
+
+
+def _latest_reading_before(vital_log: list[dict] | None, time_s: int) -> dict | None:
+    readings = [r for r in (vital_log or []) if r["time_s"] <= time_s]
+    return max(readings, key=lambda r: r["time_s"]) if readings else None
+
+
+def rule_oxygen_indication(
+    events: list[dict], vital_log: list[dict] | None, config: dict
+) -> list[dict]:
+    """Oxygen given while SpO2 is above the scenario's limit is wrong (Dr.
+    Adams for the acute coronary syndrome: no oxygen above 90 %). Judged on
+    the first oxygen row, against the last Vital Log reading before it; with no
+    reading before it nothing is flagged."""
+    limit = config.get("oxygen_not_indicated_above_spo2")
+    if limit is None:
+        return []
+    first = next((e for e in events if e["action"] == "oxygen" and e["status"] == "start"), None)
+    if first is None:
+        return []
+    reading = _latest_reading_before(vital_log, first["time_s"])
+    if reading is None or reading.get("OXY") is None or reading["OXY"] <= limit:
+        return []
+    return [
+        {
+            "action": "oxygen",
+            "time_s": first["time_s"],
+            "code": "INCORRECT",
+            "msg": "oxygen_not_indicated",
+            "params": {"spo2": reading["OXY"], "limit": limit},
+            "note": f"oxygen was given at SpO2 {reading['OXY']} %, but it should not be given "
+            f"above {limit} % in this scenario",
+        }
+    ]
+
+
+def rule_max_dose(events: list[dict], config: dict) -> list[dict]:
+    """A drug given above the scenario's maximum dose (e.g. ASS 250 mg in the
+    acute coronary syndrome). Each row that gives the drug is checked; rows
+    that only prepare it are not."""
+    findings = []
+    for action, max_mg in config.get("max_dose_mg", {}).items():
+        for e in events:
+            if e["action"] != action or e["status"] != "start" or _is_prepare_row(e):
+                continue
+            given = e.get("result_dose_mg")
+            if given is not None and given > max_mg:
+                findings.append(
+                    {
+                        "action": action,
+                        "time_s": e["time_s"],
+                        "code": "WRONG_DOSE",
+                        "msg": "dose_too_high",
+                        "params": {"action": action, "given_mg": given, "max_mg": max_mg},
+                        "note": f"{action}: {given:g} mg given, the dose is {max_mg:g} mg",
+                    }
+                )
+    return findings
+
+
+def rule_glucose_infusion(events: list[dict], config: dict) -> list[dict]:
+    """Glucose infusions in hypoglycaemia (Dr. Adams): a solution below 10 %
+    (G5) is too weak, better G10, G20 or G40. Each row that gives glucose is
+    checked."""
+    spec = config.get("glucose_infusion_check")
+    if not spec:
+        return []
+    findings = []
+    for e in events:
+        if e["action"] != "infusion" or e["status"] != "start":
+            continue
+        detail = e.get("detail") or ""
+        percent_match = GLUCOSE_PERCENT_RE.search(detail)
+        if not percent_match or "(gabe)" not in detail.lower():
+            continue
+        percent = float(percent_match.group(1).replace(",", "."))
+        if percent < spec["min_concentration_pct"]:
+            findings.append(
+                {
+                    "action": "infusion",
+                    "time_s": e["time_s"],
+                    "code": "INSUFFICIENT",
+                    "msg": "glucose_too_weak",
+                    "params": {"percent": percent, "minimum_pct": spec["min_concentration_pct"]},
+                    "note": f"glucose {percent:g} % is too weak for hypoglycaemia; G10, G20 or G40 is "
+                    "better (8-16 g of glucose initially)",
+                }
+            )
+    return findings
+
+
 def known_actions_for_config(config: dict) -> set:
     """Every action code this scenario's config recognizes in any capacity
     - ABCDE-mapped (including order-exempt None entries), a vital-response
@@ -523,6 +621,9 @@ def evaluate(
         findings += special_rules(scenario_events, config)
         findings += rule_low_bg_route(scenario_events, config)
         findings += rule_oxygen_flow_adequacy(scenario_events, scenario_vitals, config)
+        findings += rule_oxygen_indication(scenario_events, scenario_vitals, config)
+        findings += rule_max_dose(scenario_events, config)
+        findings += rule_glucose_infusion(scenario_events, config)
     findings += evaluate_resuscitation(events, vital_log, arrest)
     findings.sort(key=lambda f: (f["time_s"] is None, f["time_s"]))
     return findings
