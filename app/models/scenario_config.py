@@ -237,6 +237,7 @@ HYPOGLYCEMIA_L1 = {
         "bga_durchführen": None,
         "neuro_exam": "D",
         "ecg_12lead": "C",
+        "oxygen": "B",  # same letter as in every other scenario
     },
     "vital_action_map": {
         "GCS": ["glucose_administration", "infusion"],
@@ -302,6 +303,10 @@ HEALTHY_L1 = {
         "recap": "C",
         "long_bone_palpation": "C",
         "repositioning": None,
+        # Same letters as in every other scenario (R15: the healthy scenario
+        # uses the same rubric)
+        "auscultation": "B",
+        "oxygen": "B",
     },
     "vital_action_map": {
         "OXY": ["oxygen"],
@@ -422,6 +427,7 @@ STROKE_L2 = {
         "neuro_exam": "D",
         "blood_glucose_measurement": "D",
         "temperature_check": "E",
+        "ecg_12lead": "C",  # same letter as in every other scenario
         "call_staff": None,
         "undress_patient": None,
         "equipment_fetch": None,
