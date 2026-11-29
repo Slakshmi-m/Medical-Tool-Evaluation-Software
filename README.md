@@ -1,6 +1,6 @@
 # Medical VR Simulation Evaluation Tool
 
-A Flask application, with a single page frontend served from the same app. Primary output is a **per-action annotated log** - the same inline-comment style the evaluators already use manually not a point based score system. 
+A Flask application, with a single page frontend served from the same app. Primary output is a **per-action annotated log** - the same inline-comment style the evaluators already use manually. A score (100 minus points per finding, grouped by ABCDE step) comes with it as a proposal; the page can hide it with the "Punkte" switch.
 
 ## Architecture
 

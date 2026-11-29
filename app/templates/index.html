@@ -12,6 +12,10 @@
     try { saved = localStorage.getItem('theme'); } catch (e) { /* storage is blocked */ }
     const systemDark = matchMedia('(prefers-color-scheme: dark)').matches;
     document.documentElement.dataset.theme = saved === 'dark' || saved === 'light' ? saved : (systemDark ? 'dark' : 'light');
+    // The points switch: shown unless it was switched off
+    let score = null;
+    try { score = localStorage.getItem('vrEvalScore'); } catch (e) { /* storage is blocked */ }
+    if (score === 'hidden') document.documentElement.dataset.score = 'hidden';
   })();
 </script>
 <style>
@@ -556,6 +560,13 @@
   @media print {
     .theme-toggle { display: none !important; }
   }
+  .toggle-text { font-size: 0.8rem; font-weight: 600; }
+  /* Points switched off: the feedback stays, the score and the points lost go */
+  :root[data-score="hidden"] .score-total,
+  :root[data-score="hidden"] .score-card .score-note,
+  :root[data-score="hidden"] .points-lost,
+  :root[data-score="hidden"] .score-points { display: none; }
+  :root[data-score="hidden"] .score-card { grid-template-columns: minmax(0, 1fr); }
 
   /* Dark theme. Screen only, so printed reports stay light whichever theme is on. */
   @media screen {
@@ -594,6 +605,10 @@
         <button type="button" data-lang="de" lang="de" aria-pressed="false">DE</button>
         <button type="button" data-lang="en" lang="en" aria-pressed="false">EN</button>
       </div>
+      <button type="button" class="theme-toggle" id="scoreToggle" role="switch" aria-checked="true">
+        <span class="toggle-text" data-i18n="scoreSwitch">Points</span>
+        <span class="theme-track" aria-hidden="true"><span class="theme-thumb"></span></span>
+      </button>
       <button class="theme-toggle" id="themeToggle" role="switch" aria-checked="false" aria-label="Dark mode">
         <svg class="theme-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
         <span class="theme-track" aria-hidden="true"><span class="theme-thumb"></span></span>
@@ -675,6 +690,7 @@ const STRINGS = {
     evaluate: 'Evaluate',
     hint: "Scenario is auto-detected from the file's header unless you choose one above.",
     darkMode: 'Dark mode',
+    scoreSwitch: 'Points',
     dropEmptyTitle: 'Drag and drop a session log here',
     dropEmptyDetail: 'or click to browse. Accepts .pdf, .docx or .txt.',
     dropReady: (size, scenario) => `${size}. Ready to evaluate${scenario ? ` as ${scenario}` : ''}. Click or drop to replace it.`,
@@ -775,6 +791,7 @@ const STRINGS = {
     evaluate: 'Auswerten',
     hint: 'Das Szenario wird aus dem Dateikopf erkannt, außer es wird oben eines ausgewählt.',
     darkMode: 'Dunkelmodus',
+    scoreSwitch: 'Punkte',
     dropEmptyTitle: 'Session-Log hierher ziehen und ablegen',
     dropEmptyDetail: 'oder klicken, um eine Datei auszuwählen. Akzeptiert .pdf, .docx oder .txt.',
     dropReady: (size, scenario) => `${size}. Bereit zur Auswertung${scenario ? ` als ${scenario}` : ''}. Zum Ersetzen klicken oder eine andere Datei ablegen.`,
@@ -1298,16 +1315,29 @@ downloadPdfOption.addEventListener('click', () => {
 // The feedback sentences and the summary are written on this page, so they're
 // sent along with the result for the Word report to use. lastResult stays as is.
 function wordReportData(result) {
-  return {
+  const showScore = scoreShown();
+  // The text as the page shows it: without the points while they are switched off
+  const shownText = el => {
+    if (showScore) return el.textContent;
+    const copy = el.cloneNode(true);
+    copy.querySelectorAll('.score-points, .points-lost').forEach(n => n.remove());
+    return copy.textContent;
+  };
+  const data = {
     ...result,
     lang,
     annotated_log: (result.annotated_log || []).map(e => ({ ...e, ...arrestRowDisplay(e, result.arrest), feedback_display: feedbackText(e) })),
     summary_sections: [...output.querySelectorAll('.student-summary section')].map(section => ({
-      title: section.querySelector('h3').textContent,
+      title: shownText(section.querySelector('h3')),
       paragraphs: [...section.querySelectorAll('p')].map(p => p.dataset.text || p.textContent),
-      items: [...section.querySelectorAll('li')].map(li => li.textContent),
+      items: [...section.querySelectorAll('li')].map(shownText),
     })),
   };
+  if (!showScore) {
+    delete data.score;
+    delete data.overall_score;
+  }
+  return data;
 }
 
 downloadDocxOption.addEventListener('click', async () => {
@@ -1557,7 +1587,7 @@ function scoreCard(data, details = '') {
     .map(group => {
       const state = stepState(group, groups[group], score.groups[group]);
       return `<span class="score-chip ${state.cls}" title="${escapeHtml(state.title)}">`
-        + `<strong>${escapeHtml(groupLabel(group))}</strong> ${escapeHtml(state.mark)}</span>`;
+        + `<strong>${escapeHtml(groupLabel(group))}</strong> ${markHtml(state, state.mark)}</span>`;
     })
     .join('');
   const notes = [s.scoreExplained];
@@ -1685,6 +1715,12 @@ function stepState(group, g, totals) {
   return { cls: 'ok', mark: '✓', title: s.groupNoProblems };
 }
 
+// A step's mark; the points lost are hidden while the points switch is off
+function markHtml(state, text) {
+  const cls = state.cls === 'has-findings' ? ' class="score-points"' : '';
+  return `<span${cls}>${escapeHtml(text)}</span>`;
+}
+
 // One line of session facts. The counts and the score are in the cards above.
 function summarySession(data, log) {
   const s = S();
@@ -1745,7 +1781,7 @@ function stepCard(group, g, totals, data) {
   if (g.cancelled.length > 0) parts.push(`<p class="step-detail">${escapeHtml(s.cancelledLine(g.cancelled.join('; ')))}</p>`);
   if (g.warnings.length > 0) parts.push(`<p class="step-detail">${escapeHtml(s.warningLine(g.warnings.join('; ')))}</p>`);
   if (g.findings.length > 0) parts.push(`<ul class="step-findings">${g.findings.map(findingItem).join('')}</ul>`);
-  const mark = state.mark ? ` <span class="step-state" title="${escapeHtml(state.title)}">${escapeHtml(state.mark === '–' ? s.abcdeNotExamined : state.mark)}</span>` : '';
+  const mark = state.mark ? ` <span class="step-state" title="${escapeHtml(state.title)}">${markHtml(state, state.mark === '–' ? s.abcdeNotExamined : state.mark)}</span>` : '';
   return `<section class="step-card ${state.cls}" data-group="${group}"><h3>${escapeHtml(groupLabel(group))}${mark}</h3>`
     + `<div class="summary-body">${parts.join('')}</div></section>`;
 }
@@ -1884,6 +1920,30 @@ themeToggle.addEventListener('click', () => {
 });
 systemDarkTheme.addEventListener('change', (e) => {
   if (!savedTheme()) applyTheme(e.matches ? 'dark' : 'light');
+});
+
+// The points switch. Off hides the score and the points lost on the page, in
+// print and in the Word report; the feedback itself stays. Without storage it
+// still works, but only until the page is reloaded.
+const scoreToggle = document.getElementById('scoreToggle');
+
+function scoreShown() {
+  return document.documentElement.dataset.score !== 'hidden';
+}
+
+function applyScoreShown(shown) {
+  if (shown) delete document.documentElement.dataset.score;
+  else document.documentElement.dataset.score = 'hidden';
+  scoreToggle.setAttribute('aria-checked', String(shown));
+}
+
+applyScoreShown(scoreShown());
+scoreToggle.addEventListener('click', () => {
+  const shown = !scoreShown();
+  applyScoreShown(shown);
+  try {
+    localStorage.setItem('vrEvalScore', shown ? 'shown' : 'hidden');
+  } catch (e) { /* storage is blocked */ }
 });
 
 function formatTime(t) {
