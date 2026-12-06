@@ -1,0 +1,346 @@
+\reportsection{Architecture and Design Decisions}\label{sec:method}
+This section first justifies the central design decision, the choice of a
+rule-based approach instead of a large language model (LLM), and then
+describes the resulting architecture in three views: the static structure
+(Figure~\ref{fig:components}), the dynamic behaviour of an evaluation
+(Figure~\ref{fig:sequence}) and the data model (Figure~\ref{fig:datamodel}).
+The remaining design decisions are summarised with their alternatives in
+Table~\ref{tab:decisions}.
+
+% ------------------------------------------------------------------
+\reportsubsection{Evaluation Approach: Rules Instead of an LLM}\label{sec:llm}
+The project kick-off framed the task as the use of LLMs to evaluate VR
+training sessions automatically~\cite{kickoff}. An LLM-based evaluation was
+therefore the expected starting point and was examined alongside a supervised
+machine-learning (ML) model and a rule-based system. Table~\ref{tab:approach}
+compares the three approaches against the requirements of
+Section~\ref{sec:problem} and the conditions of the project.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}L{8.6cm}ccc@{}}
+\toprule
+\textbf{Criterion} & \textbf{LLM} & \textbf{Supervised ML} & \textbf{Rule-based} \\
+\midrule
+Verdict traceable to a clinical source (Q1)          & $-$ & $-$ & $+$ \\
+Same input yields the same verdict                     & $-$ & $+$ & $+$ \\
+Validatable with eight annotated sessions              & $-$ & $-$ & $\circ$ \\
+Log data remains on the training computer             & $\circ$ & $+$ & $+$ \\
+Handles situations not anticipated in advance          & $+$ & $\circ$ & $-$ \\
+Varied, natural feedback wording                       & $+$ & $-$ & $\circ$ \\
+Effort to add a new piece of clinical knowledge        & $+$ & $-$ & $\circ$ \\
+\bottomrule
+\end{tabular}
+\caption{Comparison of the evaluation approaches ($+$ favourable,
+$\circ$ partly, $-$ unfavourable).}
+\label{tab:approach}
+\end{table}
+
+Four criteria decided against an LLM as the evaluating component. First,
+\emph{traceability} (Q1): feedback on clinical actions must be justifiable to
+the student and to the responsible clinician. An LLM can produce a
+justification, but that justification is generated rather than derived from an
+identifiable source, and plausible but unfounded statements are a known
+property of such models~\cite{ji2023}. Second, \emph{validation}: with eight
+annotated sessions, the error rate of an LLM cannot be estimated reliably, and
+every change of prompt or model version would require a new validation. A rule,
+in contrast, can be checked in isolation by a unit test against the statement
+it encodes. Third, \emph{reproducibility}: two evaluations of the same log
+should yield the same verdicts, which sampled generation does not guarantee.
+Fourth, \emph{data protection and operation}: the logs contain the first names
+of the participants. Sending them to an external provider would mean that
+personal data of students are processed by a third party; a locally hosted
+model would avoid this but is limited by the available hardware and would add
+a large component to a tool that must run without installation (Q3).
+
+The strengths of an LLM lie elsewhere: it copes with unforeseen situations and
+can phrase feedback naturally. The clinical knowledge in this project, however,
+is small, explicit and provided by a single expert, which is the classical
+setting for a knowledge-based system rather than for a learned one. A
+supervised ML model was ruled out for the same data reason as the LLM
+validation: it would need a substantially larger set of annotated sessions
+than the eight available.
+
+The decision does not exclude LLMs from the system, but assigns them a
+different role. The verdict remains rule-based; an LLM could later rephrase
+the structured findings into more varied feedback, propose candidate rules
+from the clinician's free-text comments for expert review, or transcribe team
+communication should audio become usable. In each of these roles, the
+judgement itself stays deterministic and traceable.
+
+% ------------------------------------------------------------------
+\reportsubsection{Architecture Overview}
+The tool follows a layered architecture (Figure~\ref{fig:components}). A
+single-page browser interface communicates with a local Flask
+application~\cite{repo} over HTTP and JSON. Thin controllers handle only the
+HTTP concerns of a request; the services convert between file formats and the
+internal records; the domain layer contains the clinical knowledge, the rules,
+the scoring and the annotation. All dependencies point downwards: the domain
+layer imports neither Flask nor any service, so every rule can be tested
+without a web context. The application is stateless: no evaluation is stored,
+and the Word report is generated from the result that the browser sends back.
+
+\begin{figure}[tbp]
+\centering
+\begin{tikzpicture}[
+  mod/.style={draw=th-purple, thick, rounded corners=2pt, fill=white,
+    minimum height=0.95cm, text width=2.6cm, align=center, inner sep=2pt},
+  band/.style={draw=gray!45, rounded corners=4pt, inner xsep=6pt,
+    inner ysep=5pt},
+  lname/.style={font=\scriptsize\bfseries, anchor=south west, inner sep=1pt},
+  dep/.style={-{Stealth[length=2mm]}, thick, gray!60!black},
+  tt/.style={font=\scriptsize\ttfamily}, sub/.style={font=\tiny}]
+% presentation
+\node[mod, text width=14.4cm, minimum height=0.8cm] (ui) at (7.325,0)
+  {{\scriptsize\ttfamily index.html}\\[-1pt]{\tiny single-page UI: upload,
+   result table, timeline, ABCDE board, DE/EN sentences from message ids,
+   print sheet}};
+% controllers
+\foreach \n/\t/\x in {front/{frontend\\GET /}/0, eval/{evaluation\\POST /evaluate/*}/3.05,
+  rep/{report\\/report/docx}/6.1, scen/{scenario\\GET /scenarios}/9.15,
+  health/{health\\GET /health}/12.2}
+  \node[mod, anchor=west] (\n) at (\x,-2.0) {\scriptsize\ttfamily \t};
+% services (columns 1 and 3 stay free for the dependency arrows)
+\foreach \n/\t/\x in {ingest/{*\_ingest\\txt, docx, pdf}/0,
+  parser/{log\_parser\\actions, vitals}/6.1,
+  drep/{docx\_report\\Word export}/12.2}
+  \node[mod, anchor=west] (\n) at (\x,-4.0) {\scriptsize\ttfamily \t};
+% domain
+\foreach \n/\t/\x in {cfg/{scenario\_config\\6 scenarios}/0, rules/{rules\\evaluate()}/3.05,
+  res/{resuscitation\\arrest, CPR}/6.1, score/{scoring\\deductions}/9.15,
+  ann/{annotate\\annotated log}/12.2}
+  \node[mod, anchor=west] (\n) at (\x,-6.0) {\scriptsize\ttfamily \t};
+% bands
+\begin{scope}[on background layer]
+  \node[band, fill=th-orange!6, fit=(ui)] (bui) {};
+  \node[band, fill=th-purple!5, fit=(front)(health)] (bctl) {};
+  \node[band, fill=th-purple!5, fit=(ingest)(drep)] (bsrv) {};
+  \node[band, fill=th-red!5, fit=(cfg)(ann)] (bdom) {};
+  \node[draw=th-purple!70, dashed, rounded corners=6pt, inner sep=7pt,
+    fit=(bctl)(bdom)(bsrv)] (proc) {};
+\end{scope}
+\foreach \b/\t in {bui/Presentation, bctl/Controllers, bsrv/Services, bdom/Domain}
+  \node[font=\scriptsize\bfseries, rotate=-90, anchor=south] at ($(\b.east)+(0.3,0)$) {\t};
+\node[font=\scriptsize, anchor=north east, align=right, text=th-purple]
+  at (proc.south east) {local process on 127.0.0.1: \texttt{launcher.py} +
+  waitress, packaged by PyInstaller as \texttt{VR-Bewertung.exe}};
+% dependencies
+\draw[dep, {Stealth[length=2mm]}-{Stealth[length=2mm]}] ([xshift=3cm]bui.south) --
+  node[right, font=\scriptsize, pos=0.4] {HTTP + JSON} ([xshift=3cm]bui.south |- bctl.north);
+\draw[dep] (eval.south) -- node[right, font=\tiny, align=left, pos=0.55]
+  {evaluate,\\score,\\annotate} (rules.north);
+\draw[dep] ([xshift=-0.6cm]eval.south) -- (ingest.north east);
+\draw[dep] ([xshift=0.6cm]eval.south) -- (parser.north west);
+\draw[dep] (rep.south) -- (drep.north west);
+\draw[dep] (drep.south) -- (ann.north);
+\draw[dep] (rules.west) -- (cfg.east);
+\draw[dep] (rules.east) -- (res.west);
+\end{tikzpicture}
+\caption{Static structure as a layered component view (main dependencies).
+Arrows denote ``uses''; all dependencies point downwards, and the domain layer
+depends on no other layer. The three ingest modules share one interface,
+\texttt{extract\_text}.}
+\label{fig:components}
+\end{figure}
+
+% ------------------------------------------------------------------
+\reportsubsection{Processing Sequence}
+Figure~\ref{fig:sequence} shows the evaluation of an uploaded log. The
+controller extracts the text (\texttt{.txt} in UTF-8 or UTF-16,
+\texttt{.docx}, \texttt{.pdf}) and parses the header to identify the scenario,
+unless the user has selected one. The parser splits each action line into its
+fields, maps the German action text to a canonical action code and extracts
+results such as GCS, blood glucose, oxygen flow, dose and volume from the
+detail field; vital signs and patient utterances are parsed from their own
+sections. An order to an NPC (\texttt{NPC beauftragen | Kim -> PVK}) is
+represented as the ordered action on the line of the order, and the subsequent
+execution line of the NPC is excluded from the rules.
+
+\begin{figure}[tbp]
+\centering
+\begin{tikzpicture}[
+  head/.style={draw=th-purple, thick, rounded corners=2pt, fill=th-purple!6,
+    font=\scriptsize, align=center, minimum height=0.85cm, text width=1.95cm,
+    inner sep=2pt},
+  life/.style={dashed, gray!70},
+  act/.style={draw=th-purple, fill=th-purple!15, minimum width=0.16cm, inner sep=0},
+  msg/.style={-{Stealth[length=1.8mm]}, thick},
+  ret/.style={-{Stealth[length=1.8mm]}, dashed, gray!70!black},
+  lab/.style={font=\tiny, fill=white, inner sep=0.6pt}]
+\foreach \n/\t/\x in {U/{User}/0, B/{Browser\\\texttt{index.html}}/2.45,
+  C/{\texttt{evaluation}\\controller}/5.0, S/{\texttt{ingest},\\\texttt{log\_parser}}/7.55,
+  K/{\texttt{scenario\_}\\\texttt{config}}/10.0, R/{\texttt{rules},\\\texttt{resuscitation}}/12.45,
+  A/{\texttt{scoring},\\\texttt{annotate}}/14.9}{
+  \node[head] (\n) at (\x,0) {\t};
+  \draw[life] (\n.south) -- (\x,-10.9);
+}
+\node[act, minimum height=7.95cm, anchor=north] at (5.0,-1.45) {};
+\newcommand{\call}[4]{\draw[msg] (#1,#3) -- node[lab, above=1pt] {#4} (#2,#3);}
+\newcommand{\back}[4]{\draw[ret] (#1,#3) -- node[lab, above=1pt] {#4} (#2,#3);}
+\call{0.08}{2.37}{-1.0}{drop log file}
+\call{2.53}{4.92}{-1.45}{POST /evaluate/txt}
+\call{5.08}{7.55}{-2.0}{\texttt{extract\_text(bytes)}}
+\back{7.55}{5.08}{-2.45}{raw text}
+\call{5.08}{7.55}{-3.0}{\texttt{detect\_scenario\_id}}
+\back{7.55}{5.08}{-3.45}{scenario id}
+\call{5.08}{10.0}{-4.0}{\texttt{get\_scenario(id)}}
+\back{10.0}{5.08}{-4.45}{config}
+\call{5.08}{7.55}{-5.0}{\texttt{parse\_action/vital/talk\_log}}
+\back{7.55}{5.08}{-5.45}{events, vitals, talk}
+\call{5.08}{12.45}{-6.0}{\texttt{evaluate(events, config, vitals, talk)}}
+\node[draw=gray!60, fill=white, font=\tiny, align=left, text width=3.0cm,
+  anchor=north] at (12.45,-6.15) {detect arrest; scenario rules before,\\
+  resuscitation rules from the arrest on};
+\back{12.45}{5.08}{-7.55}{findings}
+\call{5.08}{14.9}{-8.1}{\texttt{score\_findings}, \texttt{build\_annotated\_log}}
+\back{14.9}{5.08}{-8.55}{score, annotated log}
+\back{4.92}{2.53}{-9.3}{JSON: entries, msg ids + params}
+\draw[msg] (2.53,-9.7) -- ++(0.5,0) -- ++(0,-0.38) -- (2.53,-10.08);
+\node[lab, anchor=west] at (3.1,-9.89) {render sentences (DE/EN)};
+\back{2.37}{0.08}{-10.55}{annotated log, score}
+\end{tikzpicture}
+\caption{Sequence of an evaluation request (UML sequence diagram). The optional
+Word export is a second, stateless request (\texttt{POST /report/docx}) in
+which the browser sends the displayed result back.}
+\label{fig:sequence}
+\end{figure}
+
+The function \texttt{evaluate} composes independent rules. If the vital signs
+indicate a cardiac arrest, the scenario rules see only the events before it,
+and the resuscitation rules judge the events from the arrest onwards, since
+the resuscitation algorithm then supersedes the scenario's treatment logic.
+The generic rules check the first action (R1), the ABCDE order between
+consecutive first occurrences of mapped actions, contraindicated and low-value
+actions, and the timeliness of the reaction to abnormal vital signs. Scenario
+rules add, among others, a minimum oxygen flow of 12\,L/min for a critically
+ill patient, the indication for oxygen in myocardial infarction, a maximum
+aspirin dose and a minimum glucose concentration in hypoglycaemia. Six
+scenarios are configured: haemorrhage, pulmonary embolism, hypoglycaemia, a
+healthy patient, myocardial infarction and stroke.
+
+% ------------------------------------------------------------------
+\reportsubsection{Data Model}
+The implementation passes plain dictionaries between functions instead of
+class instances; Figure~\ref{fig:datamodel} shows their implicit schema as a
+UML class diagram. An \emph{Event} is one parsed action line. The rules derive
+\emph{Findings} from the events, the vital-sign readings and the
+\emph{ScenarioConfig}; each finding carries a reason code, a message
+identifier with parameters, and the ABCDE group used for scoring. The
+\emph{AnnotatedEntry} combines an event with its findings and is the unit
+shown to the student. The reason code determines the verdict:
+\texttt{CORRECT\_BUT\_MISORDERED}, \texttt{CORRECT\_BUT\_DELAYED} and
+\texttt{UNNECESSARY\_OR\_LOW\_PRIORITY} yield \emph{korrekt} with a note, all
+other findings yield \emph{falsch}, and an event without findings is
+\emph{korrekt}.
+
+\begin{figure}[tbp]
+\centering
+\begin{tikzpicture}[
+  cls/.style={draw=th-purple, thick, fill=white, rectangle split,
+    rectangle split parts=2, rectangle split part fill={th-purple!10,white},
+    align=left, font=\tiny, inner sep=3pt, anchor=north west},
+  rel/.style={thick, gray!60!black},
+  uses/.style={-{Stealth[length=1.8mm]}, dashed, gray!60!black},
+  mult/.style={font=\tiny, inner sep=1pt}]
+\node[cls, text width=3.9cm] (ev) at (0,0)
+ {\centering\scriptsize\textbf{Event}\\[-1pt]{\tiny\guillemotleft record\guillemotright}
+  \nodepart{two}
+  time\_s : int\\ actor : str\\ action : ActionCode\\ action\_raw : str\\
+  status : str\\ detail : str\\ result\_dose\_mg, \dots : float [0..1]\\
+  delegated\_to : str [0..1]\\ executes\_order\_at : int [0..1]};
+\node[cls, text width=2.9cm] (vi) at (5.4,0)
+ {\centering\scriptsize\textbf{VitalReading}\\[-1pt]{\tiny\guillemotleft record\guillemotright}
+  \nodepart{two}
+  time\_s : int\\ GCS, HR, RR : int\\ OXY : int\\ SYS, DIA, MEAN : int};
+\node[cls, text width=5.6cm] (cf) at (9.6,0)
+ {\centering\scriptsize\textbf{ScenarioConfig}\\[-1pt]{\tiny\guillemotleft record\guillemotright}
+  \nodepart{two}
+  scenario\_id : str\\ abcde\_map : ActionCode $\rightarrow$ \{A,\dots,E\}\\
+  expected\_first\_actions : ActionCode[*]\\
+  vital\_action\_map : vital sign $\rightarrow$ ActionCode[*]\\
+  contraindicated\_actions, low\_value\_actions\\
+  special\_rules : rule spec[*]\\ limits (e.g.\ max\_dose\_mg) [0..*]};
+\node[cls, text width=3.9cm] (an) at (0,-4.3)
+ {\centering\scriptsize\textbf{AnnotatedEntry}\\[-1pt]{\tiny\guillemotleft record\guillemotright}
+  \nodepart{two}
+  (fields of Event)\\ feedback\_code : ReasonCode\\ category : str\\
+  step : \{A,\dots,E\} [0..1]};
+\node[cls, text width=3.3cm] (fi) at (5.4,-4.3)
+ {\centering\scriptsize\textbf{Finding}\\[-1pt]{\tiny\guillemotleft record\guillemotright}
+  \nodepart{two}
+  time\_s : int\\ action : ActionCode\\ code : ReasonCode\\
+  msg : str,\ params : dict\\ group : str\\ points : int};
+\node[cls, text width=4.6cm] (rc) at (9.6,-4.3)
+ {\centering\scriptsize\textbf{ReasonCode}\\[-1pt]{\tiny\guillemotleft enumeration\guillemotright}
+  \nodepart{two}
+  CORRECT\_NO\_ISSUE\\ CORRECT\_BUT\_MISORDERED\\ CORRECT\_BUT\_DELAYED\\
+  UNNECESSARY\_OR\_LOW\_PRIORITY\\ INSUFFICIENT, INCORRECT\\ OMISSION, WRONG\_DOSE};
+\node[cls, text width=2.0cm] (sc) at (14.6,-4.3)
+ {\centering\scriptsize\textbf{Score}\\[-1pt]{\tiny\guillemotleft record\guillemotright}
+  \nodepart{two}
+  total : int\\ max : int\\ groups : dict};
+% relations
+\draw[rel] ([xshift=-1cm]an.north) -- node[mult, right, pos=0.15] {1} node[mult, right, pos=0.85] {1}
+  node[mult, left, midway] {annotates} ([xshift=-1cm]an.north |- ev.south);
+\draw[rel, {Diamond[fill=gray!60!black, length=2.6mm]}-] ([yshift=-1.4cm]an.north east) --
+  node[mult, above] {messages} node[mult, below, pos=0.85] {0..*} ([yshift=-1.4cm]fi.north west);
+\draw[rel, -{Stealth[length=1.8mm]}] ([yshift=-1.4cm]fi.north east) --
+  node[mult, above] {code} ([yshift=-1.4cm]rc.north west);
+\draw[rel, {Diamond[open, fill=white, length=2.6mm]}-] (sc.south) -- (sc.south |- 0,-7.1) -|
+  node[mult, above, pos=0.25] {deducts} node[mult, right, pos=0.93] {0..*} (fi.south);
+\draw[uses] ([xshift=-0.6cm]fi.north) -- node[mult, fill=white, pos=0.45] {\guillemotleft derived by evaluate\guillemotright} (ev.south east);
+\draw[uses] (fi.north) -- (vi.south);
+\draw[uses] ([xshift=0.6cm]fi.north) -- (cf.south west);
+\end{tikzpicture}
+\caption{Data model as a UML class diagram. The records are dictionaries in
+the code; \texttt{ActionCode} is the canonical action identifier produced by
+the parser. Dashed arrows: the findings are derived by \texttt{evaluate} from
+events, vital signs and the scenario configuration.}
+\label{fig:datamodel}
+\end{figure}
+
+% ------------------------------------------------------------------
+\reportsubsection{Further Design Decisions}
+Table~\ref{tab:decisions} lists the remaining decisions with the alternatives
+that were considered.
+
+\begin{table}[tb]
+\centering\footnotesize
+\begin{tabular}{@{}L{2.2cm} L{3.4cm} L{3.3cm} L{7.2cm}@{}}
+\toprule
+\textbf{Decision} & \textbf{Chosen} & \textbf{Alternatives} & \textbf{Rationale} \\
+\midrule
+Data source & Exported action log & Video, audio & The video shows the room rather than the simulation; the audio was of insufficient quality, and orders to NPCs are already logged \\
+Delivery & Local web application, packaged as a single executable & Hosted web service, desktop GUI, command-line tool & Runs without installation (Q3); the logs never leave the training computer; the browser interface and its print function are familiar to the staff; the existing Flask code base could be reused \\
+Rule structure & Independent functions over plain records, composed by \texttt{evaluate} & Rule engine with inference, rule classes & The rules do not chain, so an inference engine adds a dependency without benefit; each function can be tested in isolation and added without touching others \\
+Clinical knowledge & One Python dictionary per scenario, with the source quotation next to the value & YAML/JSON files, domain-specific language & Validated by the test suite and versioned with the code; editing by a non-developer is not yet needed, so the migration to data files is deferred (Q4) \\
+Feedback language & Message identifier and parameters, rendered in the browser & German sentences generated on the server & Language switch without re-evaluation; the domain layer stays language-neutral; the Word report reuses the displayed sentences \\
+State & Stateless, no persistence & Database of sessions & No personal data is stored; the Word report is built from the result the browser returns \\
+NPC orders & Judged on the order line & Judged on the execution line & The clinician comments on the order line, and a single verdict per order avoids double counting \\
+Cardiac arrest & Scenario rules before, resuscitation rules after the arrest & One rule set for the whole session & After an arrest the resuscitation algorithm supersedes the scenario's treatment goals \\
+\bottomrule
+\end{tabular}
+\caption{Design decisions, alternatives considered and rationale (the
+evaluation approach is discussed in Section~\ref{sec:llm}).}
+\label{tab:decisions}
+\end{table}
+
+% ------------------------------------------------------------------
+\reportsubsection{Output, Quality Assurance and Deployment}
+The result is the annotated log: every action is shown with its verdict and,
+if flagged, a German feedback sentence, interleaved with the patient's
+utterances. The results page adds a timeline, filters, a summary board grouped
+by ABCDE step, a German/English toggle, a printable feedback sheet and a Word
+report. A session score is computed as 100 minus a deduction per finding,
+grouped by ABCDE step (15 points for an incorrect action, 10 for an omitted or
+insufficient one, 5 for a late, misordered or wrongly dosed one and 3 for an
+unnecessary one). The deductions are a proposal that the clinician has not yet
+confirmed; the score can therefore be hidden, and it is not used in the
+evaluation.
+
+The code base is covered by 374 automated tests (pytest), which a continuous
+integration pipeline runs together with a static lint check (ruff) on every
+pull request. For the UKK computers, PyInstaller packages the application,
+the production web server waitress and a launcher into a single executable;
+the launcher selects a free local port, starts the server and opens the
+browser (Q3).
