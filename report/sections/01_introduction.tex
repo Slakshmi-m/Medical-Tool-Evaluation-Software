@@ -8,7 +8,19 @@ medical students and physicians with a commercial multiplayer VR simulation in
 which a team assesses and treats a virtual patient. After each session the
 simulation exports a text log that records every action with its timestamp;
 recent export versions additionally contain a table of vital signs sampled
-every 30\,s and the utterances of the virtual patient.
+every 30\,s and the utterances of the virtual patient
+(Figure~\ref{fig:vr}).
+
+\begin{figure}[tb]
+  \centering
+  \screenshot{width=0.6\textwidth}{img/vr_simulation.png}
+  \caption{Scene from the VR simulation used at UKK: the virtual patient with
+    the vital-signs monitor (heart rate, non-invasive blood pressure, SpO$_2$,
+    respiratory rate), a team member and the interaction points (magnifier
+    symbols) through which examinations and measures are selected. Every
+    interaction is written to the exported log that the tool evaluates.}
+  \label{fig:vr}
+\end{figure}
 
 In practice, VR sessions have rarely been evaluated in a structured way. An
 evaluation required a physician to observe the session live and to give verbal

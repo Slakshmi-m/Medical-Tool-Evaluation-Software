@@ -7,3 +7,8 @@
 *.fls
 *.fdb_latexmk
 *.synctex.gz
+
+# Figures stay local like the logo: the repo is text-only (AGENTS.md), and the
+# VR screenshot shows the vendor's software. The figures fall back to a
+# placeholder when a file is missing.
+img/*.png

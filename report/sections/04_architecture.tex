@@ -326,18 +326,89 @@ evaluation approach is discussed in Section~\ref{sec:llm}).}
 \end{table}
 
 % ------------------------------------------------------------------
-\reportsubsection{Output, Quality Assurance and Deployment}
-The result is the annotated log: every action is shown with its verdict and,
-if flagged, a German feedback sentence, interleaved with the patient's
-utterances. The results page adds a timeline, filters, a summary board grouped
-by ABCDE step, a German/English toggle, a printable feedback sheet and a Word
-report. A session score is computed as 100 minus a deduction per finding,
-grouped by ABCDE step (15 points for an incorrect action, 10 for an omitted or
-insufficient one, 5 for a late, misordered or wrongly dosed one and 3 for an
-unnecessary one). The deductions are a proposal that the clinician has not yet
-confirmed; the score can therefore be hidden, and it is not used in the
-evaluation.
+\reportsubsection{User Interface}\label{sec:ui}
+The interface is a single page that the local process serves to the browser.
+Its design follows requirement Q2: the same findings are presented at three
+levels of detail, from a session overview to the individual log line, so that
+a student can move from the overall result to the action that caused it.
+Figures~\ref{fig:ui-overview} to~\ref{fig:ui-report} show the result for the
+myocardial-infarction session of Table~\ref{tab:example}; the interface is
+shown in English for readability, students see German by default.
 
+\paragraph{Upload and overview.} A log is dropped onto the upload field or
+selected from the file system (\texttt{.txt}, \texttt{.docx} or
+\texttt{.pdf}). The scenario is detected from the log header and can be
+overridden in a drop-down list. After the evaluation, a result card
+summarises the session (Figure~\ref{fig:ui-overview}): the session score, one
+chip per ABCDE step with the points deducted in that step, the number of
+evaluated actions per category and their proportion. The score is computed as
+100 minus a deduction per finding (15 points for an incorrect action, 10 for
+an omitted or insufficient one, 5 for a late, misordered or wrongly dosed one
+and 3 for an unnecessary one). The deductions are a proposal that the
+clinician has not yet confirmed; the score can therefore be hidden with the
+\emph{Points} switch, and it is not used in the evaluation. Further switches
+select the language and a light or dark theme.
+
+\begin{figure}[p]
+  \centering
+  \screenshot{width=0.92\textwidth}{img/ui_overview.png}
+  \caption{Upload area and result card. The chips give the deduction per
+    ABCDE step (a tick: no finding; a dash: step not examined); below are the
+    counts per verdict category and their proportions.}
+  \label{fig:ui-overview}
+  \vspace{1.2em}
+  \screenshot{width=0.92\textwidth}{img/ui_summary.png}
+  \caption{Student summary, steps A to C. Green: \emph{korrekt}; yellow:
+    flagged; red: incorrect. Finding 1 is the oxygen administration at an
+    SpO$_2$ of 94\,\%, which the scenario rule for acute coronary syndrome
+    classifies as incorrect.}
+  \label{fig:ui-summary}
+\end{figure}
+
+\paragraph{Student summary.} The summary (Figure~\ref{fig:ui-summary})
+regroups the session by ABCDE step instead of by time. For every step it lists
+the actions performed with their timestamps, coloured by verdict, the results
+and warnings recorded in the log, and the numbered findings, each with its
+category, the feedback sentence and the deduction. The grouping mirrors the
+scheme the student is expected to learn (Section~\ref{sec:clinical}), so that
+gaps in one step are visible at a glance; the numbers link the findings to the
+timeline.
+
+\paragraph{Timeline and annotated log.} The timeline
+(Figure~\ref{fig:ui-table}) places every evaluated action on the session time
+axis, coloured by verdict and numbered like the findings; selecting a mark
+scrolls to the corresponding row. The annotated log below it contains every
+log line with actor, action, status, detail and feedback, interleaved with the
+patient's utterances, and can be filtered by verdict category. It is the most
+detailed level and the one that corresponds directly to the clinician's
+line-level annotations used in Section~\ref{sec:eval}.
+
+\begin{figure}[tbp]
+  \centering
+  \screenshot{width=\textwidth}{img/ui_flagged.png}
+  \caption{Session timeline and annotated log with the filter set to
+    \emph{flagged}: the five findings of the session with their feedback
+    sentences. Without the filter, all 31 actions and the patient's
+    utterances are listed.}
+  \label{fig:ui-table}
+\end{figure}
+
+\paragraph{Export.} The result can be printed or saved as PDF through the
+browser, using a print layout, or downloaded as a Word report that the
+backend generates from the evaluation result (\texttt{docx\_report},
+Figure~\ref{fig:ui-report}). The Word report contains the session header, the
+counts, the student summary and the annotated log, so that it can be handed
+to a student or archived without the tool.
+
+\begin{figure}[tbp]
+  \centering
+  \screenshot{width=0.9\textwidth,page=1,trim=30 50 40 55,clip}{img/ui_word_report.pdf}
+  \caption{First page of the generated Word report for the same session.}
+  \label{fig:ui-report}
+\end{figure}
+
+% ------------------------------------------------------------------
+\reportsubsection{Quality Assurance and Deployment}
 The code base is covered by 374 automated tests (pytest), which a continuous
 integration pipeline runs together with a static lint check (ruff) on every
 pull request. For the UKK computers, PyInstaller packages the application,

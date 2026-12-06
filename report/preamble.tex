@@ -30,6 +30,13 @@
 \usepackage{booktabs}
 \usepackage{array}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+% Screenshot with a thin frame. The image files are kept out of git, so a
+% missing file prints a placeholder instead of breaking the build.
+\newcommand{\screenshot}[2]{%
+  \IfFileExists{#2}%
+    {{\setlength{\fboxsep}{0pt}\fcolorbox{black!25}{white}{\includegraphics[#1]{#2}}}}%
+    {\fbox{\parbox{0.8\textwidth}{\centering\footnotesize\vspace{2em}%
+      Screenshot not available: \texttt{\detokenize{#2}}\vspace{2em}}}}}
 \usepackage{url}
 \usepackage{tikz}
 \usetikzlibrary{positioning,calc,arrows.meta,shapes.geometric,shapes.multipart,fit,backgrounds}
