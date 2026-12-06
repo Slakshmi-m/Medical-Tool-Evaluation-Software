@@ -1,0 +1,61 @@
+\reportsection{System Design}\label{sec:system}
+The tool is a Python/Flask application~\cite{repo}. It accepts the native
+\texttt{.txt} export (UTF-8 or UTF-16) as well as \texttt{.docx} and
+\texttt{.pdf} files. The parser splits each action line (\texttt{hh:mm:ss |
+m:ss | actor | action | status | detail}) into fields, reads results such as
+GCS, blood glucose, oxygen flow, dose and volume from the detail field, and
+also reads the header, the Vital Log and the Patient Talk Log. An order to a
+non-player character (\texttt{NPC beauftragen | Kim -> PVK}) is judged as the
+ordered action, on the line where Dr.~Adams writes his comment.
+
+The scenario comes from the header line \texttt{Patient: <Szenario> (Stufe N)},
+or the user picks it. Six scenarios are configured: hemorrhage (level~3),
+pulmonary embolism, hypoglycaemia, healthy, myocardial infarction and stroke.
+Cardiac arrest and resuscitation are handled for every scenario. Each
+configuration holds an ABCDE map, a map from abnormal vital signs to expected
+reactions, contraindicated and low-value actions, and special rules.
+
+The rules check the first action, the ABCDE order, contraindicated and
+low-value actions, and the reaction to abnormal vital signs. Scenario rules add
+checks such as oxygen flow above 12\,L/min for a critical patient, no oxygen
+above SpO$_2$ 90\,\% in myocardial infarction, at most 250\,mg aspirin, and
+glucose solutions of at least 10\,\% in hypoglycaemia. Each finding carries a
+reason code (misordered, delayed, unnecessary, insufficient, incorrect, wrong
+dose, omitted).
+
+The result is the annotated log: every action is marked ``korrekt'' or gets a
+sentence explaining the flag, and what the patient said appears next to it. A
+score of 100 minus points per finding is grouped by ABCDE step. The points (15
+for a wrong action, 10 for a missing or insufficient one, 5 for a late,
+misordered or wrongly dosed one, 3 for an unnecessary one) are a team proposal
+that Dr.~Adams has not confirmed, and a ``Punkte'' switch hides them. The
+results page has a timeline, filters, an ABCDE summary board, a German/English
+toggle, a printable feedback sheet and a Word report.
+
+For the UKK computers, PyInstaller packs the tool into one file,
+\texttt{VR-Bewertung.exe}. A double click picks a free port, starts the server
+and opens the browser, with no Python installation needed. The code has 374
+automated tests, which pass, and CI runs them with a lint check on every pull
+request.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.35cm and 0.3cm]
+\node[stage] (s1) {Parse\\log};
+\node[stage, right=of s1] (s2) {Detect\\scenario};
+\node[stage, right=of s2] (s3) {Apply\\rules};
+\node[stage, right=of s3] (s4) {Feedback\\+ report};
+
+\node[artifact, below=of s1] (a1) {.txt / .docx /\\.pdf};
+\node[artifact, below=of s3] (a2) {verdicts +\\reason codes};
+\node[artifact, below=of s4] (a3) {page / print /\\Word};
+
+\foreach \a/\b in {s1/s2, s2/s3, s3/s4}
+  \draw[flow] (\a) -- (\b);
+\foreach \s/\a in {s1/a1, s3/a2, s4/a3}
+  \draw[-, gray!60, thin] (\s) -- (\a);
+\end{tikzpicture}
+\caption{Processing pipeline of the tool, from the exported log to the
+annotated feedback.}
+\label{fig:pipeline}
+\end{figure}

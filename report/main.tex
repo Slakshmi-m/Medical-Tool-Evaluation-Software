@@ -1,0 +1,45 @@
+% !TeX program = pdflatex
+% !TeX root = main.tex
+\documentclass[12pt,a4paper]{article}
+
+% --- Footer text (used by preamble.tex) ---
+\newcommand{\projectDate}{\today}
+\newcommand{\courseFoot}{MAIT Case Study\\ TH K\"oln $\times$ Uniklinik K\"oln}
+
+\input{preamble}
+
+\begin{document}
+% ============================================================
+% TITLE BLOCK
+% ============================================================
+\thispagestyle{plain}
+
+{\centering
+
+{\Huge \bfseries Project Report \par}
+\vspace{0.8cm}
+{\Large - Automatic Evaluation of VR Emergency-Training Logs - \par}
+\vspace{1.0cm}
+
+% TODO: Sreelakshmi's full name and matriculation number
+{\large
+\begin{tabular}{r@{\quad}l}
+Henning Delius & 11504920\\[6pt]
+Sreelakshmi    & 00000000\\[6pt]
+Kareem Yassen  & 11555654
+\end{tabular}\par}
+
+\par}
+
+\input{sections/00_abstract}
+\input{sections/01_introduction}
+\input{sections/02_clinical_basis}
+\input{sections/03_system}
+\input{sections/04_evaluation}
+\input{sections/05_discussion}
+\input{sections/06_conclusion}
+
+\bibliographystyle{unsrt}
+\bibliography{references}
+
+\end{document}

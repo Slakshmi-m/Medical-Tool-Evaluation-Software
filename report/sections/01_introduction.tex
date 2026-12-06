@@ -1,0 +1,28 @@
+\reportsection{Introduction and Problem}\label{sec:intro}
+Uniklinik Köln (UKK) trains medical students and physicians in emergencies with
+a multiplayer VR simulation from a Swiss vendor. After each session the game
+writes a text log with every action and its timestamp. Newer exports also hold
+a vital-sign row every 30 seconds and what the virtual patient said.
+
+Sessions were rarely evaluated. When they were, a physician sat in the room,
+followed the game live, heard the team talk and gave verbal feedback that was
+not written down. That took the physicians far too long. At our request,
+Dr.~Niels Adams annotated six logs by hand, writing a red comment next to each
+action. These were the first evaluations based on logs alone.
+
+The goal of the case study (TH Köln, supervised by Prof.~Dr.~Elena Algorri) is
+a tool that evaluates an exported log automatically and runs on the UKK
+computers. For each action it should give a verdict, a machine-readable reason
+and feedback a student can act on, all traceable to explicit clinical rules.
+The course set no formal requirements. Dr.~Adams confirmed on 28 September 2026
+that the purpose is formative feedback; grading comes second.
+
+\begin{decision}{Core idea}
+The tool takes the log file the VR game exports, works out which scenario was
+played and checks each action against ABCDE rules taken from Dr.~Adams'
+statements and written comments. Every action is marked ``korrekt'' or flagged
+with a reason code and a German sentence in the style of his annotations. A
+student gets feedback right after the session, without a physician reading the
+log first. Differences between scenarios are kept in per-scenario
+configuration, separate from the rule code.
+\end{decision}

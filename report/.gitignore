@@ -1,0 +1,9 @@
+# LaTeX build output (main.pdf is already covered by the repo-wide *.pdf rule)
+*.aux
+*.bbl
+*.blg
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz

@@ -335,6 +335,7 @@ Medical-Tool-Evaluation-Software/        the repo = the project
 │   ├── nba_target_flow.md               Adams' clinical target flow (§6.4)
 │   └── clinical_sources.md              verbatim quotes backing R1–R15 (§6.2)
 ├── data/clean_logs/                     S4–S9 stripped + annotations.csv (144 comments)
+├── report/                              LaTeX project report (sources only; logo + PDF stay out of git)
 └── tools/exe_build/                     PyInstaller build for the UKK .exe
 ```
 

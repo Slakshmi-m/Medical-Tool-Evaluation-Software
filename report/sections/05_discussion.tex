@@ -1,0 +1,21 @@
+\reportsection{Discussion and Limitations}\label{sec:discussion}
+A log records actions, so it cannot show how a team communicates. A physician
+in the room heard all of it; Dr.~Adams' annotations show only what can be
+judged from the log. Audio recording was put aside on 28 September because the
+recordings were of unusable quality and solo sessions add little, since orders
+to NPCs are already in the log.
+
+Many rules rest on hedged statements. The vital-sign thresholds and reaction
+windows in the code (SpO$_2$ below 94\,\%, 60/90/120 seconds by severity) are
+textbook values, not his numbers. The score's points are our proposal. Several
+of his comments contradict each other, for example on a blood draw in the
+healthy scenario and on 100\,ml of 40\,\% glucose, and we have asked him to
+decide. The log itself lacks the glucose amount, the perfusor rate and the size
+of the venous cannula, so some of his judgements cannot be made from it.
+
+The data set is small: eight annotated logs, one or two per scenario. The
+results show the tool rarely contradicts him where he is satisfied, but it
+misses most of what he criticises. Open gaps that contribute include rules that
+look only at the first occurrence of an action, no detection of a second pass
+through ABCDE, and scenario detection that ignores the level. The keyword split
+and the strict line matching also blur the numbers in both directions.
