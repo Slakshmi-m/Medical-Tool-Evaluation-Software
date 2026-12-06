@@ -2,13 +2,23 @@
 \noindent {\large \textbf{Abstract}\par}
 \vspace{0.25cm}
 \noindent
-After a session in the VR emergency simulation at Uniklinik Köln, students get
-no timely written feedback. Until now the only log-based evaluation was a
-clinician annotating exported logs by hand, which does not scale. We built a
-rule-based tool that reads the log the game exports, detects the scenario,
-checks every action against the ABCDE scheme and returns a verdict with a
-reason code and a German feedback sentence. On 142 comments the clinician wrote
-on eight logs, the tool flagged 7 of the 58 lines he criticised and called 43
-of them ``korrekt''; it flagged 3 of the 84 lines he did not criticise. The
-tool rarely contradicts him where he is satisfied, but it still misses most of
-what he criticises. Only eight annotated logs are available so far.
+Simulation-based emergency training at Uniklinik Köln (UKK) uses a
+multiplayer virtual-reality (VR) environment that exports a time-stamped
+action log after every session. Written, per-action feedback on these logs
+currently depends on manual annotation by a clinician and is therefore not
+available as a routine part of training. This report presents a rule-based
+tool that parses the exported log, identifies the scenario and assesses every
+action against the ABCDE approach of the European Resuscitation Council. Each
+rule is traced to a documented statement or written annotation of the
+supervising clinician, and each action receives a binary verdict, a
+machine-readable reason code and a German feedback sentence. The tool was
+evaluated line by line against 142 reference annotations on eight sessions
+from six scenarios. It identified the scenario in every session and agreed
+with 95\,\% of the annotated actions the clinician accepted, but reproduced
+only 12\,\% of the criticised actions on the annotated log line (24\,\% with a
+tolerance of 60\,s); chance-corrected agreement was low ($\kappa = 0.09$).
+Where a rule fired on an annotated line, it matched the clinician's judgement
+in seven of ten cases. The results indicate that the main limitation is the
+coverage of the rule set rather than the correctness of the encoded rules. A
+larger, independent set of annotated sessions and a reproducible validation
+procedure are the prerequisites for closing this gap.

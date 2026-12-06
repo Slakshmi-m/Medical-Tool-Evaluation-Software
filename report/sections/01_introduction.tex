@@ -1,28 +1,47 @@
-\reportsection{Introduction and Problem}\label{sec:intro}
-Uniklinik Köln (UKK) trains medical students and physicians in emergencies with
-a multiplayer VR simulation from a Swiss vendor. After each session the game
-writes a text log with every action and its timestamp. Newer exports also hold
-a vital-sign row every 30 seconds and what the virtual patient said.
+\reportsection{Introduction}\label{sec:intro}
+Simulation-based training is an established part of emergency medical
+education, and its learning effect depends to a large extent on the feedback
+and debriefing that follow a scenario~\cite{fanning2007}. Feedback is most
+useful for learning when it is specific, timely and directed at the task
+rather than at the learner~\cite{shute2008}. Uniklinik Köln (UKK) trains
+medical students and physicians with a commercial multiplayer VR simulation in
+which a team assesses and treats a virtual patient. After each session the
+simulation exports a text log that records every action with its timestamp;
+recent export versions additionally contain a table of vital signs sampled
+every 30\,s and the utterances of the virtual patient.
 
-Sessions were rarely evaluated. When they were, a physician sat in the room,
-followed the game live, heard the team talk and gave verbal feedback that was
-not written down. That took the physicians far too long. At our request,
-Dr.~Niels Adams annotated six logs by hand, writing a red comment next to each
-action. These were the first evaluations based on logs alone.
+In practice, VR sessions have rarely been evaluated in a structured way. An
+evaluation required a physician to observe the session live and to give verbal
+feedback, which was neither documented nor scalable. As a first step towards
+log-based evaluation, the supervising clinician at UKK annotated a set of
+exported logs by hand, commenting on individual actions. These annotations
+show which judgements can be made from the log alone, but manual annotation
+does not scale to routine training.
 
-The goal of the case study (TH Köln, supervised by Prof.~Dr.~Elena Algorri) is
-a tool that evaluates an exported log automatically and runs on the UKK
-computers. For each action it should give a verdict, a machine-readable reason
-and feedback a student can act on, all traceable to explicit clinical rules.
-The course set no formal requirements. Dr.~Adams confirmed on 28 September 2026
-that the purpose is formative feedback; grading comes second.
+The objective of the case study is a tool that evaluates an exported log
+automatically on the UKK training computers and returns, for every action, a
+verdict, a machine-readable reason and feedback a student can act on, with
+every judgement traceable to an explicit clinical rule. The primary purpose is
+formative feedback; grading is secondary. The contributions of this report are
+(i) a rule set derived from documented clinical statements and graded by the
+strength of its evidence, (ii) its implementation as a stand-alone evaluation
+tool, and (iii) a line-level comparison of the tool's verdicts with the
+clinician's annotations, including an analysis of the observed failure
+mechanisms.
 
-\begin{decision}{Core idea}
-The tool takes the log file the VR game exports, works out which scenario was
-played and checks each action against ABCDE rules taken from Dr.~Adams'
-statements and written comments. Every action is marked ``korrekt'' or flagged
-with a reason code and a German sentence in the style of his annotations. A
-student gets feedback right after the session, without a physician reading the
-log first. Differences between scenarios are kept in per-scenario
-configuration, separate from the rule code.
+The remainder of this report is organised as follows:
+Section~\ref{sec:problem} states the problem and the requirements,
+Section~\ref{sec:clinical} introduces the ABCDE approach and the derivation of
+the rules, Section~\ref{sec:method} presents the method and its
+implementation, Section~\ref{sec:eval} reports the evaluation,
+Section~\ref{sec:discussion} discusses validity and limitations, and
+Section~\ref{sec:conclusion} concludes.
+
+\begin{decision}{Core interpretation}
+The tool rarely criticises an action that the clinician accepts, and where
+one of its rules fires on an annotated line, it usually agrees with the
+clinician. Its weakness is coverage: most situations the clinician criticises
+are not addressed by any encoded rule, and an action for which no rule fires
+is reported as ``korrekt''. Improving the tool is therefore primarily a matter
+of extending and validating the rule set, not of revising the existing rules.
 \end{decision}

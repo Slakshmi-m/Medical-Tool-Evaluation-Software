@@ -1,0 +1,134 @@
+\reportsection{Evaluation}\label{sec:eval}
+\reportsubsection{Reference Data and Protocol}
+The reference consists of 142 comments written by the clinician on eight
+sessions from six scenarios, each comment linked to one line of the log
+(\path{data/clean_logs/annotations.csv}). Since the comments are free text,
+each was labelled \emph{critical} if it contained one of the expressions
+\emph{falsch}, \emph{besser}, \emph{hätte}, \emph{sollte}, \emph{früher},
+\emph{nicht notwendig}, \emph{nachrangig}, \emph{später} or \emph{erst nach},
+and \emph{non-critical} otherwise. This yields 58 critical and 84 non-critical
+comments.
+
+The tool (commit \texttt{37f6c65}) was applied to all eight sessions. For each
+comment, the tool's output on the same line was assigned to one of five
+categories: \emph{flagged} (any finding, including \emph{korrekt} with a note),
+\emph{korrekt}, \emph{no verdict} (lines the tool does not assess, such as Stop
+lines and NPC execution lines), \emph{not evaluated} (unmapped action) and
+\emph{no matching line}. A missed critical comment was additionally counted as
+a \emph{near miss} if the tool flagged the same action on another line within
+60\,s.
+
+On lines that carry both a comment and a tool verdict, a critical comment
+with a flag is a true positive (TP), a critical comment with \emph{korrekt} a
+false negative (FN), a non-critical comment with a flag a false positive (FP),
+and a non-critical comment with \emph{korrekt} a true negative (TN). Because the
+clinician did not comment on every action, flags on uncommented lines cannot be
+assessed; precision is therefore reported only with respect to annotated
+lines. Chance-corrected agreement is given as Cohen's
+$\kappa$~\cite{cohen1960}.
+
+\reportsubsection{Results}
+The scenario was identified correctly in all eight sessions, and no action type
+remained unrecognised. Table~\ref{tab:outcome} shows the tool's output on the
+annotated lines, and Table~\ref{tab:metrics} the derived metrics. The session
+scores ranged from 50 to 90; since the deductions are not validated, they are
+not analysed further.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\textbf{Clinician} & \textbf{flagged} & \textbf{korrekt} & \textbf{no verdict} & \textbf{not eval.} & \textbf{no line} & \textbf{total} \\
+\midrule
+critical     &  7 & 43 &  8 & 0 & 0 &  58 \\
+non-critical &  3 & 54 & 22 & 2 & 3 &  84 \\
+\midrule
+total        & 10 & 97 & 30 & 2 & 3 & 142 \\
+\bottomrule
+\end{tabular}
+\caption{Tool output on the 142 annotated log lines, by the clinician's
+judgement.}
+\label{tab:outcome}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}l l r@{}}
+\toprule
+\textbf{Metric} & \textbf{Definition} & \textbf{Value} \\
+\midrule
+Recall, all critical comments       & $7/58$             & 0.12 \\
+Recall incl.\ near misses ($\le 60$\,s) & $(7+7)/58$      & 0.24 \\
+Recall, lines with a verdict        & TP/(TP+FN) $= 7/50$ & 0.14 \\
+Precision, annotated lines          & TP/(TP+FP) $= 7/10$ & 0.70 \\
+Specificity, annotated lines        & TN/(TN+FP) $= 54/57$ & 0.95 \\
+Cohen's $\kappa$ ($n = 107$)        & --                 & 0.09 \\
+\bottomrule
+\end{tabular}
+\caption{Agreement between tool and clinician derived from
+Table~\ref{tab:outcome}.}
+\label{tab:metrics}
+\end{table}
+
+The tool thus rarely contradicts the clinician on accepted actions
+(specificity 0.95), and seven of the ten flags on annotated lines coincide with
+a criticism. It reproduces, however, only a small share of the criticised
+actions (recall 0.12 to 0.24), and the chance-corrected agreement is low. An
+earlier comparison with a previous version of the tool on a different set of
+six sessions is not comparable and is not reported.
+
+\reportsubsection{Illustrative Example}
+Table~\ref{tab:example} shows an excerpt from the myocardial-infarction session
+(score 60) in which all observed outcome types occur. The ECG and the aspirin
+order are judged in agreement with the clinician. The order to place a venous
+cannula and the attachment of the monitor are criticised by the clinician for
+their position and timing but pass all encoded rules. Two findings are raised
+on a neighbouring line: the tool objects to the first oxygen application at
+5:24, the clinician to the second at 5:41; and the missing neurological
+examination before aspirin is reported by the tool on the aspirin line,
+whereas the clinician comments on the later examination itself.
+
+\begin{table}[H]
+\centering\footnotesize
+\begin{tabular}{@{}l L{3.0cm} L{3.4cm} L{5.6cm} l@{}}
+\toprule
+\textbf{Time} & \textbf{Logged action} & \textbf{Tool} & \textbf{Clinician (abridged)} & \textbf{Outcome} \\
+\midrule
+3:13 & 12-lead ECG & misordered: after basic monitoring & ``Korrekt, sollte aber erst nach der Basismonitoring erfolgen'' & TP \\
+3:28 & Order: venous cannula & korrekt & ``Korrekt, sollte aber erst nach A und B [\dots] unter C'' & FN \\
+3:37 & Attach monitor & korrekt & ``Korrekt, hätte aber auch bereits früher erfolgen sollen'' & FN \\
+5:24 & Oxygen, nasal cannula & incorrect: oxygen at SpO$_2$ 94\,\% & -- & -- \\
+5:41 & Oxygen, flow 5.6\,L/min & korrekt & ``Falsch, Sauerstoffgabe bei SpO$_2$ über 90\,\% sollte [\dots] nicht erfolgen'' & near miss \\
+8:39 & Order: aspirin & misordered, wrong dose & ``Korrekt, Dosierung falsch, ASS 250\,mg'' & TP \\
+9:36 & Neurological exam & korrekt & ``sollte aber vor der Gabe von [\dots] ASS'' & FN \\
+\bottomrule
+\end{tabular}
+\caption{Excerpt from the myocardial-infarction session: tool verdict and
+clinician comment per log line.}
+\label{tab:example}
+\end{table}
+
+\reportsubsection{Failure Mechanisms}
+The misses can be attributed to five mechanisms (Table~\ref{tab:failures}).
+M1 and M2 are gaps in the rule logic, M3 is a matter of attributing a finding
+to a line, M4 is a known structural limitation, and M5 lies outside what the
+log or the reference allows to decide. The relative frequency of the
+mechanisms has not yet been quantified.
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabular}{@{}l L{4.0cm} L{7.4cm} l@{}}
+\toprule
+ & \textbf{Mechanism} & \textbf{Description} & \textbf{Example} \\
+\midrule
+M1 & Restricted order check & The ABCDE order is compared only between consecutive first occurrences, so out-of-order actions separated by others pass & 3:28 \\
+M2 & Timeliness without trigger & \emph{Delayed} is detected only relative to an abnormal vital sign, not as ``should have come earlier'' in general & 3:37 \\
+M3 & Line attribution & The same finding is raised on a related line rather than the commented one & 5:41, 9:36 \\
+M4 & Repetitions and later passes & Only the first occurrence of an action is evaluated, and a second pass through ABCDE is not detected & -- \\
+M5 & Not decidable & Required quantities are missing from the log, reference comments contradict each other, or a comment refers to an omission rather than to the line it is written on & 9:46 \\
+\bottomrule
+\end{tabular}
+\caption{Mechanisms behind missed criticisms. Times refer to the
+myocardial-infarction session.}
+\label{tab:failures}
+\end{table}

@@ -1,0 +1,34 @@
+\reportsection{Problem Statement and Requirements}\label{sec:problem}
+The input is the text log exported by the simulation. Its action section
+consists of one line per event of the form
+\texttt{hh:mm:ss | m:ss | actor | action | status | detail}, in which the
+detail field may contain results such as a Glasgow Coma Scale (GCS) value, a
+blood-glucose reading or an oxygen flow rate. A header names the scenario and
+its difficulty level (\texttt{Patient: <Szenario> (Stufe N)}); optional
+sections hold the vital signs and the patient's utterances. Actions can be
+performed by a human player or ordered by a player and carried out by a
+non-player character (NPC).
+
+The required output is an annotated log in which every action carries a
+binary verdict (\emph{korrekt} or \emph{falsch}), a reason code and a German
+feedback sentence in the style of the clinician's annotations. From the
+project context, four requirements follow:
+\begin{enumerate}
+  \item[(Q1)] \textbf{Traceability:} every verdict must be attributable to a
+    documented clinical source.
+  \item[(Q2)] \textbf{Formative feedback:} the output must explain what was
+    wrong or late and be understandable to a student without further
+    explanation.
+  \item[(Q3)] \textbf{Operability:} the tool must run on the UKK training
+    computers without a software installation.
+  \item[(Q4)] \textbf{Maintainability:} scenario-specific clinical knowledge
+    must be separated from the generic rule logic.
+\end{enumerate}
+
+Three constraints limit what can be achieved. First, the log records actions
+but not team communication, which a physician in the room would also assess.
+Second, several clinically relevant quantities are missing from the export,
+among them the amount of oral glucose, the rate of a syringe pump and the size
+of a venous cannula. Third, no formal specification of the expected clinical
+behaviour exists; the clinician's statements are partly hedged and in some
+cases contradict each other.

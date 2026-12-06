@@ -1,0 +1,107 @@
+\reportsection{Clinical Basis}\label{sec:clinical}
+\reportsubsection{The ABCDE Approach}
+The ABCDE approach is the internationally recommended structure for the
+initial assessment and treatment of critically ill patients and is part of
+the guidelines of the European Resuscitation Council~\cite{erc2025,thim2012}.
+It orders the assessment by the immediacy of the threat to life: problems of
+the airway (A) kill faster than problems of breathing (B), which in turn kill
+faster than problems of circulation (C), disability (D, i.e.\ neurological
+function) and exposure (E). Each step is assessed and any life-threatening
+finding is treated before the next step begins; after every intervention, and
+whenever the patient's condition changes, the assessment restarts at
+A~\cite{thim2012}. Figure~\ref{fig:abcde} summarises the steps together with
+the simulation actions that the tool assigns to each of them.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  letter/.style={circle, draw=th-purple, very thick, fill=th-purple!8,
+    minimum size=1.05cm, font=\Large\bfseries, text=th-purple},
+  stepname/.style={font=\small\bfseries, align=center},
+  assess/.style={draw=th-purple!60, rounded corners=2pt, fill=th-purple!3,
+    text width=2.85cm, minimum height=1.9cm, align=left,
+    font=\scriptsize, inner sep=4pt},
+  logact/.style={draw=th-orange, dashed, rounded corners=2pt,
+    fill=th-orange!5, text width=2.85cm, minimum height=1.55cm,
+    align=left, font=\scriptsize\ttfamily, inner sep=4pt}]
+\foreach \l/\n/\x in {A/Airway/0, B/Breathing/3.25, C/Circulation/6.5,
+                      D/Disability/9.75, E/Exposure/13}{
+  \node[letter] (\l) at (\x,0) {\l};
+  \node[stepname, below=0.08cm of \l] (\l n) {\n};
+}
+\foreach \a/\b in {A/B, B/C, C/D, D/E}
+  \draw[flow] (\a) -- (\b);
+\node[assess, below=0.2cm of An] (Aa) {Patency, ability to speak, signs of obstruction};
+\node[assess, below=0.2cm of Bn] (Ba) {Respiratory rate, SpO$_2$, chest movement, auscultation; oxygen};
+\node[assess, below=0.2cm of Cn] (Ca) {Pulse, capillary refill, blood pressure, ECG; venous access, fluids};
+\node[assess, below=0.2cm of Dn] (Da) {Level of consciousness (GCS), pupils, blood glucose};
+\node[assess, below=0.2cm of En] (Ea) {Undress and inspect, body temperature};
+\node[logact, below=0.15cm of Aa] {Atmung prüfen\\Ansprache};
+\node[logact, below=0.15cm of Ba] {Pulsoxymetrie\\Auskultation\\Thoraxpalpation\\Sauerstoffgabe};
+\node[logact, below=0.15cm of Ca] {Puls messen, ReCap\\Blutdruckmanschette\\EKG 3-/12-Kanal\\PVK, Infusion};
+\node[logact, below=0.15cm of Da] {Neurologische\\Untersuchung\\GCS};
+\node[logact, below=0.15cm of Ea] {Temperatur messen};
+\draw[-{Stealth[length=2.2mm]}, thick, th-red, rounded corners=6pt]
+  (E.north) -- ++(0,0.55) -| (A.north)
+  node[pos=0.25, above, font=\scriptsize, text=black]
+  {re-assess from A after every intervention or change in condition};
+\node[font=\scriptsize\itshape, anchor=east, gray] at ($(Aa.west)+(-0.1,0)$) {assess};
+\node[font=\scriptsize\itshape, anchor=east, gray] at ($(Aa.west)+(-0.1,-1.85)$) {log};
+\end{tikzpicture}
+\caption{The ABCDE approach after~\cite{erc2025,thim2012}. Upper boxes:
+clinical focus of each step; dashed boxes: simulation actions that the tool
+maps to the step (myocardial-infarction configuration). The order is
+invariant, and every intervention is followed by a re-assessment from A.}
+\label{fig:abcde}
+\end{figure}
+
+\reportsubsection{Derivation of the Rules}
+The clinical rules were derived from a clarification meeting with the
+supervising clinician~\cite{adams_meeting}, in which the ABCDE approach was
+confirmed as the frame for every judgement (``everything we do in this
+context is about this scheme''; ``the order never changes''). Fifteen rules
+(R1--R15) were recorded from this meeting. Each rule is stored together with
+the verbatim quotation it rests on and is graded by the strength of the
+evidence: \emph{direct} (stated as a rule), \emph{hedged} (qualified, e.g.\
+``let's say'') or \emph{assent} (proposed by a team member and confirmed by the
+clinician). Hedged and assent rules are treated as hypotheses in code and
+configuration. Table~\ref{tab:rules} lists representative rules.
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabular}{@{}l L{10.3cm} l@{}}
+\toprule
+\textbf{Rule} & \textbf{Content} & \textbf{Evidence} \\
+\midrule
+R1    & The first action in every scenario is a breathing check & direct \\
+R1a   & Exception when the patient speaks first & hedged, contradicted \\
+R2--R4 & The ABCDE order is invariant; re-assessment restarts at A; starting at D or E is always wrong & direct \\
+R5    & There is no fixed time window per ABCDE step & direct \\
+R6    & The decision to give oxygen should be taken within 20--30\,s & hedged \\
+R9    & An oxygen saturation below 90--93\,\% requires a reaction & direct \\
+R11   & New chest pain requires a 12-lead ECG within 10\,min & direct \\
+R13   & Blood glucose is re-measured after glucose has been given & assent \\
+R14   & An action that is right in principle but insufficient counts as wrong & direct \\
+\bottomrule
+\end{tabular}
+\caption{Representative rules from the clarification meeting and the strength
+of their evidence. The full set with quotations is kept in
+\texttt{docs/clinical\_sources.md} of the repository~\cite{repo}.}
+\label{tab:rules}
+\end{table}
+
+Contradictory evidence is not encoded. R1a, for example, was suggested in the
+meeting but contradicted by the clinician's own annotations, which demand a
+breathing check in exactly that situation. Five further rules were derived
+from the clinician's written annotations, for instance that oxygen is not
+indicated in myocardial infarction above an oxygen saturation of 90\,\% and
+that aspirin is limited to 250\,mg; each is quoted in the scenario
+configuration. A written target flow for post-operative
+haemorrhage~\cite{adams_flow} specifies 26 steps with absolute times for a
+35-minute scenario. Since recorded sessions last 6 to 9 minutes, the flow is
+used for its error criteria and its list of inappropriate actions, but not for
+its timing.
+
+The verdict is binary. Following R14, an insufficient action is
+\emph{falsch}, and the feedback sentence conveys the nuance. Actions that are
+late, out of order or unnecessary remain \emph{korrekt} but receive a note.
