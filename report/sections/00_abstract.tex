@@ -3,22 +3,17 @@
 \vspace{0.25cm}
 \noindent
 Simulation-based emergency training at Uniklinik Köln (UKK) uses a
-multiplayer virtual-reality (VR) environment that exports a time-stamped
-action log after every session. Written, per-action feedback on these logs
-currently depends on manual annotation by a clinician and is therefore not
-available as a routine part of training. This report presents a rule-based
-tool that parses the exported log, identifies the scenario and assesses every
-action against the ABCDE approach of the European Resuscitation Council. Each
-rule is traced to a documented statement or written annotation of the
-supervising clinician, and each action receives a binary verdict, a
-machine-readable reason code and a German feedback sentence. The tool was
-evaluated line by line against 142 reference annotations on eight sessions
-from six scenarios. It identified the scenario in every session and agreed
-with 95\,\% of the annotated actions the clinician accepted, but reproduced
-only 12\,\% of the criticised actions on the annotated log line (24\,\% with a
-tolerance of 60\,s); chance-corrected agreement was low ($\kappa = 0.09$).
-Where a rule fired on an annotated line, it matched the clinician's judgement
-in seven of ten cases. The results indicate that the main limitation is the
-coverage of the rule set rather than the correctness of the encoded rules. A
-larger, independent set of annotated sessions and a reproducible validation
-procedure are the prerequisites for closing this gap.
+multiplayer virtual-reality (VR) simulation that exports a time-stamped action
+log after every session; written feedback on these logs has so far required
+manual annotation by a clinician. Following the rubric-based concept of the
+case study, this report presents a rule-based tool that assesses every logged
+action against the ABCDE approach and returns a binary verdict, a
+machine-readable reason code and a German feedback sentence. Each clinical
+rule is traced to a documented statement of the supervising clinician.
+Evaluated line by line against 142 reference annotations on eight sessions,
+the tool identified every scenario and agreed with 95\,\% of the accepted
+actions, but reproduced only 12\,\% of the criticised actions (24\,\% within
+60\,s). Chance-corrected agreement was low ($\kappa = 0.09$) and only slightly
+above a baseline that accepts every action. The main limitation is the
+coverage of the rule set; closing it requires more independently annotated
+sessions and a reproducible validation procedure.

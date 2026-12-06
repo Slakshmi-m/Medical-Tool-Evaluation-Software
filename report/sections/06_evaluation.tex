@@ -53,29 +53,37 @@ judgement.}
 
 \begin{table}[H]
 \centering\small
-\begin{tabular}{@{}l l r@{}}
+\begin{tabular}{@{}l l r c@{}}
 \toprule
-\textbf{Metric} & \textbf{Definition} & \textbf{Value} \\
+\textbf{Metric} & \textbf{Definition} & \textbf{Value} & \textbf{95\,\% CI} \\
 \midrule
-Recall, all critical comments       & $7/58$             & 0.12 \\
-Recall incl.\ near misses ($\le 60$\,s) & $(7+7)/58$      & 0.24 \\
-Recall, lines with a verdict        & TP/(TP+FN) $= 7/50$ & 0.14 \\
-Precision, annotated lines          & TP/(TP+FP) $= 7/10$ & 0.70 \\
-Specificity, annotated lines        & TN/(TN+FP) $= 54/57$ & 0.95 \\
-Cohen's $\kappa$ ($n = 107$)        & --                 & 0.09 \\
+Recall, all critical comments       & $7/58$             & 0.12 & 0.06--0.23 \\
+Recall incl.\ near misses ($\le 60$\,s) & $(7+7)/58$      & 0.24 & 0.15--0.37 \\
+Recall, lines with a verdict        & TP/(TP+FN) $= 7/50$ & 0.14 & 0.07--0.26 \\
+Precision, annotated lines          & TP/(TP+FP) $= 7/10$ & 0.70 & 0.40--0.89 \\
+Specificity, annotated lines        & TN/(TN+FP) $= 54/57$ & 0.95 & 0.86--0.98 \\
+Agreement, lines with a verdict     & (TP+TN)/$n = 61/107$ & 0.57 & -- \\
+Cohen's $\kappa$ ($n = 107$)        & --                 & 0.09 & -- \\
 \bottomrule
 \end{tabular}
 \caption{Agreement between tool and clinician derived from
-Table~\ref{tab:outcome}.}
+Table~\ref{tab:outcome}. Confidence intervals after Wilson~\cite{wilson1927}.}
 \label{tab:metrics}
 \end{table}
 
 The tool thus rarely contradicts the clinician on accepted actions
 (specificity 0.95), and seven of the ten flags on annotated lines coincide with
 a criticism. It reproduces, however, only a small share of the criticised
-actions (recall 0.12 to 0.24), and the chance-corrected agreement is low. An
-earlier comparison with a previous version of the tool on a different set of
-six sessions is not comparable and is not reported.
+actions (recall 0.12 to 0.24), and the chance-corrected agreement is low. The
+high specificity has to be read against a trivial baseline that accepts every
+action: it would reach a specificity of 1.0, a recall of 0 and $\kappa = 0$,
+and its overall agreement on the 107 lines would be $57/107 = 0.53$, compared
+with 0.57 for the tool. The precision rests on ten flags only, as its wide
+confidence interval shows. The concept of the case study proposes an
+$F_1$ score per error class~\cite{concept}; with seven true positives spread
+over several reason codes, such per-class figures would not be meaningful
+yet. An earlier comparison with a previous version of the tool on a different
+set of six sessions is not comparable and is not reported.
 
 \reportsubsection{Illustrative Example}
 Table~\ref{tab:example} shows an excerpt from the myocardial-infarction session
@@ -86,9 +94,11 @@ their position and timing but pass all encoded rules. Two findings are raised
 on a neighbouring line: the tool objects to the first oxygen application at
 5:24, the clinician to the second at 5:41; and the missing neurological
 examination before aspirin is reported by the tool on the aspirin line,
-whereas the clinician comments on the later examination itself.
+whereas the clinician comments on the later examination itself. The last
+comment concerns an omission, the missing heparin, and is written on a Stop
+line that the tool does not assess.
 
-\begin{table}[H]
+\begin{table}[tbp]
 \centering\footnotesize
 \begin{tabular}{@{}l L{3.0cm} L{3.4cm} L{5.6cm} l@{}}
 \toprule
@@ -101,6 +111,7 @@ whereas the clinician comments on the later examination itself.
 5:41 & Oxygen, flow 5.6\,L/min & korrekt & ``Falsch, Sauerstoffgabe bei SpO$_2$ über 90\,\% sollte [\dots] nicht erfolgen'' & near miss \\
 8:39 & Order: aspirin & misordered, wrong dose & ``Korrekt, Dosierung falsch, ASS 250\,mg'' & TP \\
 9:36 & Neurological exam & korrekt & ``sollte aber vor der Gabe von [\dots] ASS'' & FN \\
+9:46 & Neurological exam (stop) & no verdict & ``Zusätzlich zu ASS 250\,mg sollte unfraktioniertes Heparin [\dots] gegeben werden'' & -- \\
 \bottomrule
 \end{tabular}
 \caption{Excerpt from the myocardial-infarction session: tool verdict and
@@ -132,3 +143,19 @@ M5 & Not decidable & Required quantities are missing from the log, reference com
 myocardial-infarction session.}
 \label{tab:failures}
 \end{table}
+
+\reportsubsection{Clinician Feedback and Requirements}
+The line-level comparison addresses the correctness of the verdicts. The
+other requirements were assessed less formally. In a demonstration of an
+earlier prototype~\cite{adams_demo}, the clinician singled out the timing
+findings, which relate an action to the moment a vital sign became abnormal,
+as ``one point that we would really like to have for the feedback for the
+students''. He decided to use the tool for scenarios it already covers by
+correcting its pre-annotation instead of annotating from scratch, which
+indicates that the output is understandable to a clinician (Q2); whether it
+is equally understandable to students has not been examined. Traceability
+(Q1) is ensured by construction, since every finding refers to a rule and the
+source quotation is stored next to the rule. Operability (Q3) is addressed by
+the packaging as a single executable (Section~\ref{sec:qa}), and
+maintainability (Q4) by the separation of scenario configuration and generic
+rules.

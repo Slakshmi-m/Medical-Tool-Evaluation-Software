@@ -1,0 +1,161 @@
+\clearpage
+\appendix
+\reportsection{Design Decisions and Data Model}\label{app:design}
+Table~\ref{tab:decisions} lists the design decisions of
+Section~\ref{sec:method} with the alternatives that were considered.
+Figure~\ref{fig:datamodel} shows the implicit schema of the records that the
+functions exchange.
+
+\begin{table}[H]
+\centering\footnotesize
+\begin{tabular}{@{}L{2.2cm} L{3.4cm} L{3.3cm} L{7.2cm}@{}}
+\toprule
+\textbf{Decision} & \textbf{Chosen} & \textbf{Alternatives} & \textbf{Rationale} \\
+\midrule
+Data source & Exported action log & Video, audio & The video shows the room rather than the simulation; the audio was of insufficient quality, and orders to NPCs are already logged \\
+Delivery & Local web application, packaged as a single executable & Hosted web service, desktop GUI, command-line tool & Runs without installation (Q3); the logs never leave the training computer; the browser interface and its print function are familiar to the staff; the existing Flask code base could be reused \\
+Rule structure & Independent functions over plain records, composed by \texttt{evaluate} & Rule engine with inference, rule classes & The rules do not chain, so an inference engine adds a dependency without benefit; each function can be tested in isolation and added without touching others \\
+Clinical knowledge & One Python dictionary per scenario, with the source quotation next to the value & YAML/JSON files, domain-specific language & Validated by the test suite and versioned with the code; editing by a non-developer is not yet needed, so the migration to data files is deferred (Q4) \\
+Feedback language & Message identifier and parameters, rendered in the browser & German sentences generated on the server & Language switch without re-evaluation; the domain layer stays language-neutral; the Word report reuses the displayed sentences \\
+State & Stateless, no persistence & Database of sessions & No personal data is stored; the Word report is built from the result the browser returns \\
+NPC orders & Judged on the order line & Judged on the execution line & The clinician comments on the order line, and a single verdict per order avoids double counting \\
+Cardiac arrest & Scenario rules before, resuscitation rules after the arrest & One rule set for the whole session & After an arrest the resuscitation algorithm supersedes the scenario's treatment goals \\
+\bottomrule
+\end{tabular}
+\caption{Design decisions, alternatives considered and rationale (the
+evaluation approach is discussed in Section~\ref{sec:approach}).}
+\label{tab:decisions}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  cls/.style={draw=th-purple, thick, fill=white, rectangle split,
+    rectangle split parts=2, rectangle split part fill={th-purple!10,white},
+    align=left, font=\tiny, inner sep=3pt, anchor=north west},
+  rel/.style={thick, gray!60!black},
+  uses/.style={-{Stealth[length=1.8mm]}, dashed, gray!60!black},
+  mult/.style={font=\tiny, inner sep=1pt}]
+\node[cls, text width=3.9cm] (ev) at (0,0)
+ {\centering\scriptsize\textbf{Event}\\[-1pt]{\tiny\guillemotleft record\guillemotright}
+  \nodepart{two}
+  time\_s : int\\ actor : str\\ action : ActionCode\\ action\_raw : str\\
+  status : str\\ detail : str\\ result\_dose\_mg, \dots : float [0..1]\\
+  delegated\_to : str [0..1]\\ executes\_order\_at : int [0..1]};
+\node[cls, text width=2.9cm] (vi) at (5.4,0)
+ {\centering\scriptsize\textbf{VitalReading}\\[-1pt]{\tiny\guillemotleft record\guillemotright}
+  \nodepart{two}
+  time\_s : int\\ GCS, HR, RR : int\\ OXY : int\\ SYS, DIA, MEAN : int};
+\node[cls, text width=5.6cm] (cf) at (9.6,0)
+ {\centering\scriptsize\textbf{ScenarioConfig}\\[-1pt]{\tiny\guillemotleft record\guillemotright}
+  \nodepart{two}
+  scenario\_id : str\\ abcde\_map : ActionCode $\rightarrow$ \{A,\dots,E\}\\
+  expected\_first\_actions : ActionCode[*]\\
+  vital\_action\_map : vital sign $\rightarrow$ ActionCode[*]\\
+  contraindicated\_actions, low\_value\_actions\\
+  special\_rules : rule spec[*]\\ limits (e.g.\ max\_dose\_mg) [0..*]};
+\node[cls, text width=3.9cm] (an) at (0,-4.3)
+ {\centering\scriptsize\textbf{AnnotatedEntry}\\[-1pt]{\tiny\guillemotleft record\guillemotright}
+  \nodepart{two}
+  (fields of Event)\\ feedback\_code : ReasonCode\\ category : str\\
+  step : \{A,\dots,E\} [0..1]};
+\node[cls, text width=3.3cm] (fi) at (5.4,-4.3)
+ {\centering\scriptsize\textbf{Finding}\\[-1pt]{\tiny\guillemotleft record\guillemotright}
+  \nodepart{two}
+  time\_s : int\\ action : ActionCode\\ code : ReasonCode\\
+  msg : str,\ params : dict\\ group : str\\ points : int};
+\node[cls, text width=4.6cm] (rc) at (9.6,-4.3)
+ {\centering\scriptsize\textbf{ReasonCode}\\[-1pt]{\tiny\guillemotleft enumeration\guillemotright}
+  \nodepart{two}
+  CORRECT\_NO\_ISSUE\\ CORRECT\_BUT\_MISORDERED\\ CORRECT\_BUT\_DELAYED\\
+  UNNECESSARY\_OR\_LOW\_PRIORITY\\ INSUFFICIENT, INCORRECT\\ OMISSION, WRONG\_DOSE};
+\node[cls, text width=2.0cm] (sc) at (14.6,-4.3)
+ {\centering\scriptsize\textbf{Score}\\[-1pt]{\tiny\guillemotleft record\guillemotright}
+  \nodepart{two}
+  total : int\\ max : int\\ groups : dict};
+% relations
+\draw[rel] ([xshift=-1cm]an.north) -- node[mult, right, pos=0.15] {1} node[mult, right, pos=0.85] {1}
+  node[mult, left, midway] {annotates} ([xshift=-1cm]an.north |- ev.south);
+\draw[rel, {Diamond[fill=gray!60!black, length=2.6mm]}-] ([yshift=-1.4cm]an.north east) --
+  node[mult, above] {messages} node[mult, below, pos=0.85] {0..*} ([yshift=-1.4cm]fi.north west);
+\draw[rel, -{Stealth[length=1.8mm]}] ([yshift=-1.4cm]fi.north east) --
+  node[mult, above] {code} ([yshift=-1.4cm]rc.north west);
+\draw[rel, {Diamond[open, fill=white, length=2.6mm]}-] (sc.south) -- (sc.south |- 0,-7.1) -|
+  node[mult, above, pos=0.25] {deducts} node[mult, right, pos=0.93] {0..*} (fi.south);
+\draw[uses] ([xshift=-0.6cm]fi.north) -- node[mult, fill=white, pos=0.45] {\guillemotleft derived by evaluate\guillemotright} (ev.south east);
+\draw[uses] (fi.north) -- (vi.south);
+\draw[uses] ([xshift=0.6cm]fi.north) -- (cf.south west);
+\end{tikzpicture}
+\caption{Data model as a UML class diagram. The records are dictionaries in
+the code; \texttt{ActionCode} is the canonical action identifier produced by
+the parser. Dashed arrows: the findings are derived by \texttt{evaluate} from
+events, vital signs and the scenario configuration.}
+\label{fig:datamodel}
+\end{figure}
+
+\reportsection{User Interface}\label{app:ui}
+The figures show the remaining views of the interface for the
+myocardial-infarction session of Table~\ref{tab:example}. The interface is
+shown in English for readability; students see German by default.
+
+\begin{figure}[H]
+  \centering
+  \screenshot{width=0.92\textwidth}{img/ui_overview.png}
+  \caption{Upload area and result card. The scenario is detected from the log
+    header and can be overridden. The chips give the deduction per ABCDE step
+    (a tick: no finding; a dash: step not examined); below are the counts per
+    verdict category and their proportions. Switches select the language, hide
+    the score and change the theme.}
+  \label{fig:ui-overview}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \screenshot{width=0.92\textwidth}{img/ui_summary.png}
+  \caption{Student summary, steps A to C. For every step it lists the actions
+    with their timestamps, coloured by verdict (green: \emph{korrekt}; yellow:
+    flagged; red: incorrect), the results and warnings recorded in the log,
+    and the numbered findings with their feedback sentences and deductions.}
+  \label{fig:ui-summary}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \screenshot{width=0.9\textwidth,page=1,trim=30 50 40 55,clip}{img/ui_word_report.pdf}
+  \caption{First page of the Word report generated for the same session. It
+    contains the session header, the counts, the student summary and the
+    annotated log, so that it can be handed to a student or archived without
+    the tool.}
+  \label{fig:ui-report}
+\end{figure}
+
+\reportsection{Clinical Rules}\label{app:rules}
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}l L{11.2cm} L{2.6cm}@{}}
+\toprule
+\textbf{Rule} & \textbf{Content} & \textbf{Evidence} \\
+\midrule
+R1   & The first action in every scenario is a breathing check & direct \\
+R1a  & Exception when the patient speaks first; not encoded & hedged, contradicted \\
+R2   & The ABCDE order is invariant & direct \\
+R3   & After every intervention the assessment restarts at A & direct \\
+R4   & Starting at D or E is always wrong & direct \\
+R5   & There is no fixed time window per ABCDE step & direct \\
+R6   & The decision to give oxygen should be taken within 20--30\,s & hedged \\
+R7   & A vasopressor is considered within about 5\,s and given within 20--30\,s after that & hedged \\
+R8   & A pathological vital sign requires a reaction within 30--60\,s (SpO$_2$) or one to two minutes (blood pressure) & hedged \\
+R9   & An oxygen saturation below 90--93\,\% requires a reaction & direct \\
+R10  & A capillary refill time above 2\,s indicates a severely ill patient; full-flow oxygen is then justified & direct \\
+R11  & New chest pain requires a 12-lead ECG within 10\,min & direct \\
+R12  & Normal blood glucose is 80--120\,mg/dL; oral glucose alone at 18\,mg/dL is insufficient & direct (range), hedged (dose) \\
+R13  & Blood glucose is re-measured after glucose has been given, until it is stable & assent \\
+R14  & An action that is right in principle but insufficient counts as wrong; the feedback conveys the nuance & direct \\
+R15  & The healthy scenario uses the same rubric & direct \\
+\bottomrule
+\end{tabular}
+\caption{Rules from the clarification meeting~\cite{adams_meeting} and the
+strength of their evidence. The verbatim quotations are kept in
+\texttt{docs/clinical\_sources.md} of the repository~\cite{repo}.}
+\label{tab:rules}
+\end{table}

@@ -65,30 +65,10 @@ the verbatim quotation it rests on and is graded by the strength of the
 evidence: \emph{direct} (stated as a rule), \emph{hedged} (qualified, e.g.\
 ``let's say'') or \emph{assent} (proposed by a team member and confirmed by the
 clinician). Hedged and assent rules are treated as hypotheses in code and
-configuration. Table~\ref{tab:rules} lists representative rules.
-
-\begin{table}[htbp]
-\centering\small
-\begin{tabular}{@{}l L{10.3cm} l@{}}
-\toprule
-\textbf{Rule} & \textbf{Content} & \textbf{Evidence} \\
-\midrule
-R1    & The first action in every scenario is a breathing check & direct \\
-R1a   & Exception when the patient speaks first & hedged, contradicted \\
-R2--R4 & The ABCDE order is invariant; re-assessment restarts at A; starting at D or E is always wrong & direct \\
-R5    & There is no fixed time window per ABCDE step & direct \\
-R6    & The decision to give oxygen should be taken within 20--30\,s & hedged \\
-R9    & An oxygen saturation below 90--93\,\% requires a reaction & direct \\
-R11   & New chest pain requires a 12-lead ECG within 10\,min & direct \\
-R13   & Blood glucose is re-measured after glucose has been given & assent \\
-R14   & An action that is right in principle but insufficient counts as wrong & direct \\
-\bottomrule
-\end{tabular}
-\caption{Representative rules from the clarification meeting and the strength
-of their evidence. The full set with quotations is kept in
-\texttt{docs/clinical\_sources.md} of the repository~\cite{repo}.}
-\label{tab:rules}
-\end{table}
+configuration. The invariant ABCDE order (R2), for example, is direct, the
+decision to give oxygen within 20--30\,s (R6) is hedged, and the re-measurement
+of blood glucose after glucose has been given (R13) is assent;
+Table~\ref{tab:rules} in Appendix~\ref{app:rules} lists all rules.
 
 Contradictory evidence is not encoded. R1a, for example, was suggested in the
 meeting but contradicted by the clinician's own annotations, which demand a

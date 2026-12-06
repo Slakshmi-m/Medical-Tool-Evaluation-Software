@@ -1,0 +1,48 @@
+\reportsection{Related Work and Choice of Approach}\label{sec:related}
+\reportsubsection{Assessment in VR-Based Medical Training}
+Immersive VR is increasingly used not only to train but also to assess
+medical and nursing students, either as an automated assessment tool or in
+support of a human rater. A recent systematic review considers the approach
+promising, in particular for emergency scenarios, but notes that it is still
+at an early stage~\cite{neher2025}. The simulation used at UKK records
+discrete clinical actions rather than movements, so the assessment concerns
+which actions a team takes, in which order and how quickly.
+
+\reportsubsection{Process Mining and Conformance Checking}
+In the terminology of process mining, the exported log is an event log: each
+line records an activity, the resource that performed it and a
+timestamp~\cite{vanderaalst2016}. Conformance checking compares such a log with
+a normative process model and reports the deviations~\cite{carmona2018}, and
+process mining has been applied widely in healthcare~\cite{rojas2016}. Closest
+to this project, Lira et~al.\ used process mining to give trainees
+process-oriented feedback on a simulated ultrasound-guided central venous
+catheter placement, covering rework, the order of activities and performance;
+the students perceived this feedback as favourable for their
+learning~\cite{lira2019}. The ABCDE approach (Section~\ref{sec:clinical}) can
+be read as a normative model of this kind. The tool presented here does not
+use a process-mining library, but its order and timing rules are a hand-coded
+form of conformance checking against that model.
+
+\reportsubsection{Choice of Approach}\label{sec:approach}
+The concept presented at the kick-off of the case
+study~\cite{kickoff,concept} proposes a staged design: a parser that turns the
+log into a timeline of canonical events; an explicit, auditable rubric of
+completeness, order and timing that produces machine-readable reason codes and
+template-based feedback; and, once several dozen to hundreds of expert-rated
+sessions exist, a machine-learning model on top of the rules. This report
+implements the first two stages. The machine-learning stage is deferred,
+since eight annotated sessions are far below that threshold. The clinical
+knowledge available so far is small, explicit and provided by a single
+expert, which is the classical setting for a knowledge-based system, and each
+rule can be checked by a unit test against the statement it encodes.
+
+A large language model (LLM) is not used as the evaluating component. Its
+verdict would be generated rather than derived from an identifiable clinical
+source (Q1), and plausible but unfounded statements are a known property of
+such models~\cite{ji2023}; two runs on the same log need not yield the same
+verdict; and the logs contain the participants' first names, which would
+either be sent to an external provider or require a local model inside a tool
+that must run without installation (Q3). An LLM remains an option for
+supporting roles in which the verdict stays rule-based, such as rephrasing the
+structured findings or proposing candidate rules from the clinician's
+free-text comments for expert review.

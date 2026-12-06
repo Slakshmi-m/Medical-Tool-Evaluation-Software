@@ -13,7 +13,7 @@ every 30\,s and the utterances of the virtual patient
 
 \begin{figure}[tb]
   \centering
-  \screenshot{width=0.6\textwidth}{img/vr_simulation.png}
+  \screenshot{width=0.45\textwidth}{img/vr_simulation.png}
   \caption{Scene from the VR simulation used at UKK: the virtual patient with
     the vital-signs monitor (heart rate, non-invasive blood pressure, SpO$_2$,
     respiratory rate), a team member and the interaction points (magnifier
@@ -34,7 +34,9 @@ The objective of the case study is a tool that evaluates an exported log
 automatically on the UKK training computers and returns, for every action, a
 verdict, a machine-readable reason and feedback a student can act on, with
 every judgement traceable to an explicit clinical rule. The primary purpose is
-formative feedback; grading is secondary. The contributions of this report are
+formative feedback; grading is secondary. The work implements the rule-based
+stages of the concept presented at the kick-off of the case
+study~\cite{kickoff,concept}. Its contributions are
 (i) a rule set derived from documented clinical statements and graded by the
 strength of its evidence, (ii) its implementation as a stand-alone evaluation
 tool, and (iii) a line-level comparison of the tool's verdicts with the
@@ -43,17 +45,12 @@ mechanisms.
 
 The remainder of this report is organised as follows:
 Section~\ref{sec:problem} states the problem and the requirements,
-Section~\ref{sec:clinical} introduces the ABCDE approach and the derivation of
-the rules, Section~\ref{sec:method} presents the architecture and justifies
-the design decisions, Section~\ref{sec:eval} reports the evaluation,
+Section~\ref{sec:related} relates the work to existing approaches and
+justifies the choice of a rule-based system, Section~\ref{sec:clinical}
+introduces the ABCDE approach and the derivation of the rules,
+Section~\ref{sec:method} presents the architecture and the design decisions,
+Section~\ref{sec:eval} reports the evaluation,
 Section~\ref{sec:discussion} discusses validity and limitations, and
-Section~\ref{sec:conclusion} concludes.
-
-\begin{decision}{Core interpretation}
-The tool rarely criticises an action that the clinician accepts, and where
-one of its rules fires on an annotated line, it usually agrees with the
-clinician. Its weakness is coverage: most situations the clinician criticises
-are not addressed by any encoded rule, and an action for which no rule fires
-is reported as ``korrekt''. Improving the tool is therefore primarily a matter
-of extending and validating the rule set, not of revising the existing rules.
-\end{decision}
+Section~\ref{sec:conclusion} concludes. The appendices contain the full table
+of design decisions with the data model, further views of the interface and
+the complete rule set.

@@ -1,0 +1,37 @@
+\reportsection{Conclusion and Outlook}\label{sec:conclusion}
+\noindent\textbf{Summary}
+\begin{itemize}
+  \item Following the rubric stages of the concept of the case study, a
+    rule-based tool evaluates VR training logs per action against the ABCDE
+    approach. It is delivered as a single executable, and every clinical rule
+    is traced to a documented statement of the clinician.
+  \item Against the clinician's annotations it rarely contradicts accepted
+    actions (specificity 0.95) but reproduces few of the criticised ones
+    (recall 0.12 to 0.24, $\kappa = 0.09$), only slightly above a baseline
+    that accepts every action.
+  \item The main limitation is the coverage of the rule set.
+\end{itemize}
+
+\noindent\textbf{Outlook}
+\begin{itemize}
+  \item \emph{Validation:} add the comparison script to the repository as a
+    validation harness, report the metrics of Section~\ref{sec:eval} for every
+    release, and evaluate on newly annotated sessions that were not used to
+    derive rules, which the planned pre-annotation workflow provides. With
+    more data, report $F_1$ per error class~\cite{concept}.
+  \item \emph{Rule logic:} replace the comparison of consecutive first
+    occurrences by a precedence graph of order constraints~\cite{concept} or
+    by declarative conformance checking~\cite{carmona2018}, and cover repeated
+    occurrences, later ABCDE passes and the scenario level (M1, M2, M4).
+  \item \emph{Verdicts:} define a precedence between rules so that their
+    findings cannot contradict each other, and introduce a separate verdict
+    for actions without an applicable rule.
+  \item \emph{Stakeholders:} examine with students whether the feedback is
+    understandable without further explanation (Q2), resolve the score
+    deductions and the contradictory comments with the clinician, and request
+    the missing quantities and a stable export format from the vendor.
+  \item \emph{Learning components:} add the machine-learning stage of the
+    concept once several dozen rated sessions exist; use an LLM at most in a
+    supporting role while the verdict remains rule-based
+    (Section~\ref{sec:approach}).
+\end{itemize}
