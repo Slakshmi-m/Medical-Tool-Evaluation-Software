@@ -1,4 +1,15 @@
 \reportsection{Introduction}\label{sec:intro}
+\begin{wrapfigure}{r}{0.43\textwidth}
+  \vspace{-0.5\baselineskip}
+  \centering
+  \screenshot{width=0.42\textwidth}{img/vr_simulation.png}
+  \caption{Scene from the VR simulation used at UKK: the virtual patient, the
+    vital-signs monitor, a team member and the interaction points (magnifier
+    symbols) through which examinations and measures are selected. Every
+    interaction is written to the exported log.}
+  \label{fig:vr}
+  \vspace{-0.5\baselineskip}
+\end{wrapfigure}
 Simulation-based training is an established part of emergency medical
 education, and its learning effect depends to a large extent on the feedback
 and debriefing that follow a scenario~\cite{fanning2007}. Feedback is most
@@ -10,17 +21,6 @@ simulation exports a text log that records every action with its timestamp;
 recent export versions additionally contain a table of vital signs sampled
 every 30\,s and the utterances of the virtual patient
 (Figure~\ref{fig:vr}).
-
-\begin{figure}[tb]
-  \centering
-  \screenshot{width=0.45\textwidth}{img/vr_simulation.png}
-  \caption{Scene from the VR simulation used at UKK: the virtual patient with
-    the vital-signs monitor (heart rate, non-invasive blood pressure, SpO$_2$,
-    respiratory rate), a team member and the interaction points (magnifier
-    symbols) through which examinations and measures are selected. Every
-    interaction is written to the exported log that the tool evaluates.}
-  \label{fig:vr}
-\end{figure}
 
 In practice, VR sessions have rarely been evaluated in a structured way. An
 evaluation required a physician to observe the session live and to give verbal
