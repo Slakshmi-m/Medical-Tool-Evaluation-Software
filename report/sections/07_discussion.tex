@@ -1,7 +1,7 @@
 \reportsection{Discussion and Threats to Validity}\label{sec:discussion}
 The combination of high specificity and moderate precision with low recall
 is consistent with the interpretation that the encoded rules are largely
-appropriate but cover only part of the clinician's judgement. With ten flags
+appropriate but cover only part of the clinician's judgement. With twelve flags
 on annotated lines, however, the first half of this statement is a tendency
 rather than a result. For formative feedback, the two error types are not
 equivalent. An unwarranted criticism is visible to the student and can be
@@ -16,11 +16,10 @@ the healthy scenario and on 100\,ml of 40\,\% glucose, so inter-rater
 agreement is unknown. The split into critical and non-critical comments is
 keyword-based; a comment such as ``Korrekt, könnte auch am Anfang erfolgen''
 is labelled non-critical. Several rules, including the oxygen and aspirin
-rules in myocardial infarction, were derived from comments that are part of
-the evaluation set, so the reported agreement is optimistic for them. Eight
-sessions with one or two per scenario do not support statements per scenario.
-Finally, the comparison script is not yet part of the repository, so the
-figures cannot be regenerated from it.
+rules in myocardial infarction and the refined breathing check, were derived
+from comments that are part of the evaluation set, so the reported agreement
+is optimistic for them. Eight sessions with one or two per scenario do not
+support statements per scenario.
 
 \paragraph{Limitations of the approach.} First, the rules are evaluated
 independently, so their findings can contradict each other. In the session of
@@ -40,20 +39,23 @@ principle.
 
 \paragraph{The talking patient (R1a).} The exemption rests on a sound
 clinical argument: a patient who talks has a patent airway and is able to
-breathe, as the clinician also said in the meeting. As implemented, however,
-it does not depend on the student, since the simulated patient speaks at the
-beginning of every scenario, so R1 is never checked. Moreover, speech shows
+breathe, as the clinician also said in the meeting. As a blanket exemption,
+however, it does not depend on the student, since the simulated patient
+speaks at the beginning of every scenario; in an earlier version of the tool
+R1 was therefore never checked. Moreover, speech shows
 that breathing is possible, not that it is adequate; the patient in the
 pulmonary-embolism scenario talks while complaining of increasing shortness
 of breath. The clinician's most specific statement is a written comment on
 the breathing check in the healthy scenario: ``Atmung überprüfen sinnvoll zu
 Beginn, Einschränkung: Pat hat bereits am Anfang gesprochen, atmen ist daher
-möglich, der Vollständigkeit halber ist das hier aber korrekt''. A rule that
-is consistent with this comment, with the meeting and with the earlier
-annotations treats speech as evidence of a patent airway, still expects the
-breathing check before the assessment of C to E, and reports a late or
-missing check as a note rather than as \emph{falsch}. Logistic actions such as
-fetching the emergency kit, which the current check counts as preceding
-actions, would no longer count; without the exemption, the current check
-would flag three sessions in which the clinician accepted the opening
-sequence.
+möglich, der Vollständigkeit halber ist das hier aber korrekt''. The tool
+therefore applies a refined rule that is consistent with this comment, with
+the meeting and with the earlier annotations. It still expects the breathing
+check before the assessment of B to E and reports a late check as a note,
+whether or not the patient has spoken. A missing check is \emph{falsch} only if
+the patient has not spoken within 30\,s of the first action (an assumption of
+the project team), and otherwise a note that states the reason. Logistic
+actions such as fetching the emergency kit do not count as preceding actions.
+With this rule, the check fires in two of the eight sessions, in both cases
+consistent with the clinician's comment on the same line
+(Section~\ref{sec:eval}).

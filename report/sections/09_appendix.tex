@@ -133,7 +133,7 @@ shown in English for readability; students see German by default.
 Table~\ref{tab:rules} lists every rule that was recorded or that the tool
 applies, with its source, a short quotation that gives the reason, the
 strength of the evidence and its implementation at commit
-\texttt{37f6c65}. R1--R15 stem from the clarification
+\texttt{173b8c4}. R1--R15 stem from the clarification
 meeting~\cite{adams_meeting}, whose full quotations are kept in
 \texttt{docs/clinical\_sources.md} of the repository~\cite{repo}; W1--W10
 from the clinician's written comments on the logs; CA1--CA5 from the
@@ -162,8 +162,8 @@ derived from a comment that is part of the evaluation set
 (Section~\ref{sec:eval}).}\label{tab:rules}
 \endlastfoot
 \multicolumn{5}{@{}l}{\footnotesize\textit{ABCDE structure and verdicts (meeting)}}\\*[2pt]
-R1 & The first action is a breathing check, in every scenario & ``we want the students and the physicians to check breathing first'', so that it is not forgotten ``at 3am in the morning'' & direct & partly: suspended by R1a, which applied in all eight evaluation sessions \\
-R1a & No breathing check needed when the patient is already talking & ``when you speak, you breathe''; but ``maybe [\dots] maybe [\dots] I think'', and later annotations still ask for it & hedged, contradicted & yes: R1 is skipped if the patient speaks within 30\,s of the first action (window: assumption) \\
+R1 & The first action is a breathing check, in every scenario & ``we want the students and the physicians to check breathing first'', so that it is not forgotten ``at 3am in the morning'' & direct & yes: breathing check before any step from B to E; logistic actions do not count; a late check is a note \\
+R1a & No breathing check needed when the patient is already talking & ``when you speak, you breathe''; but ``maybe [\dots] maybe [\dots] I think'', and later annotations still ask for it & hedged, contradicted & partly: speech does not replace the check; a missing check is only a note if the patient speaks within 30\,s of the first action (window: assumption) \\
 R2 & The ABCDE order is invariant & ``what's really important is that the order never changes'' & direct & partly: only consecutive first occurrences are compared \\
 R3 & After every intervention the assessment restarts at A & ``you start at A again [\dots] this is always the same'' & direct & no \\
 R4 & Starting at D or E is always wrong & ``this would be wrong in every case'' & direct & partly: reported as misordered (note), not as \emph{falsch} \\

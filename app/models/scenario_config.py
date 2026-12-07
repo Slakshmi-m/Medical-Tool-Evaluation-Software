@@ -8,9 +8,10 @@ reasonable clinical judgment, not a line-by-line sign-off on every entry.
 
 ABCDE_RANK = {"A": 1, "B": 2, "C": 3, "D": 4, "E": 5}
 
-# How long "already talking when the student enters" is allowed to look,
-# relative to the first logged action, before it no longer counts as
-# spontaneous/pre-existing speech (Q1's exemption).
+# R1a: how long after the first logged action the patient's speech still
+# counts as "already talking when the student enters". If so, a missing
+# breathing check is only a note instead of an OMISSION (R1 is never
+# skipped). Team assumption, not a value from Dr. Adams.
 PATIENT_TALK_EXEMPTION_WINDOW_S = 30
 
 # Approximate standard adult clinical reference ranges, used by

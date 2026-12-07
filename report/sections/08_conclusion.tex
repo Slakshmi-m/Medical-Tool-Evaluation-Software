@@ -7,25 +7,22 @@
     traced to its source: a statement of the clinician, an agreement with
     the clinical team or a stated assumption.
   \item Against the clinician's annotations it rarely contradicts accepted
-    actions (specificity 0.95) but reproduces few of the criticised ones
-    (recall 0.12 to 0.24, $\kappa = 0.09$), only slightly above a baseline
+    actions (specificity 0.93) but reproduces few of the criticised ones
+    (recall 0.14 to 0.26, $\kappa = 0.09$), only slightly above a baseline
     that accepts every action.
   \item The main limitation is the coverage of the rule set.
 \end{itemize}
 
 \noindent\textbf{Outlook}
 \begin{itemize}
-  \item \emph{Validation:} add the comparison script to the repository as a
-    validation harness, report the metrics of Section~\ref{sec:eval} for every
-    release, and evaluate on newly annotated sessions that were not used to
+  \item \emph{Validation:} report the metrics of Section~\ref{sec:eval} for
+    every release with the included validation script, and evaluate on newly annotated sessions that were not used to
     derive rules, which the planned pre-annotation workflow provides. With
     more data, report $F_1$ per error class~\cite{concept}.
   \item \emph{Rule logic:} replace the comparison of consecutive first
     occurrences by a precedence graph of order constraints with tolerated
     variants~\cite{concept}, cover repeated occurrences, later ABCDE
-    passes and the scenario level (M1, M2, M4), replace the exemption R1a by
-    the refined first-action rule of Section~\ref{sec:discussion}, and
-    implement the recorded rules that are still missing (R3, R6, R7, R10,
+    passes and the scenario level (M1, M2, M4), and implement the recorded rules that are still missing (R3, R6, R7, R10,
     R11, R13; Table~\ref{tab:rules}).
   \item \emph{Verdicts:} define a precedence between rules so that their
     findings cannot contradict each other, and introduce a separate verdict

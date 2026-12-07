@@ -142,8 +142,9 @@ which the browser sends the displayed result back.}
 The function \texttt{evaluate} composes independent rules. If the vital signs
 indicate a cardiac arrest, the scenario rules judge only the events before it
 and the resuscitation rules those from the arrest onwards. The generic rules
-check the first action (R1, skipped if the patient speaks within 30\,s of the
-first action, R1a), the ABCDE order between consecutive first occurrences of
+check that breathing is assessed before any step from B to E (R1; a missing
+check counts only as a note if the patient has already spoken, R1a), the ABCDE
+order between consecutive first occurrences of
 mapped actions, low-value actions, and the timeliness of the reaction to
 abnormal vital signs. Scenario rules add, among others, a minimum oxygen flow
 for a critically ill patient, the indication for oxygen in myocardial
@@ -202,7 +203,7 @@ Appendix~\ref{app:ui}.
 
 % ------------------------------------------------------------------
 \reportsubsection{Quality Assurance and Deployment}\label{sec:qa}
-The code base is covered by 374 automated tests (pytest), which a continuous
+The code base is covered by 377 automated tests (pytest), which a continuous
 integration pipeline runs together with a static lint check (ruff) on every
 pull request. The tests follow the layers of Figure~\ref{fig:components}:
 unit tests of each rule, the scoring and the annotation against small

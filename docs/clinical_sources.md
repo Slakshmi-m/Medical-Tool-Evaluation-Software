@@ -64,7 +64,33 @@ But then:
 
 Three hedges in two sentences. And in S5/S6 the patient *does* speak first, yet
 his written annotation still says *"besser vorher Ansprache und Atemkontrolle"*.
-**Do not encode this as a rule without asking him again.**
+**Do not encode this as a blanket exemption.**
+
+His most specific statement came later, as a written comment on `Atmung prüfen`
+in the healthy-patient log (`Stufe 1-Gesund`, 1:19, `annotations.csv`):
+
+> "Sehr gut (Atmung überprüfen sinnvoll zu beginn, Einschränkung: Pat hat
+> bereits am anfang gesprochen, atmen ist daher möglich, der vollständigkeit
+> halber ist das hier aber korrekt)"
+
+So speech shows that breathing is *possible*, but the check still belongs at
+the start "der Vollständigkeit halber". In the stroke log he wrote on the same
+check at 2:11: *"Korrekt, aber hätte früher erfolgen sollen (A/B)"*.
+
+**As implemented (`rule1_expected_first_actions`, commit `173b8c4`).** R1a no
+longer skips R1; it only softens it:
+
+- The breathing check is expected before any assessment step from B to E.
+  Logistic actions (emergency kit, call staff, …) do not count as preceding.
+- A late check is `CORRECT_BUT_MISORDERED` (korrekt with a note), whether or not
+  the patient has spoken. The note mentions the speech if there was any.
+- A missing check is `OMISSION` (falsch) unless the patient spoke within 30 s
+  of the first action; then it is a note. **The 30 s window is a team
+  assumption**, not from Dr. Adams.
+
+This matches both written comments above and the S5/S6 annotations; the
+blanket exemption matched none of them, because the simulated patient speaks
+at the start of every scenario.
 
 ## R2 / R3 / R4 — ABCDE order is invariant; re-enter at A after an intervention
 

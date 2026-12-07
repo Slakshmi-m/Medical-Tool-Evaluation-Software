@@ -9,14 +9,16 @@ each was labelled \emph{critical} if it contained one of the expressions
 and \emph{non-critical} otherwise. This yields 58 critical and 84 non-critical
 comments.
 
-The tool (commit \texttt{37f6c65}) was applied to all eight sessions. For each
+The tool (commit \texttt{173b8c4}) was applied to all eight sessions. For each
 comment, the tool's output on the same line was assigned to one of five
 categories: \emph{flagged} (any finding, including \emph{korrekt} with a note),
 \emph{korrekt}, \emph{no verdict} (lines the tool does not assess, such as Stop
 lines and NPC execution lines), \emph{not evaluated} (unmapped action) and
 \emph{no matching line}. A missed critical comment was additionally counted as
 a \emph{near miss} if the tool flagged the same action on another line within
-60\,s.
+60\,s. The comparison is scripted
+(\path{tools/validation/compare_annotations.py}) and reproduces all figures of
+this section.
 
 On lines that carry both a comment and a tool verdict, a critical comment
 with a flag is a true positive (TP), a critical comment with \emph{korrekt} a
@@ -31,7 +33,7 @@ $\kappa$~\cite{cohen1960}.
 The scenario was identified correctly in all eight sessions, and no action type
 remained unrecognised. Table~\ref{tab:outcome} shows the tool's output on the
 annotated lines, and Table~\ref{tab:metrics} the derived metrics. The session
-scores ranged from 50 to 90; since the deductions are not validated, they are
+scores ranged from 50 to 85; since the deductions are not validated, they are
 not analysed further.
 
 \begin{table}[H]
@@ -40,10 +42,10 @@ not analysed further.
 \toprule
 \textbf{Clinician} & \textbf{flagged} & \textbf{korrekt} & \textbf{no verdict} & \textbf{not eval.} & \textbf{no line} & \textbf{total} \\
 \midrule
-critical     &  7 & 43 &  8 & 0 & 0 &  58 \\
-non-critical &  3 & 54 & 22 & 2 & 3 &  84 \\
+critical     &  8 & 42 &  8 & 0 & 0 &  58 \\
+non-critical &  4 & 53 & 22 & 2 & 3 &  84 \\
 \midrule
-total        & 10 & 97 & 30 & 2 & 3 & 142 \\
+total        & 12 & 95 & 30 & 2 & 3 & 142 \\
 \bottomrule
 \end{tabular}
 \caption{Tool output on the 142 annotated log lines, by the clinician's
@@ -57,11 +59,11 @@ judgement.}
 \toprule
 \textbf{Metric} & \textbf{Definition} & \textbf{Value} & \textbf{95\,\% CI} \\
 \midrule
-Recall, all critical comments       & $7/58$             & 0.12 & 0.06--0.23 \\
-Recall incl.\ near misses ($\le 60$\,s) & $(7+7)/58$      & 0.24 & 0.15--0.37 \\
-Recall, lines with a verdict        & TP/(TP+FN) $= 7/50$ & 0.14 & 0.07--0.26 \\
-Precision, annotated lines          & TP/(TP+FP) $= 7/10$ & 0.70 & 0.40--0.89 \\
-Specificity, annotated lines        & TN/(TN+FP) $= 54/57$ & 0.95 & 0.86--0.98 \\
+Recall, all critical comments       & $8/58$             & 0.14 & 0.07--0.25 \\
+Recall incl.\ near misses ($\le 60$\,s) & $(8+7)/58$      & 0.26 & 0.16--0.38 \\
+Recall, lines with a verdict        & TP/(TP+FN) $= 8/50$ & 0.16 & 0.08--0.29 \\
+Precision, annotated lines          & TP/(TP+FP) $= 8/12$ & 0.67 & 0.39--0.86 \\
+Specificity, annotated lines        & TN/(TN+FP) $= 53/57$ & 0.93 & 0.83--0.97 \\
 Agreement, lines with a verdict     & (TP+TN)/$n = 61/107$ & 0.57 & -- \\
 Cohen's $\kappa$ ($n = 107$)        & --                 & 0.09 & -- \\
 \bottomrule
@@ -72,15 +74,15 @@ Table~\ref{tab:outcome}. Confidence intervals after Wilson~\cite{wilson1927}.}
 \end{table}
 
 The tool thus rarely contradicts the clinician on accepted actions
-(specificity 0.95), and seven of the ten flags on annotated lines coincide with
-a criticism. It reproduces, however, only a small share of the criticised
-actions (recall 0.12 to 0.24), and the chance-corrected agreement is low. The
+(specificity 0.93), and eight of the twelve flags on annotated lines coincide
+with a criticism. It reproduces, however, only a small share of the criticised
+actions (recall 0.14 to 0.26), and the chance-corrected agreement is low. The
 high specificity has to be read against a trivial baseline that accepts every
 action: it would reach a specificity of 1.0, a recall of 0 and $\kappa = 0$,
 and its overall agreement on the 107 lines would be $57/107 = 0.53$, compared
-with 0.57 for the tool. The precision rests on ten flags only, as its wide
+with 0.57 for the tool. The precision rests on twelve flags only, as its wide
 confidence interval shows. The concept of the case study proposes an
-$F_1$ score per error class~\cite{concept}; with seven true positives spread
+$F_1$ score per error class~\cite{concept}; with eight true positives spread
 over several reason codes, such per-class figures would not be meaningful
 yet. An earlier comparison with a previous version of the tool on a different
 set of six sessions is not comparable and is not reported.
@@ -95,8 +97,15 @@ after the vital sign became abnormal, carry no comment. Whether the clinician
 considered these delays acceptable or did not notice them cannot be decided
 from the reference; they are candidates for his review rather than confirmed
 findings, but they show the kind of finding that a reviewer reading the log
-line by line can easily overlook. Second, R1 was not checked in any session:
-in all eight logs the patient speaks before the first logged action, so the exemption R1a always applied (Section~\ref{sec:discussion}).
+line by line can easily overlook. Second, the breathing check (R1, refined for
+a talking patient, Section~\ref{sec:discussion}) was flagged as late in two
+sessions. In the stroke session the clinician commented on the same line
+``Korrekt, aber hätte früher erfolgen sollen (A/B)'', a true positive. In the
+healthy-patient session he wrote ``Sehr gut'' on the check and added that it
+belongs at the beginning, but that the patient had already spoken; the keyword
+rule counts this as a false positive, although the tool's note says the same
+and he had criticised the neurological examination before it (``erst unter
+D'').
 
 \reportsubsection{Illustrative Example}
 Table~\ref{tab:example} shows an excerpt from the myocardial-infarction session
