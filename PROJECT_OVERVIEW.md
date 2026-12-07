@@ -1,7 +1,7 @@
 # VR Emergency-Training Log Evaluation — Project Overview
 
 **Case study:** MAIT, TH Köln × Uniklinik Köln (UKK)
-**Document version:** 1.4, 7 Dec 2026
+**Document version:** 1.5, 7 Dec 2026
 **Maintainer:** Henning & Team
 **Status:** Contains open questions (❓) that still need answers. Nothing marked ❓ may be treated as a requirement.
 
@@ -71,7 +71,7 @@ Uniklinik Köln trains medical students and physicians in emergencies with a mul
 
 ✅ **Score (team, 24 Sep):** no points or percentage for now. First we have to settle *how* to evaluate (verdicts, rules). A score can be added at the end.
 
-✅ **Score (Henning, 9 Nov):** superseded. On 9 Nov Dr. Adams said a score is "not necessary", but "Robi" (🔎 probably Rabi Datta; the transcript is garbled) is in favour, and Dr. Adams will discuss it with him. To have something concrete to show them, the score is now always shown: 100 minus points per finding, grouped by ABCDE step, so every lost point is a point to review the student can read (`app/models/scoring.py`). ❓ The points per finding code are a team proposal (Q-N22). ❓ Whether a step that was never examined should cost points (Q-N23): R2 says no step may be skipped, but in his annotations Dr. Adams flagged a missing temperature check in one log and not in two others, so it is shown without a deduction for now. Since 29 Nov a "Punkte" switch on the page hides the score and the points lost (page, print and Word report); the feedback stays.
+✅ **Score (Henning, 9 Nov):** superseded. On 9 Nov Dr. Adams said a score is "not necessary", but "Robi" (🔎 probably Rabi Datta; the transcript is garbled) is in favour, and Dr. Adams will discuss it with him. To have something concrete to show them, the score is now always shown: 100 minus points per finding, grouped by ABCDE step, so every lost point is a point to review the student can read (`app/models/scoring.py`). The points per finding code are a team proposal; on 7 Dec Dr. Adams decided to keep the score without commenting on them (Q-N22). ❓ Whether a step that was never examined should cost points (Q-N23): R2 says no step may be skipped, but in his annotations Dr. Adams flagged a missing temperature check in one log and not in two others, so it is shown without a deduction for now. Since 29 Nov a "Punkte" switch on the page hides the score and the points lost (page, print and Word report); the feedback stays.
 
 **Timeline:** at the start we assumed "something finished in October". This is **not a fixed deadline**.
 
@@ -248,7 +248,7 @@ Adams' 26-step gold-standard flow for post-operative hemorrhage on the ward, in 
 - **Layers:** `controllers/` (HTTP) → `models/` (scenario configs, rules, annotation, scoring) → `services/` (parser, PDF/DOCX ingest). Single-page frontend in `templates/index.html`.
 - **Endpoints:** `GET /`, `/health`, `/scenarios`, `/scenarios/<id>` · `POST /parse`, `/evaluate/raw` (JSON with raw text), `/evaluate/pdf`, `/evaluate/docx` (multipart upload).
 - **Main output:** an **annotated log**. Every action gets a feedback text: "korrekt" or the reason it was flagged, in the same inline style as Dr. Adams' annotations. Patient-Talk-Log entries are interleaved into the same table (Actor "Patient", Action "Talking", dialogue in the detail column, no feedback) so the reviewer sees what the patient said next to each action. A score (0–100, broken down by ABCDE step) comes with every evaluation.
-- **Scenario configs** (Python dicts in `scenario_config.py`): `hemorrhage_l3`, `pe_l2`, `hypoglycemia_l1`, `healthy_l1`, `myocardial_infarction_l2`, `stroke_l2`. Cardiac arrest and resuscitation are handled for every scenario in `resuscitation.py`. Each config has an ABCDE map, a vital→action map, contraindicated and low-value actions, and special rules.
+- **Scenario configs** (Python dicts in `scenario_config.py`): `hemorrhage_l3`, `pe_l2`, `hypoglycemia_l1`, `healthy_l1`, `myocardial_infarction_l2`, `stroke_l2`. Cardiac arrest, resuscitation and the steps after a ROSC (R16) are handled for every scenario in `resuscitation.py`. Each config has an ABCDE map, a vital→action map, contraindicated and low-value actions, and special rules.
 - **Rules** (`rules.py`):
   - `rule1` breathing check before any B–E assessment (logistics ignored); late → note; missing → OMISSION, or only a note if the patient spoke within 30 s of the first action (R1a, window = team assumption)
   - `rule2` ABCDE order (consecutive pairs, first occurrence of each action only)
@@ -261,7 +261,7 @@ Adams' 26-step gold-standard flow for post-operative hemorrhage on the ward, in 
 - **Orders to NPCs** (**29 Nov**): `NPC beauftragen | Kim -> PVK` is parsed as the ordered action (`delegated_to`, `delegated_detail`), so every rule judges it on the order line, where Dr. Adams writes his comment. The NPC's own line that follows it (`executes_order_at`) is left out of the rules and gets no verdict. Calling an NPC and "Antwort: Ja" stay `call_staff`.
 - **Reason codes:** `CORRECT_NO_ISSUE`, `CORRECT_BUT_MISORDERED`, `CORRECT_BUT_DELAYED`, `UNNECESSARY_OR_LOW_PRIORITY`, `INCORRECT`, `OMISSION`, `INSUFFICIENT` (re-introduced by the oxygen-flow rule).
 - **Frontend (`app/templates/index.html`):** single-page. New since 25 Sep: a **"Download PDF Report"** button that triggers `window.print()` with a print-only stylesheet (upload panel hidden, colored row backgrounds preserved, timestamp added). The summary stat grid now excludes patient-talk rows from action counts and has a separate **"not evaluated"** stat for stop/warning/cancel/unmapped rows.
-- **Tests:** 377 tests (7 Dec), all passing. CI runs them and `ruff check` on every PR; `ruff format --check` is report-only.
+- **Tests:** 424 tests (7 Dec), all passing. CI runs them and `ruff check` on every PR; `ruff format --check` is report-only.
 
 ### 7.2 Behaviour on the real data (Claude's test run, 24 Sep)
 
@@ -431,3 +431,4 @@ Kept short on purpose: only what still influences a decision. Everything else is
 | 28 Sep 2026 | 1.2 | Prototype demo with Dr. Adams; §2 timeline updated; §5.3 confirms `.txt` as native format; §5.4 explains orphan Stop lines. Resolved: C21, Q-N3, Q-N15, Q-N17, Q-T8, Q-T11. **Trimmed:** §0 (source-of-truth ranking, marker legend and meta-rules removed — treat Adams' statements as directional, not authoritative), §6.2 (R1–R15 table lost the "Status document says" column), §6.3 (dropped the code-list contradiction meta-discussion; MISORDERED/DELAYED/UNNECESSARY now firmly "korrekt mit Hinweis"), §6.4 (target-flow section reduced to a pointer), §6.5 (level-tagged evidence structure replaced by one factual block), §8 (long inventory tables → one folder tree), §9 (only truly open contradictions), §10 (Q-T/Q-N triage system dropped in favour of a short prose list). |
 | 29 Nov 2026 | 1.3 | §2 timeline brought up to date (PRs #5–#9, score branch, 29 Nov changes); §3 points switch; §7.1 new scenarios, rules from Dr. Adams' comments, orders to NPCs, test count; §7.3 status of resolved gaps; §10 Q-N24 (contradictions in his comments) and Q-N25 (post-resuscitation steps). |
 | 7 Dec 2026 | 1.4 | Rule 1 refined for a talking patient (§6.2 R1a, §7.1, C4 resolved); validation harness (G12 resolved, current figures in §7.4); §5.2 and §8 describe the eight newer annotated sessions and the 142-comment ground truth; test count 377; `report/` and `tools/validation/` in §8. |
+| 7 Dec 2026 | 1.5 | Dr. Adams' reply: score kept (Q-N22), ERC post-resuscitation algorithm (Q-N25 answered) → R16 in §6.2, ROSC in §7.1; test count 424; report updated. |

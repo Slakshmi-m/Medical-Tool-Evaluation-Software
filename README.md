@@ -28,9 +28,10 @@ app/
                                    + arrest/drug rules shared by every scenario:
                                    CPR timing, adrenaline in arrest, norepinephrine
                                    needs-fluids check, induction drugs on a conscious
-                                   patient, contraindications during CPR
+                                   patient, contraindications during CPR; ROSC
+                                   detection and the ERC post-resuscitation checks
     annotate.py                   findings -> per-action annotated_log / annotated_log_text;
-                                   arrest marker injection
+                                   arrest and ROSC marker rows
     scoring.py                    findings -> score: 100 minus points per finding, by ABCDE step
   services/                     Service layer: adapters to the outside world
     log_parser.py                 raw log text -> structured events; German-phrase
@@ -42,7 +43,7 @@ app/
     docx_report.py                evaluation result -> .docx report (python-docx)
   templates/
     index.html                    the frontend: upload form, summary panel, annotated table
-tests/                          377 tests, mirroring app/ (see "Running the tests" below)
+tests/                          424 tests, mirroring app/ (see "Running the tests" below)
 
 PROJECT_OVERVIEW.md           the project: data, clinical rules, open questions
 docs/                         the clinical reference the rules are built on
@@ -79,12 +80,14 @@ the file's header when you upload a PDF, DOCX or TXT), and returns:
   `resuscitation`, `other`) the points `deducted` and the `findings`
   counted. Every finding carries its `group` and the `points` it cost, every
   row of the annotated log its ABCDE `step`. `overall_score` repeats the
-  total for older callers. The points per finding code are a team
-  proposal, not yet confirmed by Dr. Adams (see `app/models/scoring.py`)
+  total for older callers. Dr. Adams decided on 7 Dec 2026 to keep the
+  score; the points per finding code are a team proposal he did not object
+  to, not yet validated against rated sessions (see `app/models/scoring.py`)
 
 Six scenario configs are wired up: `hemorrhage_l3`, `pe_l2`,
 `hypoglycemia_l1`, `healthy_l1`, `myocardial_infarction_l2`, `stroke_l2`.
-Cardiac arrest and resuscitation are handled for every scenario
+Cardiac arrest, resuscitation and the steps after a return of spontaneous
+circulation (ROSC) are handled for every scenario
 (`app/models/resuscitation.py`). Every rule, its source and whether it is
 implemented are listed in Appendix C of the report.
 
@@ -190,18 +193,19 @@ screen. Both fields are optional:
 python -m unittest discover -s tests -v
 ```
 
-377 tests across every file in `app/`, organized to mirror it exactly:
+424 tests across every file in `app/`, organized to mirror it exactly:
 
 ```
 tests/
   models/       test_scenario_config.py, test_rules.py, test_annotate.py, test_scoring.py,
-                test_annotate_arrest.py, test_resuscitation.py,
+                test_annotate_arrest.py, test_resuscitation.py, test_post_rosc.py,
                 test_npc_orders_and_adams_rules.py
   services/     test_log_parser.py, test_pdf_ingest.py, test_docx_ingest.py,
                 test_txt_ingest.py, test_docx_report.py, test_dose_and_volume_parsing.py
   controllers/  test_health_controller.py, test_scenario_controller.py,
                 test_evaluation_controller.py, test_report_controller.py,
                 test_frontend_controller.py, test_arrest_and_vital_notice.py,
+                test_post_rosc_end_to_end.py,
                 test_frontend_language.py (+ frontend_text_harness.js, needs Node)
   helpers.py    shared event-dict factory used by the Model-layer tests
 ```
