@@ -203,7 +203,7 @@ def rule3_contraindication(events: list[dict], config: dict) -> list[dict]:
 def rule4_vital_response(
     events: list[dict], config: dict, vital_log: list[dict] | None = None
 ) -> list[dict]:
-    """Q5: judge timing against the Vital Log, not a fixed number. For each
+    """Q4: judge timing against the Vital Log, not a fixed number. For each
     vital this scenario's config maps to an expected response
     (vital_action_map), find the first reading where that vital crosses
     into 'abnormal' territory (VITAL_THRESHOLDS), then check whether one
