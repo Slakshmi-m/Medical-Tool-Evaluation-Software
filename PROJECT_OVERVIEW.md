@@ -55,7 +55,7 @@ Uniklinik Köln trains medical students and physicians in emergencies with a mul
 | 2–9 Nov 2026 | Results page reworked: feedback as sentences, filters, timeline, dark mode, German/English toggle, CI (PRs #7–#9). 9 Nov: Dr. Adams calls a score "not necessary" (§3) |
 | 9–11 Nov 2026 | Score by ABCDE step, ABCDE summary board, printable feedback sheet (branch `feat/abcde-summary-score`) |
 | 29 Nov 2026 | Orders to NPCs judged as the ordered action, five rules from Dr. Adams' written comments, "Punkte" switch to hide the score; new `.exe` on Sciebo and Google Drive; e-mail to Dr. Adams with the scoring scheme and open questions (Q-N22–Q-N25) |
-| 7 Dec 2026 | Rule 1 refined for a talking patient (R1a softens R1, no longer skips it); validation harness `tools/validation/compare_annotations.py`; project report in `report/`. The `.exe` still has to be rebuilt with this code |
+| 7 Dec 2026 | Rule 1 refined for a talking patient (R1a softens R1, no longer skips it); validation harness `tools/validation/compare_annotations.py`; project report in `report/`. Dr. Adams keeps the score and sends the ERC post-resuscitation algorithm; ROSC detection and post-ROSC checks (R16, branch `feat/post-rosc`), report updated. The `.exe` still has to be rebuilt with this code |
 
 ---
 
@@ -198,6 +198,7 @@ Verbatim quotes in [`docs/clinical_sources.md`](docs/clinical_sources.md); read 
 | R13 Keep measuring BZ after glucose was given | Student proposal, Adams agreed |
 | R14 Insufficient = incorrect (binary verdict), nuance in the feedback text | ✔ |
 | R15 Healthy scenario uses the same rubric | ✔ |
+| R16 After a ROSC: ERC 2025 immediate treatment (12-lead ECG, IV access, SpO₂ 94–98 %, systolic > 100 mmHg) | ✔ from the ERC flowchart he sent on 7 Dec; ROSC detection, the 3-minute wait, the airway only at GCS ≤ 8 and the temperature check are team hypotheses. No log has a ROSC yet. See `docs/clinical_sources.md` |
 
 **Additional rules visible in the annotations:** SpO₂ before BP cuff (B before C). Thorax palpation, abdomen palpation and ReCap belong in the **first** ABCDE pass. Ultrasound only after the physical exam. Ketamine, sufentanil and an adrenaline perfusor are wrong in the hemorrhage scenario. Wells/Genfer score is not needed in the hemorrhage scenario. In an unstable PE patient, O₂ flow should be > 12 L/min via mask. Shock positioning should come much earlier when circulation is weak and consciousness preserved.
 
@@ -336,7 +337,7 @@ Medical-Tool-Evaluation-Software/        the repo = the project
 ├── README.md, run.py, app/, tests/      Flask tool (§7)
 ├── docs/
 │   ├── nba_target_flow.md               Adams' clinical target flow (§6.4)
-│   └── clinical_sources.md              verbatim quotes backing R1–R15 (§6.2)
+│   └── clinical_sources.md              verbatim quotes backing R1–R15, the ERC source of R16 (§6.2)
 ├── data/clean_logs/                     14 stripped logs + annotations.csv (142 comments on the 8 newer ones)
 ├── report/                              LaTeX project report (sources only; logo + PDF stay out of git)
 └── tools/
@@ -385,9 +386,9 @@ Kept short on purpose: only what still influences a decision. Everything else is
 - Q-N12 — multiplayer scoring (per player vs. per team) and NPC delegation (order timestamp vs. execution timestamp). Central for G18.
 - Q-N16 — UKK computer specifics: OS, install rights, where logs land after a session. Practical, not clinical.
 - Q-N21 — hypoglycemia: BZ threshold for "oral glucose alone insufficient", and which i.v. therapy counts as correct.
-- Q-N22 — score: are the points per finding code right (wrong action 15, missing or insufficient 10, late, out of order or wrong adrenaline dose 5, unnecessary 3)? Rabi Datta and Dr. Adams still have to agree that a score is wanted at all. Asked in the e-mail of 29 Nov.
+- Q-N22 — score: answered in part on 7 Dec — Dr. Adams: "We would like to keep the scoring." The point values (wrong action 15, missing or insufficient 10, late, out of order or wrong adrenaline dose 5, unnecessary 3) were not commented on, so they count as accepted but not validated against rated sessions.
 - Q-N24 — his comments contradict each other on: blood draw in the healthy scenario (31 Aug "korrekt", 22 Sep "nicht notwendig"); monitoring before the IV line ("immer", but an early PVK praised in the PE and "korrekt" in the healthy log); 100 ml of G40 ("viel" in one log, "korrekt" in another, 500 ml G20 "korrekt"); a noradrenaline perfusor after a bolus (asked for once, a bolus alone "korrekt" once). No rule until he decides. Asked on 29 Nov.
-- Q-N25 — the steps after a successful resuscitation, which the UKK team said they would share. Asked on 29 Nov.
+- ~~Q-N25 — the steps after a successful resuscitation.~~ Answered 7 Dec: Dr. Adams sent the ERC Guidelines 2025 post-resuscitation care algorithm. Encoded as R16 as far as the log shows it (branch `feat/post-rosc`).
 - Q-N23 — score: should a step that was never examined (most often E, the temperature check) cost points? R2 says yes, his annotations are mixed.
 
 **For the VR vendor (through UKK):**

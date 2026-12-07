@@ -18,6 +18,20 @@ Agreed with the Uniklinik team:
 * From the arrest on, the scenario's own rules are suspended and only the
   resuscitation steps are validated (see evaluate() in rules.py).
 
+After the return of spontaneous circulation (ROSC), from the ERC Guidelines
+2025 post-resuscitation care algorithm (Immediate treatment):
+
+* The ROSC is recognised from the vitals: from the reading after the last one
+  in arrest, none shows an arrest sign until the log ends (ROSC_MIN_READINGS).
+  Without a Vital Log no ROSC can be recognised.
+* The arrest phase ends there: adrenaline is wrong again, noradrenaline needs
+  fluids first again, and induction drugs need an unconscious patient again.
+* After the ROSC the tool expects a 12-lead ECG, IV access, oxygen when SpO2 is
+  below 94 %, fluids or noradrenaline when the systolic pressure is not above
+  100 mmHg, and (hypotheses) an advanced airway when the GCS is 8 or lower and
+  a temperature check. ERC steps the log cannot show (normocapnia, invasive
+  blood pressure, coronary angiography, CT, ICU care) are not checked.
+
 This module imports only scenario_config, so rules.py can import it without a
 circular import.
 """
@@ -34,6 +48,11 @@ from app.models.scenario_config import (
     CPR_MAX_DELAY_S,
     INDUCTION_DRUGS,
     NOREPINEPHRINE_MIN_FLUID_ML,
+    POST_ROSC_MIN_OBSERVATION_S,
+    POST_ROSC_SPO2_MIN,
+    POST_ROSC_SYS_MIN,
+    ROSC_MARKER_ACTION,
+    ROSC_MIN_READINGS,
     UNCONSCIOUS_GCS_MAX,
 )
 
@@ -61,8 +80,19 @@ def _latest_reading_at(vital_log: list[dict], time_s: int) -> dict | None:
     return max(earlier, key=lambda r: r["time_s"]) if earlier else None
 
 
+def phase_at(arrest: dict | None, time_s: int) -> str | None:
+    """None before the arrest (or without one), "arrest" from the arrest to the
+    ROSC, "post_rosc" from the ROSC on."""
+    if arrest is None or time_s < arrest["time_s"]:
+        return None
+    rosc = arrest.get("rosc")
+    if rosc is not None and time_s >= rosc["time_s"]:
+        return "post_rosc"
+    return "arrest"
+
+
 def _in_arrest(arrest: dict | None, event: dict) -> bool:
-    return arrest is not None and event["time_s"] >= arrest["time_s"]
+    return phase_at(arrest, event["time_s"]) == "arrest"
 
 
 # --------------------------------------------------------------------------
@@ -81,6 +111,39 @@ def _arrest_vitals(reading: dict) -> dict:
 
 
 SIGN_LABELS = {"RR": "RR", "HR": "HR", "SYS": "systolic"}
+
+
+def _has_circulation(reading: dict) -> bool:
+    """A reading with a heart rate and a systolic pressure and no arrest sign."""
+    return (
+        reading.get("HR") is not None
+        and reading.get("SYS") is not None
+        and not _arrest_vitals(reading)
+    )
+
+
+def detect_rosc(vital_log: list[dict], arrest_reading_time_s: int) -> dict | None:
+    """The return of spontaneous circulation after the arrest, or None. It is the
+    reading after the last one in arrest, if every reading from there to the end
+    of the log shows a circulation and there are at least ROSC_MIN_READINGS of
+    them. A circulation that comes back and is lost again is still the arrest."""
+    readings = sorted(
+        (r for r in vital_log if r["time_s"] > arrest_reading_time_s), key=lambda r: r["time_s"]
+    )
+    last_in_arrest = max(
+        (i for i, r in enumerate(readings) if not _has_circulation(r)), default=-1
+    )
+    after = readings[last_in_arrest + 1:]
+    if len(after) < ROSC_MIN_READINGS:
+        return None
+    first = after[0]
+    vitals = {vital: first[vital] for vital in ("HR", "SYS", "RR") if first.get(vital) is not None}
+    signs = [f"{SIGN_LABELS[vital]} {value}" for vital, value in vitals.items()]
+    return {
+        "time_s": first["time_s"],
+        "vitals": vitals,
+        "reason": f"{', '.join(signs)} (first reading {_fmt(first['time_s'])})",
+    }
 
 
 def detect_arrest(events: list[dict], vital_log: list[dict] | None) -> dict | None:
@@ -115,6 +178,7 @@ def detect_arrest(events: list[dict], vital_log: list[dict] | None) -> dict | No
             "vitals": vitals,
             "source": "vitals",
             "reason": f"{', '.join(signs)} (first reading {_fmt(reading_t)})",
+            "rosc": detect_rosc(vital_log, reading_t),
         }
 
     if not vital_log and cpr_starts:
@@ -125,6 +189,7 @@ def detect_arrest(events: list[dict], vital_log: list[dict] | None) -> dict | No
             "vitals": {},
             "source": "cpr_entry",
             "reason": "CPR started (no Vital Log, so the arrest could not be checked against the vitals)",
+            "rosc": None,
         }
     return None
 
@@ -274,7 +339,7 @@ def rule_adrenaline_in_arrest(events: list[dict], arrest: dict, end_time_s: int)
     findings = []
     rows = sorted(
         (e for e in events
-         if e["action"] == "epinephrine" and e["status"] == "start" and e["time_s"] >= arrest["time_s"]),
+         if e["action"] == "epinephrine" and e["status"] == "start" and _in_arrest(arrest, e)),
         key=lambda e: e["time_s"],
     )
 
@@ -406,7 +471,141 @@ def evaluate_resuscitation(
     findings += rule_induction_drugs_when_conscious(events, vital_log, arrest)
     if arrest:
         end_time_s = max([e["time_s"] for e in events] + [r["time_s"] for r in (vital_log or [])])
+        rosc = arrest.get("rosc")
         findings += rule_cpr_timing(events, arrest)
-        findings += rule_adrenaline_in_arrest(events, arrest, end_time_s)
+        # the adrenaline schedule runs until the circulation is back
+        findings += rule_adrenaline_in_arrest(events, arrest, rosc["time_s"] if rosc else end_time_s)
         findings += rule_arrest_drug_contraindications(events, arrest)
+        if rosc:
+            findings += evaluate_post_rosc(events, vital_log or [], arrest, end_time_s)
+    return findings
+
+
+# --------------------------------------------------------------------------
+# Rules for the time AFTER the return of spontaneous circulation (ROSC)
+# --------------------------------------------------------------------------
+def _rosc_finding(rosc: dict, action: str, msg: str, params: dict, note: str) -> dict:
+    """A step after the ROSC that never happened, shown on the ROSC marker row."""
+    return {
+        "action": action,
+        "time_s": rosc["time_s"],
+        "code": "OMISSION",
+        "msg": msg,
+        "params": params,
+        "note": note,
+        "on_marker": True,
+        "marker": ROSC_MARKER_ACTION,
+    }
+
+
+def _started(events: list[dict], actions: set, from_s: int) -> bool:
+    """Any of these actions started at or after from_s ('(Vorbereiten)' rows
+    prepare a drug and do not count)."""
+    return any(
+        e["action"] in actions and e["status"] == "start" and e["time_s"] >= from_s
+        and not _is_prepare_row(e)
+        for e in events
+    )
+
+
+def _device_in_place(events: list[dict], action: str, from_s: int) -> bool:
+    """Whether an oxygen device or a tube ("oxygen", "intubation") was in place
+    at from_s or placed later. A Start row whose detail begins with "Entfernen"
+    takes it off; any other Start row puts it on, unless the game cancelled it
+    at the same second ("Patient wird schon beatmet")."""
+    rows = sorted((e for e in events if e["action"] == action), key=lambda e: e["time_s"])
+    cancelled = {
+        e["time_s"] for e in rows if e["status"] in ("cancel", "abbrechen")
+    }
+    in_place = False
+    for e in rows:
+        if e["status"] != "start" or e["time_s"] in cancelled:
+            continue
+        placed = not (e.get("detail") or "").lower().startswith("entfernen")
+        if e["time_s"] >= from_s and placed:
+            return True
+        if e["time_s"] < from_s:
+            in_place = placed
+    return in_place
+
+
+def _is_fluid(event: dict) -> bool:
+    detail = (event.get("detail") or "").lower()
+    return event["action"] == "infusion" and "(gabe)" in detail and "glukose" not in detail
+
+
+def evaluate_post_rosc(
+    events: list[dict], vital_log: list[dict], arrest: dict, end_time_s: int
+) -> list[dict]:
+    """The ERC immediate-treatment steps after the ROSC that the log can show.
+    Each missing step is an omission on the ROSC marker row. Nothing is judged
+    if the log ends less than POST_ROSC_MIN_OBSERVATION_S after the ROSC."""
+    rosc = arrest["rosc"]
+    t = rosc["time_s"]
+    if end_time_s - t < POST_ROSC_MIN_OBSERVATION_S:
+        return []
+    after = sorted((r for r in vital_log if r["time_s"] >= t), key=lambda r: r["time_s"])
+    findings = []
+
+    if not _started(events, {"ecg_12lead"}, t):
+        findings.append(_rosc_finding(
+            rosc, "ecg_12lead", "rosc_ecg12_missing", {},
+            "no 12-lead ECG was recorded after the return of spontaneous circulation",
+        ))
+
+    # an infusion needs IV access too, so either one shows it was there
+    if not any(e["action"] in ("iv_placement", "infusion") and e["status"] == "start" for e in events):
+        findings.append(_rosc_finding(
+            rosc, "iv_placement", "rosc_iv_missing", {},
+            "no reliable intravenous access was placed",
+        ))
+
+    low_spo2 = next(
+        (r for r in after if r.get("OXY") is not None and r["OXY"] < POST_ROSC_SPO2_MIN), None
+    )
+    if low_spo2 and not (
+        _device_in_place(events, "oxygen", low_spo2["time_s"])
+        or _device_in_place(events, "intubation", low_spo2["time_s"])
+    ):
+        findings.append(_rosc_finding(
+            rosc, "oxygen", "rosc_spo2_low",
+            {"spo2": low_spo2["OXY"], "time_s": low_spo2["time_s"], "minimum": POST_ROSC_SPO2_MIN},
+            f"SpO2 was {low_spo2['OXY']} % at {_fmt(low_spo2['time_s'])} after the ROSC, but no oxygen "
+            f"was given; the target is {POST_ROSC_SPO2_MIN}-98 %",
+        ))
+
+    low_sys = next(
+        (r for r in after if r.get("SYS") is not None and r["SYS"] <= POST_ROSC_SYS_MIN), None
+    )
+    responded = any(
+        (_is_fluid(e) or (e["action"] == "norepinephrine" and not _is_prepare_row(e)))
+        and e["status"] == "start" and e["time_s"] >= arrest["time_s"]
+        for e in events
+    )
+    if low_sys and not responded:
+        findings.append(_rosc_finding(
+            rosc, "infusion", "rosc_sys_low",
+            {"sys": low_sys["SYS"], "time_s": low_sys["time_s"], "minimum": POST_ROSC_SYS_MIN},
+            f"systolic pressure was {low_sys['SYS']} mmHg at {_fmt(low_sys['time_s'])} after the ROSC, "
+            f"but neither fluids nor noradrenaline were given; the target is above {POST_ROSC_SYS_MIN} mmHg",
+        ))
+
+    # HYPOTHESIS: the ERC airway step is taken to apply to an unconscious patient only
+    comatose = next(
+        (r for r in after if r.get("GCS") is not None and r["GCS"] <= UNCONSCIOUS_GCS_MAX), None
+    )
+    if comatose and not _device_in_place(events, "intubation", t):
+        findings.append(_rosc_finding(
+            rosc, "intubation", "rosc_airway_missing",
+            {"gcs": comatose["GCS"], "maximum": UNCONSCIOUS_GCS_MAX},
+            f"the patient stayed unconscious after the ROSC (GCS {comatose['GCS']}), but no advanced "
+            "airway was in place",
+        ))
+
+    # HYPOTHESIS: "prevent fever" needs the temperature to be known
+    if not _started(events, {"temperature_check"}, t):
+        findings.append(_rosc_finding(
+            rosc, "temperature_check", "rosc_temperature_missing", {},
+            "the temperature was not measured after the ROSC, so fever could not be prevented",
+        ))
     return findings

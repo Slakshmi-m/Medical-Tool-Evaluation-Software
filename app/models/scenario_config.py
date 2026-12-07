@@ -63,6 +63,28 @@ INDUCTION_DRUGS = ("ketamine", "sufentanil")
 RESUSCITATION_ACTIONS = {"cpr", "epinephrine", "norepinephrine", "ketamine", "sufentanil"}
 ARREST_MARKER_ACTION = "cardiac_arrest"
 
+# --------------------------------------------------------------------------
+# After the return of spontaneous circulation (ROSC) - shared by EVERY scenario.
+# Source: ERC Guidelines 2025, post-resuscitation care algorithm, "Immediate
+# treatment" block (sent by Dr. Adams on 7 Dec 2026; extract in
+# docs/clinical_sources.md). Only the steps a VR log can show are encoded.
+# --------------------------------------------------------------------------
+POST_ROSC_SPO2_MIN = 94   # ERC: SpO2 target range 94-98 %
+POST_ROSC_SYS_MIN = 100   # ERC: systolic target above 100 mmHg
+# HYPOTHESIS (team): circulation counts as back once the vitals show no arrest
+# sign from some reading to the end of the log, for at least this many readings
+# (one reading every 30 s), so a single stray reading is not taken for a ROSC.
+ROSC_MIN_READINGS = 2
+# HYPOTHESIS (team): a missing step after the ROSC is only judged if the log goes
+# on for at least this long after it (as the adrenaline rule waits 3 minutes),
+# so a session that ends right after the ROSC is not blamed for what came next.
+POST_ROSC_MIN_OBSERVATION_S = 180
+# Actions the post-ROSC checks look at, besides RESUSCITATION_ACTIONS
+POST_ROSC_ACTIONS = {
+    "ecg_12lead", "iv_placement", "oxygen", "intubation", "infusion", "temperature_check",
+}
+ROSC_MARKER_ACTION = "rosc"
+
 
 # --------------------------------------------------------------------------
 # 4.1 Hemorrhage (Level 3)

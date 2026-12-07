@@ -89,6 +89,8 @@
   tr.not-evaluated td.feedback { color: var(--muted); font-style: italic; }
   tr.arrest td { background: var(--red-bg); color: var(--red); font-weight: 600; }
   tr.arrest td.feedback { font-weight: 400; }
+  tr.rosc td { background: var(--green-bg); color: var(--green); font-weight: 600; }
+  tr.rosc td.feedback { font-weight: 400; }
   .time-col { color: var(--muted); white-space: nowrap; width: 70px; }
   .action-col { white-space: nowrap; }
 
@@ -213,12 +215,13 @@
   th:nth-child(4) { width: 96px; }
   th:nth-child(5) { width: 22%; }
   .action-col { white-space: normal; }
-  tbody tr:not(.arrest):hover td { background-color: rgba(31,35,40,0.04); }
+  tbody tr:not(.arrest):not(.rosc):hover td { background-color: rgba(31,35,40,0.04); }
   tr.flagged { background: var(--amber-tint); }
   tr.flagged td:first-child { box-shadow: inset 3px 0 0 var(--amber); }
   tr.incorrect { background: var(--red-tint); }
   tr.incorrect td:first-child { box-shadow: inset 3px 0 0 var(--red); }
   tr.arrest td:first-child { box-shadow: inset 3px 0 0 var(--red); }
+  tr.rosc td:first-child { box-shadow: inset 3px 0 0 var(--green); }
   tr.patient-talk td { color: var(--muted); font-style: italic; }
   tr.no-feedback td { color: var(--muted); }
 
@@ -308,12 +311,15 @@
   .timeline-incorrect .timeline-tick { height: 30px; background: var(--red); }
   .timeline-arrest { z-index: 4; }
   .timeline-arrest .timeline-tick { height: 40px; background: var(--red); }
+  .timeline-rosc { z-index: 4; }
+  .timeline-rosc .timeline-tick { height: 40px; background: var(--green); }
   .timeline-mark.dimmed .timeline-tick { opacity: 0.25; }
   .timeline-label {
     position: absolute; bottom: 44px; font-size: 0.7rem; font-weight: 600; color: var(--red);
     white-space: nowrap; transform: translateX(-50%);
   }
   .timeline-label.at-start { transform: none; }
+  .timeline-label.rosc { color: var(--green); }
   .timeline-label.at-end { transform: translateX(-100%); }
   .timeline-axis { position: relative; height: 18px; margin: 0 6px; font-size: 0.7rem; color: var(--muted); }
   .timeline-axis span { position: absolute; top: 3px; transform: translateX(-50%); }
@@ -493,6 +499,7 @@
   .badge-incorrect { background: var(--red-bg); color: var(--red); }
   .badge-not-evaluated { background: #eaeef2; color: #57606a; }
   .badge-arrest { background: var(--panel); color: var(--red); border-color: var(--red); }
+  .badge-rosc { background: var(--panel); color: var(--green); border-color: var(--green); }
   .badge-status { font-size: 0.75rem; font-weight: 500; white-space: nowrap; }
   .badge-start { background: #ddf4ff; color: #0550ae; }
   .badge-stop { background: #eaeef2; color: #57606a; }
@@ -528,7 +535,7 @@
     /* A report always holds the full summary, however much is folded on screen. */
     .summary-body.collapsed { display: block !important; }
     .summary-toggle::before { display: none; }
-    tr.arrest { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    tr.arrest, tr.rosc { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   }
 
   /* Header with the language and theme switches. */
@@ -581,7 +588,7 @@
     }
     [data-theme="dark"] button:disabled, [data-theme="dark"] #downloadBtn:disabled { background: #3d444d; color: #9ea7b3; }
     [data-theme="dark"] .panel { box-shadow: 0 1px 2px rgba(0,0,0,0.4), 0 2px 8px rgba(0,0,0,0.3); }
-    [data-theme="dark"] tbody tr:not(.arrest):hover td { background-color: rgba(255,255,255,0.05); }
+    [data-theme="dark"] tbody tr:not(.arrest):not(.rosc):hover td { background-color: rgba(255,255,255,0.05); }
     /* As in the light theme, the bar's three colours differ in brightness, not only in hue. */
     [data-theme="dark"] .ratio-korrekt { background: #2ea043; }
     [data-theme="dark"] .ratio-not-evaluated { background: #545d68; }
@@ -719,6 +726,7 @@ const STRINGS = {
     scoreUnmapped: n => `Not in the score: ${n === 1 ? '1 action type' : `${n} action types`} this scenario does not know.`,
     scoreNoVitalLog: 'Without a Vital Log, the vitals-based checks are missing from the score.',
     scoreArrest: 'From the cardiac arrest on, only CPR, adrenaline and drug choice count.',
+    scoreRosc: 'After the return of circulation (ROSC), the post-resuscitation steps of the ERC guidelines count.',
     groups: {
       A: 'Airway', B: 'Breathing', C: 'Circulation', D: 'Disability', E: 'Exposure',
       resuscitation: 'Resuscitation', other: 'Other',
@@ -753,6 +761,8 @@ const STRINGS = {
     arrestFromCprOnly: 'CPR started (no Vital Log, so the arrest could not be checked against the vitals)',
     arrestSigns: { RR: 'RR', HR: 'HR', SYS: 'systolic' },
     arrestSignsAt: (signs, time) => `${signs} (first reading ${time})`,
+    roscRowAction: 'ROSC',
+    roscDetail: reason => `Return of spontaneous circulation: ${reason}`,
     summaryTitle: 'Student Summary',
     sections: { overview: 'Overview' },
     findingLabels: {
@@ -780,6 +790,8 @@ const STRINGS = {
     vitalSigns: reason => `Vital signs: ${reason}.`,
     arrestNotChecked: n =>
       `From then on only CPR, adrenaline and drug choice were checked, so ${n === 1 ? '1 other action was' : `${n} other actions were`} not evaluated.`,
+    roscAt: time => `Spontaneous circulation returned at ${time} (ROSC); from then on the post-resuscitation steps of the ERC guidelines 2025 were checked.`,
+    roscNotChecked: n => `${n === 1 ? '1 other action after the ROSC was' : `${n} other actions after the ROSC were`} not evaluated.`,
   },
   de: {
     htmlLang: 'de',
@@ -820,6 +832,7 @@ const STRINGS = {
     scoreUnmapped: n => `Nicht im Score: ${n === 1 ? '1 Aktionstyp' : `${n} Aktionstypen`}, die dieses Szenario nicht kennt.`,
     scoreNoVitalLog: 'Ohne Vital Log fehlen die Prüfungen anhand der Vitalwerte im Score.',
     scoreArrest: 'Ab dem Herzstillstand zählen nur CPR, Adrenalin und die Medikamentenwahl.',
+    scoreRosc: 'Nach der Rückkehr des Kreislaufs (ROSC) zählen die Schritte der Postreanimationsbehandlung nach ERC.',
     groups: {
       A: 'Atemweg', B: 'Atmung', C: 'Kreislauf', D: 'Neurologie', E: 'Exposition',
       resuscitation: 'Reanimation', other: 'Weitere',
@@ -854,6 +867,8 @@ const STRINGS = {
     arrestFromCprOnly: 'CPR begonnen (kein Vital Log, daher konnte der Herzstillstand nicht anhand der Vitalwerte geprüft werden)',
     arrestSigns: { RR: 'RR', HR: 'HR', SYS: 'systolisch' },
     arrestSignsAt: (signs, time) => `${signs} (erster Messwert ${time})`,
+    roscRowAction: 'ROSC',
+    roscDetail: reason => `Spontankreislauf wieder vorhanden: ${reason}`,
     summaryTitle: 'Zusammenfassung',
     sections: { overview: 'Überblick' },
     findingLabels: {
@@ -881,6 +896,8 @@ const STRINGS = {
     vitalSigns: reason => `Vitalwerte: ${reason}.`,
     arrestNotChecked: n =>
       `Ab da wurden nur noch CPR, Adrenalin und die Medikamentenwahl geprüft, daher ${n === 1 ? 'wurde 1 weitere Aktion' : `wurden ${n} weitere Aktionen`} nicht bewertet.`,
+    roscAt: time => `Ab ${time} war wieder ein Spontankreislauf vorhanden (ROSC); ab dann wurden die Schritte der Postreanimationsbehandlung nach den ERC-Leitlinien 2025 geprüft.`,
+    roscNotChecked: n => `${n === 1 ? '1 weitere Aktion nach dem ROSC wurde' : `${n} weitere Aktionen nach dem ROSC wurden`} nicht bewertet.`,
   },
 };
 
@@ -1100,7 +1117,7 @@ function addTimeline(log, findings) {
   const times = log.map(e => e.time_s).filter(Number.isFinite);
   const entries = log
     .map((e, row) => ({ e, row }))
-    .filter(({ e }) => Number.isFinite(e.time_s) && (e.action === 'cardiac_arrest' || categoryFor(e)));
+    .filter(({ e }) => Number.isFinite(e.time_s) && (MARKER_ACTIONS.has(e.action) || categoryFor(e)));
   if (entries.length === 0) return;
   const end = Math.max(...times);
   const position = t => (end === 0 ? 0 : t / end * 100);
@@ -1125,21 +1142,23 @@ function addTimeline(log, findings) {
 
   entries.forEach(({ e, row }) => {
     const x = position(e.time_s);
-    const arrest = e.action === 'cardiac_arrest';
+    const marker = MARKER_ACTIONS.has(e.action);
+    const markerName = e.action === 'rosc' ? s.roscRowAction : s.arrestRowAction;
     const category = categoryFor(e);
     const incorrect = rowClassFor(e) === 'incorrect';
     const mark = document.createElement('button');
-    const kind = arrest ? 'timeline-arrest' : incorrect ? 'timeline-incorrect' : category === 'flagged' ? 'timeline-flagged' : '';
+    const kind = marker ? (e.action === 'rosc' ? 'timeline-rosc' : 'timeline-arrest')
+      : incorrect ? 'timeline-incorrect' : category === 'flagged' ? 'timeline-flagged' : '';
     mark.className = `timeline-mark ${kind}`.trim();
     mark.style.left = `${x}%`;
     mark.dataset.row = row;
-    mark.dataset.category = arrest ? '' : category;
+    mark.dataset.category = marker ? '' : category;
     mark.dataset.kind = kind;
     // Only the marks worth stopping at are tab stops, or a long log would take 90 presses to pass
     mark.tabIndex = kind ? 0 : -1;
-    // The backend names the arrest row in English, so it takes the table's name for it
-    const text = arrest
-      ? `${formatTime(e.time_s)} ${s.arrestRowAction}`
+    // The backend names the marker rows in English, so they take the table's name
+    const text = marker
+      ? `${formatTime(e.time_s)} ${markerName}`
       : `${formatTime(e.time_s)} ${e.action_raw || e.action}, ${incorrect ? s.timelineIncorrect : categoryLabels[category]}`;
     mark.title = text;
     mark.setAttribute('aria-label', text);
@@ -1148,11 +1167,11 @@ function addTimeline(log, findings) {
     tick.className = `timeline-tick ${kind && kind !== 'timeline-flagged' ? '' : colour}`.trim();
     mark.append(tick);
     track.append(mark);
-    if (arrest) {
+    if (marker) {
       const label = document.createElement('span');
-      label.className = `timeline-label${x < 12 ? ' at-start' : x > 88 ? ' at-end' : ''}`;
+      label.className = `timeline-label${e.action === 'rosc' ? ' rosc' : ''}${x < 12 ? ' at-start' : x > 88 ? ' at-end' : ''}`;
       label.style.left = `${x}%`;
-      label.textContent = numbers.has(row) ? `${s.arrestRowAction} ${numbers.get(row).join(', ')}` : s.arrestRowAction;
+      label.textContent = numbers.has(row) ? `${markerName} ${numbers.get(row).join(', ')}` : markerName;
       track.append(label);
     } else if (numbers.has(row)) {
       const number = document.createElement('span');
@@ -1222,7 +1241,7 @@ window.addEventListener('resize', () => stackTimelineLabels());
 window.addEventListener('beforeprint', () => stackTimelineLabels(PRINT_TRACK_WIDTH));
 window.addEventListener('afterprint', () => stackTimelineLabels());
 
-const MARK_RANK = { 'timeline-arrest': 3, 'timeline-incorrect': 2, 'timeline-flagged': 1, '': 0 };
+const MARK_RANK = { 'timeline-arrest': 3, 'timeline-rosc': 3, 'timeline-incorrect': 2, 'timeline-flagged': 1, '': 0 };
 
 // The tick under the pointer. Where ticks overlap that's the most serious, since
 // it's drawn on top. Otherwise it's the nearest tick, so narrow ticks stay easy to hit.
@@ -1430,7 +1449,7 @@ submitBtn.addEventListener('click', async () => {
 function render(data) {
   const log = data.annotated_log || [];
   // Excludes patient-talk rows (added by merge_patient_talk_log) 
-  const actionRows = log.filter(e => e.action !== 'patient_talk' && e.action !== 'cardiac_arrest');
+  const actionRows = log.filter(e => e.action !== 'patient_talk' && !MARKER_ACTIONS.has(e.action));
   // Every row's category comes from the backend (annotate.feedback_category), so
   // these counts, the filters and the Word report always agree. The four are
   // mutually exclusive and sum exactly to actionRows.length. The stat grid
@@ -1480,7 +1499,7 @@ function render(data) {
   html += s.columns.map(column => `<th>${column}</th>`).join('');
   html += '</tr></thead><tbody>';
   for (const e of log) {
-    const rowClass = e.action === 'cardiac_arrest' ? 'arrest' : rowClassFor(e);
+    const rowClass = e.action === 'cardiac_arrest' ? 'arrest' : e.action === 'rosc' ? 'rosc' : rowClassFor(e);
     const shown = { ...e, ...arrestRowDisplay(e, data.arrest) };
     html += `<tr class="${rowClass}" data-category="${categoryFor(e)}">
       <td class="time-col">${formatTime(e.time_s)}</td>
@@ -1517,6 +1536,7 @@ const FEEDBACK_BADGES = {
   incorrect: 'badge-incorrect badge-long',
   'not-evaluated': 'badge-not-evaluated badge-long',
   arrest: 'badge-arrest badge-long',
+  rosc: 'badge-rosc badge-long',
 };
 
 // Wraps the finished cells, so the table text and the data behind it don't change.
@@ -1549,11 +1569,24 @@ function stat(num, label, cls) {
   return `<div class="stat ${cls}${num === 0 ? ' zero' : ''}"><div class="num">${num}</div><div class="label">${label}</div></div>`;
 }
 
-// The cardiac-arrest marker row, written from the arrest data in the current
-// language. Every other row shows the log as it is.
+// The rows the backend adds that are not log lines: the cardiac arrest and the
+// return of spontaneous circulation (annotate.add_arrest_marker)
+const MARKER_ACTIONS = new Set(['cardiac_arrest', 'rosc']);
+
+// The cardiac-arrest and ROSC marker rows, written from the arrest data in the
+// current language. Every other row shows the log as it is.
 function arrestRowDisplay(e, arrest) {
-  if (e.action !== 'cardiac_arrest' || !arrest) return {};
-  return { action_raw: S().arrestRowAction, detail: S().arrestDetail(arrestReason(arrest)) };
+  if (!arrest) return {};
+  if (e.action === 'cardiac_arrest') return { action_raw: S().arrestRowAction, detail: S().arrestDetail(arrestReason(arrest)) };
+  if (e.action === 'rosc' && arrest.rosc) return { action_raw: S().roscRowAction, detail: S().roscDetail(roscReason(arrest.rosc)) };
+  return {};
+}
+
+// e.g. 'HR 88, systolic 95, RR 12 (first reading 12:04)'
+function roscReason(rosc) {
+  const s = S();
+  const signs = Object.entries(rosc.vitals || {}).map(([vital, value]) => `${s.arrestSigns[vital] || vital} ${value}`);
+  return s.arrestSignsAt(signs.join(', '), formatTime(rosc.time_s));
 }
 
 // e.g. 'RR 0, systolic 10 (first reading 9:34)'
@@ -1594,6 +1627,7 @@ function scoreCard(data, details = '') {
   if ((data.unmapped_actions || []).length > 0) notes.push(s.scoreUnmapped(data.unmapped_actions.length));
   if (data.vital_log_missing) notes.push(s.scoreNoVitalLog);
   if (data.arrest) notes.push(s.scoreArrest);
+  if (data.arrest && data.arrest.rosc) notes.push(s.scoreRosc);
   return `<div class="score-card">
     <div class="score-total"><span class="score-label">${s.score}</span><span class="score-num">${score.total}</span><span class="score-max">${s.scoreOutOf(score.max)}</span></div>
     <div class="score-parts"><div class="score-chips">${chips}</div>${details}</div>
@@ -1611,10 +1645,10 @@ function reviewOrder(findings) {
     .map((f, i) => ({ ...f, group: SCORE_GROUPS[group(f)], number: i + 1 }));
 }
 
-// The table row a finding is shown on, as annotate.py attaches it: the arrest
-// marker, or the row with the finding's action and time. -1 for an omission.
+// The table row a finding is shown on, as annotate.py attaches it: the arrest or
+// ROSC marker, or the row with the finding's action and time. -1 for an omission.
 function findingRow(log, f) {
-  if (f.on_marker) return log.findIndex(e => e.action === 'cardiac_arrest');
+  if (f.on_marker) return log.findIndex(e => e.action === (f.marker || 'cardiac_arrest'));
   if (f.time_s === null || f.time_s === undefined) return -1;
   return log.findIndex(e => e.action === f.action && e.time_s === f.time_s);
 }
@@ -1631,7 +1665,7 @@ const TREATMENT_ACTIONS = new Set([
   'aspirin', 'dextrose_tablets', 'epinephrine', 'glucose_administration', 'infusion', 'juice', 'ketamine',
   'medication_unspecified', 'midazolam', 'norepinephrine', 'ppsb', 'sufentanil', 'transfusion',
 ]);
-const ORGANIZING_ACTIONS = new Set(['call_staff', 'equipment_fetch', 'patient_talk', 'cardiac_arrest']);
+const ORGANIZING_ACTIONS = new Set(['call_staff', 'equipment_fetch', 'patient_talk', 'cardiac_arrest', 'rosc']);
 
 function summaryActionLabel(e) {
   return actionLabels()[e.action] || e.action_raw || e.action;
@@ -1753,6 +1787,11 @@ function summaryArrest(arrest, log) {
   const sentences = [s.arrestAt(time), s.vitalSigns(escapeHtml(arrestReason(arrest)))];
   const notChecked = log.filter(e => (e.messages || []).some(m => m.msg === 'not_evaluated_arrest')).length;
   if (notChecked > 0) sentences.push(s.arrestNotChecked(notChecked));
+  if (arrest.rosc) {
+    sentences.push(s.roscAt(formatTime(arrest.rosc.time_s)), s.vitalSigns(escapeHtml(roscReason(arrest.rosc))));
+    const notCheckedAfter = log.filter(e => (e.messages || []).some(m => m.msg === 'not_evaluated_post_rosc')).length;
+    if (notCheckedAfter > 0) sentences.push(s.roscNotChecked(notCheckedAfter));
+  }
   return `<p>${sentences.join(' ')}</p>`;
 }
 
@@ -2165,6 +2204,18 @@ const MESSAGES = {
       `the next adrenaline dose was overdue; the last dose was at ${formatTime(p.last_s)}, and a new dose is due every ${interval(p)}`,
     norepinephrine_in_arrest: () => 'norepinephrine is not indicated during CPR, but adrenaline 1 mg every 3-5 min is',
     induction_in_arrest: () => 'no induction drugs are needed during cardiac arrest',
+    // After the return of spontaneous circulation (ERC Guidelines 2025)
+    not_evaluated_post_rosc: () =>
+      'not evaluated, because after the return of spontaneous circulation (ROSC) only the post-resuscitation steps are checked',
+    rosc_ecg12_missing: () => 'no 12-lead ECG was recorded after the return of spontaneous circulation (ROSC)',
+    rosc_iv_missing: () => 'no reliable intravenous access was placed',
+    rosc_spo2_low: p =>
+      `SpO₂ was ${num(p.spo2)} % at ${formatTime(p.time_s)} after the ROSC, but no oxygen was given; the target is ${num(p.minimum)}–98 %`,
+    rosc_sys_low: p =>
+      `systolic pressure was ${num(p.sys)} mmHg at ${formatTime(p.time_s)} after the ROSC, but neither fluids nor noradrenaline were given; the target is above ${num(p.minimum)} mmHg`,
+    rosc_airway_missing: p =>
+      `the patient stayed unconscious after the ROSC (GCS ${num(p.gcs)}), but no advanced airway was in place`,
+    rosc_temperature_missing: () => 'the temperature was not measured after the ROSC, so fever could not be prevented',
     // From Dr. Adams' own comments on his annotated logs
     ecg12_after_basic_monitoring: () =>
       'the 12-lead ECG came before the basic monitoring (ECG, blood pressure, SpO₂); it belongs after it',
@@ -2236,6 +2287,18 @@ const MESSAGES = {
       `die nächste Adrenalin-Dosis war überfällig; die letzte Dosis wurde bei ${formatTime(p.last_s)} gegeben, fällig ist eine neue alle ${interval(p)}`,
     norepinephrine_in_arrest: () => 'Noradrenalin ist während der CPR nicht indiziert, angezeigt ist Adrenalin 1 mg alle 3-5 min',
     induction_in_arrest: () => 'im Herzstillstand werden keine Narkosemedikamente benötigt',
+    // Nach der Rückkehr des Spontankreislaufs (ERC-Leitlinien 2025)
+    not_evaluated_post_rosc: () =>
+      'nicht bewertet, da nach der Rückkehr des Spontankreislaufs (ROSC) nur die Schritte der Postreanimationsbehandlung geprüft werden',
+    rosc_ecg12_missing: () => 'nach der Rückkehr des Spontankreislaufs (ROSC) wurde kein 12-Kanal-EKG abgeleitet',
+    rosc_iv_missing: () => 'es wurde kein sicherer i.v.-Zugang gelegt',
+    rosc_spo2_low: p =>
+      `die SpO₂ lag nach dem ROSC bei ${num(p.spo2)} % (${formatTime(p.time_s)}), es wurde aber kein Sauerstoff gegeben; Ziel sind ${num(p.minimum)}–98 %`,
+    rosc_sys_low: p =>
+      `der systolische Blutdruck lag nach dem ROSC bei ${num(p.sys)} mmHg (${formatTime(p.time_s)}), es wurde aber weder Volumen noch Noradrenalin gegeben; Ziel ist ein Wert über ${num(p.minimum)} mmHg`,
+    rosc_airway_missing: p =>
+      `der Patient blieb nach dem ROSC bewusstlos (GCS ${num(p.gcs)}), es lag aber kein erweiterter Atemweg`,
+    rosc_temperature_missing: () => 'die Temperatur wurde nach dem ROSC nicht gemessen; Fieber muss vermieden werden',
     // Aus Dr. Adams' eigenen Kommentaren zu seinen annotierten Logs
     ecg12_after_basic_monitoring: () =>
       'das 12-Kanal-EKG erfolgte vor dem Basismonitoring (EKG, Blutdruck, SpO₂); es sollte erst danach erfolgen',
@@ -2319,7 +2382,7 @@ function polishResults(log) {
   output.querySelectorAll('tbody tr').forEach((row, i) => {
     const e = log[i];
     if (e.action === 'patient_talk') row.classList.add('patient-talk');
-    else if (e.category === 'none' && e.action !== 'cardiac_arrest') row.classList.add('no-feedback');
+    else if (e.category === 'none' && !MARKER_ACTIONS.has(e.action)) row.classList.add('no-feedback');
   });
   const table = output.querySelector('table');
   const scroller = document.createElement('div');

@@ -350,6 +350,48 @@ Source quote is under R12 above ("because it wasn't sufficient, it was wrong").
 
 ---
 
+## R16 — After a successful resuscitation (ROSC): ERC post-resuscitation care
+
+**Source.** Not a meeting quote. Asked for "the steps after a successful
+resuscitation" (Q-N25, e-mail of 29 Nov 2026), Dr. Adams replied on 7 Dec 2026 by
+sending the **post-resuscitation care algorithm of the ERC Guidelines 2025**
+(one flowchart image, kept in Sciebo, not in this repo). He added no comment of
+his own, so the guideline is the source and what it says counts as **Direct**.
+Summary in our words (the figure itself is the reference):
+
+| Phase in the flowchart | Content | In the VR log? |
+|---|---|---|
+| Immediate treatment: airway and breathing | SpO₂ target 94–98 %; advanced airway; waveform capnography; ventilation to normocapnia | SpO₂ (Vital Log), oxygen, intubation: **yes**. Capnometry: logged by the game itself after every intubation, so not a student decision. Normocapnia: **no** (no etCO₂) |
+| Immediate treatment: circulation | 12-lead ECG; reliable IV access; systolic target above 100 mmHg via crystalloid fluids, invasive arterial pressure monitoring and, if needed, a vasopressor or inotrope | ECG, IV line, fluids, noradrenaline, systolic pressure: **yes**. Arterial line: **no action in the game** |
+| Immediate treatment | Prevent fever | Temperature measurement only, no cooling action |
+| Diagnosis | Cardiac cause and ST elevation or instability → coronary angiography ± PCI; otherwise consider head-to-pelvis CT; treat non-cardiac causes | **No** (no such actions; CT only in the voice log) |
+| Optimising recovery | ICU admission and care (MAP above 60–65 mmHg, normoxia, normoglycaemia, seizures, prognosis after 72 h), secondary prevention, follow-up, rehabilitation | **No** — outside the VR session |
+
+**What the tool encodes** (`app/models/resuscitation.py`, `evaluate_post_rosc`):
+after the ROSC a 12-lead ECG, IV access, oxygen when SpO₂ is below 94 %, fluids
+or noradrenaline when the systolic pressure is 100 mmHg or lower. The arrest
+phase ends at the ROSC, so adrenaline is wrong again and noradrenaline needs
+fluids first again.
+
+**Hypotheses** (team, marked in code and config):
+- The ROSC is read from the Vital Log: no arrest sign from some reading to the
+  end of the log, for at least 2 readings (`ROSC_MIN_READINGS`).
+- Missing steps are judged only if the log goes on at least 3 minutes after the
+  ROSC (`POST_ROSC_MIN_OBSERVATION_S`).
+- The advanced airway is expected only while the GCS is 8 or lower — the
+  flowchart does not say whether it applies to a conscious patient.
+- "Prevent fever" is read as: the temperature has to be measured after the ROSC.
+
+**No time targets.** The flowchart gives none, so a step is only missing or not,
+never late.
+
+**Data.** None of the logs in `data/clean_logs/` contains a ROSC (the only real
+arrest, haemorrhage K_1, lasts until the log ends). The rules are tested on
+synthetic data and on that log with circulation added back
+(`tests/controllers/test_post_rosc_end_to_end.py`).
+
+---
+
 ## Team working assumptions from the same meeting
 
 Not clinical rules, but numbers the team agreed to work with.
