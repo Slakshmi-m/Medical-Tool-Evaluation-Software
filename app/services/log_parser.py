@@ -411,7 +411,7 @@ def parse_vital_log(raw_text: str) -> list[dict]:
     """Extract the 'Vital Log:' table (Uhrzeit | Zeit | GCS | HR | RR | OXY
     | MEAN | SYS | DIA rows) into a time-series list of dicts sorted by
     time_s. Returns [] if no Vital Log section is present -- callers
-    (rule5_vital_response) must handle that gracefully rather than assume
+    (rule4_vital_response) must handle that gracefully rather than assume
     vitals are always available, since /evaluate and /evaluate/raw callers
     may not have one.
     """
