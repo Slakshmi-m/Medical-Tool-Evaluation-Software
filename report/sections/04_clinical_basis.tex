@@ -79,7 +79,12 @@ clinician's written comments on individual log lines, for instance that
 oxygen is not indicated in myocardial infarction above an oxygen saturation
 of 90\,\% and that aspirin is limited to 250\,mg; each is quoted in the
 scenario configuration. The rules for cardiac arrest (CA1--CA5) were agreed
-with the clinical team, and values for which no clinical statement exists,
+with the clinical team. For the time after a return of spontaneous circulation
+(ROSC), the clinician sent the post-resuscitation care algorithm of the ERC
+Guidelines 2025~\cite{erc2025,adams_mail}; the tool applies those steps of its
+immediate treatment that the log can show (PR1--PR8), whereas normocapnia,
+invasive blood-pressure monitoring, coronary angiography and intensive care
+lie outside the log or the simulation. Values for which no clinical statement exists,
 such as the vital-sign thresholds, were set by the project team as
 assumptions. Table~\ref{tab:rules} in Appendix~\ref{app:rules} lists every
 rule with its source, the quotation that gives its reason and whether the

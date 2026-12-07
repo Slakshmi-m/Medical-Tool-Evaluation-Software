@@ -45,7 +45,7 @@ and the Word report is generated from the result that the browser sends back.
   \node[mod, anchor=west] (\n) at (\x,-4.0) {\scriptsize\ttfamily \t};
 % domain
 \foreach \n/\t/\x in {cfg/{scenario\_config\\6 scenarios}/0, rules/{rules\\evaluate()}/3.05,
-  res/{resuscitation\\arrest, CPR}/6.1, score/{scoring\\deductions}/9.15,
+  res/{resuscitation\\arrest, CPR, ROSC}/6.1, score/{scoring\\deductions}/9.15,
   ann/{annotate\\annotated log}/12.2}
   \node[mod, anchor=west] (\n) at (\x,-6.0) {\scriptsize\ttfamily \t};
 % bands
@@ -122,9 +122,11 @@ subsequent execution line of the NPC is excluded from the rules.
 \call{5.08}{7.55}{-5.0}{\texttt{parse\_action/vital/talk\_log}}
 \back{7.55}{5.08}{-5.45}{events, vitals, talk}
 \call{5.08}{12.45}{-6.0}{\texttt{evaluate(events, config, vitals, talk)}}
-\node[draw=gray!60, fill=white, font=\tiny, align=left, text width=3.0cm,
-  anchor=north] at (12.45,-6.15) {detect arrest; scenario rules before,\\
-  resuscitation rules from the arrest on};
+\node[draw=gray!60, fill=white, font=\tiny, align=left, text width=4.0cm,
+  anchor=north] at (12.45,-6.15) {detect arrest and ROSC;\\
+  scenario rules before the arrest,\\
+  resuscitation rules until the ROSC,\\
+  ERC steps after the ROSC};
 \back{12.45}{5.08}{-7.55}{findings}
 \call{5.08}{14.9}{-8.1}{\texttt{score\_findings}, \texttt{build\_annotated\_log}}
 \back{14.9}{5.08}{-8.55}{score, annotated log}
@@ -141,7 +143,10 @@ which the browser sends the displayed result back.}
 
 The function \texttt{evaluate} composes independent rules. If the vital signs
 indicate a cardiac arrest, the scenario rules judge only the events before it
-and the resuscitation rules those from the arrest onwards. The generic rules
+and the resuscitation rules those from the arrest until a return of
+spontaneous circulation (ROSC). The tool recognises a ROSC when no reading
+shows a sign of arrest from one reading to the end of the log; from then on
+the post-resuscitation rules apply. The generic rules
 check that breathing is assessed before any step from B to E (R1; a missing
 check counts only as a note if the patient has already spoken, R1a), the ABCDE
 order between consecutive first occurrences of
@@ -151,7 +156,8 @@ for a critically ill patient, the indication for oxygen in myocardial
 infarction, a maximum aspirin dose and a minimum glucose concentration in
 hypoglycaemia. The resuscitation rules check the start of chest compressions,
 the timing and dose of adrenaline and the conditions for noradrenaline and
-induction drugs. Six scenarios are configured: haemorrhage, pulmonary
+induction drugs; the post-resuscitation rules check a 12-lead ECG, intravenous
+access and the targets for oxygen saturation and systolic pressure. Six scenarios are configured: haemorrhage, pulmonary
 embolism, hypoglycaemia, a healthy patient, myocardial infarction and stroke;
 Appendix~\ref{app:rules} lists all rules.
 
@@ -186,7 +192,9 @@ corresponds directly to the clinician's line-level annotations
 report. The card can also show a score of 100 minus a deduction per finding
 (15 points for an incorrect action, 10 for an omitted or insufficient one, 5
 for a late, misordered or wrongly dosed one and 3 for an unnecessary one).
-Since the clinician has not confirmed the deductions, the score can be hidden
+The clinical team decided to keep the score~\cite{adams_mail} and did not
+object to the deductions. They remain a proposal of the project team that has
+not been validated against rated sessions; the score can therefore be hidden
 and is not used in the evaluation. The remaining views are shown in
 Appendix~\ref{app:ui}.
 

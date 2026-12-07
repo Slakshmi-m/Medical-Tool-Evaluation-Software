@@ -19,7 +19,7 @@ Clinical knowledge & One Python dictionary per scenario, with the source quotati
 Feedback language & Message identifier and parameters, rendered in the browser & German sentences generated on the server & Language switch without re-evaluation; the domain layer stays language-neutral; the Word report reuses the displayed sentences \\
 State & Stateless, no persistence & Database of sessions & No personal data is stored; the Word report is built from the result the browser returns \\
 NPC orders & Judged on the order line & Judged on the execution line & The clinician comments on the order line, and a single verdict per order avoids double counting \\
-Cardiac arrest & Scenario rules before, resuscitation rules after the arrest & One rule set for the whole session & After an arrest the resuscitation algorithm supersedes the scenario's treatment goals \\
+Cardiac arrest & Scenario rules before the arrest, resuscitation rules until the ROSC, post-resuscitation rules after it & One rule set for the whole session & After an arrest the resuscitation algorithm supersedes the scenario's treatment goals, and after a ROSC the post-resuscitation algorithm supersedes it \\
 \bottomrule
 \end{tabular}
 \caption{Design decisions, alternatives considered and rationale (the
@@ -133,11 +133,13 @@ shown in English for readability; students see German by default.
 Table~\ref{tab:rules} lists every rule that was recorded or that the tool
 applies, with its source, a short quotation that gives the reason, the
 strength of the evidence and its implementation at commit
-\texttt{173b8c4}. R1--R15 stem from the clarification
+\texttt{173b8c4}, to which PR1--PR8 were added later. R1--R15 stem from the clarification
 meeting~\cite{adams_meeting}, whose full quotations are kept in
 \texttt{docs/clinical\_sources.md} of the repository~\cite{repo}; W1--W10
 from the clinician's written comments on the logs; CA1--CA5 from the
-agreement with the clinical team on cardiac arrest. Values marked as an
+agreement with the clinical team on cardiac arrest; PR1--PR8 from the
+post-resuscitation care algorithm of the ERC Guidelines 2025~\cite{erc2025},
+which the clinician sent for this purpose~\cite{adams_mail}. Values marked as an
 assumption were set by the project team and have not been confirmed by the
 clinician.
 
@@ -195,5 +197,14 @@ CA1 & Arrest is recognised from a respiratory rate of 0, a heart rate below 30 o
 CA2 & Chest compressions within 10\,s of the arrest & -- & agreement & yes \\
 CA3 & Adrenaline 1\,mg, first within 3\,min of CPR, then every 3--5\,min; wrong while there is circulation & -- & agreement & yes \\
 CA4 & Noradrenaline is wrong in arrest; with circulation only after at least 1\,L of fluid & ``1 or 2 litres'', read as at least 1\,L & agreement & yes \\
-CA5 & Ketamine and sufentanil only in an unconscious patient (GCS $\le 8$), wrong in arrest & induction drugs are given before intubation & agreement & yes \\
+CA5 & Ketamine and sufentanil only in an unconscious patient (GCS $\le 8$), wrong in arrest & induction drugs are given before intubation & agreement & yes \\[3pt]
+\multicolumn{5}{@{}l}{\footnotesize\textit{After a ROSC, all scenarios (ERC Guidelines 2025, post-resuscitation care)}}\\*[2pt]
+PR1 & ROSC: no arrest sign from one reading to the end of the log; the arrest rules end there & the algorithm starts with the ROSC & team assump\-tion & yes: at least 2 readings; missing steps only judged if the log continues 3\,min (assumption) \\
+PR2 & 12-lead ECG after the ROSC & immediate treatment, circulation & guideline & yes \\
+PR3 & Reliable intravenous access & immediate treatment, circulation & guideline & yes: an IV line or an infusion in the session \\
+PR4 & SpO$_2$ of 94--98\,\% & immediate treatment, airway and breathing & guideline & partly: below 94\,\% oxygen or a tube is expected; the upper limit is not checked \\
+PR5 & Systolic pressure above 100\,mmHg, with fluids and if needed a vasopressor & immediate treatment, circulation & guideline & yes: fluids or noradrenaline from the arrest on \\
+PR6 & Advanced airway & immediate treatment, airway and breathing & guideline & partly: only while the GCS is $\le 8$ (assumption) \\
+PR7 & Prevent fever & immediate treatment & guideline & partly: temperature measured after the ROSC (assumption) \\
+PR8 & Capnography, normocapnia, invasive blood pressure, diagnosis and intensive care & immediate treatment, diagnosis, optimising recovery & guideline & no: capnometry is logged by the game itself; the rest is not in the log \\
 \end{longtable}
