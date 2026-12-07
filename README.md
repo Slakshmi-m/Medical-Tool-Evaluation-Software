@@ -42,12 +42,14 @@ app/
     docx_report.py                evaluation result -> .docx report (python-docx)
   templates/
     index.html                    the frontend: upload form, summary panel, annotated table
-tests/                          301 unit tests, mirroring app/ (see "Running the tests" below)
+tests/                          377 tests, mirroring app/ (see "Running the tests" below)
 
 PROJECT_OVERVIEW.md           the project: data, clinical rules, open questions
 docs/                         the clinical reference the rules are built on
 data/clean_logs/              test inputs + annotations.csv (ground truth)
 tools/exe_build/              packs the app into an .exe for the UKK computers
+tools/validation/             compares the tool's verdicts with Dr. Adams' annotations
+report/                       the LaTeX project report
 ```
 
 **Start with `PROJECT_OVERVIEW.md`.** The source documents it refers to (the
@@ -69,9 +71,10 @@ the file's header when you upload a PDF, DOCX or TXT), and returns:
   annotation
 - a flat **`findings`** list (the raw, structured version of the same
   flags, with reason codes: `CORRECT_BUT_MISORDERED`, `CORRECT_BUT_DELAYED`,
-  `INCORRECT`, `UNNECESSARY_OR_LOW_PRIORITY`, `OMISSION`)
+  `UNNECESSARY_OR_LOW_PRIORITY` (all three: "korrekt" with a note),
+  `INCORRECT`, `INSUFFICIENT`, `WRONG_DOSE`, `OMISSION`)
 - **`unmapped_actions`** — any action the scenario config doesn't recognize
-  yet (currently empty against all three real sample logs)
+  yet (currently empty for all 14 logs in `data/clean_logs/`)
 - **`score`** — `total` out of `max` (100), and per group (`A`–`E`,
   `resuscitation`, `other`) the points `deducted` and the `findings`
   counted. Every finding carries its `group` and the `points` it cost, every
@@ -79,8 +82,11 @@ the file's header when you upload a PDF, DOCX or TXT), and returns:
   total for older callers. The points per finding code are a team
   proposal, not yet confirmed by Dr. Adams (see `app/models/scoring.py`)
 
-Four scenario configs are wired up: `hemorrhage_l3`, `pe_l2`,
-`hypoglycemia_l1`, `healthy_l1`.
+Six scenario configs are wired up: `hemorrhage_l3`, `pe_l2`,
+`hypoglycemia_l1`, `healthy_l1`, `myocardial_infarction_l2`, `stroke_l2`.
+Cardiac arrest and resuscitation are handled for every scenario
+(`app/models/resuscitation.py`). Every rule, its source and whether it is
+implemented are listed in Appendix C of the report.
 
 ## Run it locally
 
@@ -184,17 +190,19 @@ screen. Both fields are optional:
 python -m unittest discover -s tests -v
 ```
 
-301 tests across every file in `app/`, organized to mirror it exactly:
+377 tests across every file in `app/`, organized to mirror it exactly:
 
 ```
 tests/
   models/       test_scenario_config.py, test_rules.py, test_annotate.py, test_scoring.py,
-                test_annotate_arrest.py, test_resuscitation.py, test_scoring_on_marker.py
+                test_annotate_arrest.py, test_resuscitation.py,
+                test_npc_orders_and_adams_rules.py
   services/     test_log_parser.py, test_pdf_ingest.py, test_docx_ingest.py,
                 test_txt_ingest.py, test_docx_report.py, test_dose_and_volume_parsing.py
   controllers/  test_health_controller.py, test_scenario_controller.py,
                 test_evaluation_controller.py, test_report_controller.py,
-                test_frontend_controller.py, test_arrest_and_vital_notice.py
+                test_frontend_controller.py, test_arrest_and_vital_notice.py,
+                test_frontend_language.py (+ frontend_text_harness.js, needs Node)
   helpers.py    shared event-dict factory used by the Model-layer tests
 ```
 
@@ -202,6 +210,21 @@ Model tests use synthetic event dicts (no Flask, no I/O). Service tests for
 PDF/DOCX generate small in-memory files with `pypdf`/`python-docx` directly,
 so extraction is tested against real bytes, not mocks. Controller tests use
 Flask's `test_client()` — no live server process needed.
+
+## Checking the tool against Dr. Adams' annotations
+
+```bash
+python tools/validation/compare_annotations.py
+```
+
+Runs the tool on every log that has comments in
+`data/clean_logs/annotations.csv` and compares its output with each comment,
+line by line. It prints the detected scenario and score per session, the
+outcome table and agreement metrics of the report's evaluation section
+(recall, precision, specificity, Cohen's kappa, with Wilson intervals), and
+the late reactions to vital signs together with the comment on that line.
+The protocol is described at the top of the script. Run it after every change
+to a rule and update the report's numbers when they change.
 
 ## Formatting and linting
 
@@ -223,8 +246,9 @@ python -m ruff format .
   gets a "not evaluated" feedback instead of a false "korrekt".
 - Vital thresholds and response-time windows are standard clinical ranges,
   not professor-confirmed numbers.
-- No persistence/auth/etc. — this is a local dev server for a demo, not a
-  deployable service (`app.run(debug=False)`; swap for a WSGI server later).
+- No persistence/auth/etc. — the tool runs locally on one computer.
+  `python run.py` uses Flask's development server; the `.exe` built in
+  `tools/exe_build/` serves the app with waitress instead.
 - Frontend and API are same-origin by design (Flask serves both) — if the
   frontend ever needs to be deployed separately, `flask-cors` would need
   to be added to the API.

@@ -27,13 +27,12 @@ def _fmt_time(t):
 
 
 def _patient_already_talking(events: list[dict], patient_talk_log: list[dict]) -> bool:
-    """Q1's exemption: if the patient is already spontaneously talking
-    around the time the student's session begins, that already proves
-    airway patency + responsiveness, so address_patient/check_breathing
-    shouldn't be penalized as omitted. 'Already talking' is approximated
-    as: the earliest Patient Talk Log entry occurs at or before the first
-    logged action's time plus a grace window (PATIENT_TALK_EXEMPTION_WINDOW_S)
-    - a first-pass heuristic, not a confirmed cutoff from the professor.
+    """R1a: the patient is already talking when the student starts, which
+    proves a patent airway and that breathing is possible. 'Already
+    talking' is approximated as: the earliest Patient Talk Log entry occurs
+    at or before the first logged action's time plus a grace window
+    (PATIENT_TALK_EXEMPTION_WINDOW_S) - a team assumption, not a cutoff
+    from Dr. Adams.
     """
     if not patient_talk_log or not events:
         return False
@@ -45,56 +44,75 @@ def _patient_already_talking(events: list[dict], patient_talk_log: list[dict]) -
 def rule1_expected_first_actions(
     events: list[dict], config: dict, patient_talk_log: list[dict] | None = None
 ) -> list[dict]:
-    """Did the expected early Airway-assessment action happen at all, and
-    how early? expected_first_actions is treated as an "any of" group, not
-    "all of" -- e.g. address_patient (a response implies airway/breathing,
-    same logic as the patient-talk exemption below) and check_breathing
-    (a direct physical check) are both independently valid ways to confirm
-    this step, so performing either one satisfies it; only flag when
-    NEITHER was done. Exempted entirely if the patient was already
-    spontaneously talking (see _patient_already_talking).
+    """R1, refined by R1a: the breathing check comes before the assessment
+    of B to E. expected_first_actions is an "any of" group (addressing the
+    patient or checking breathing).
+
+    - Only clinical assessment counts as coming before it: actions the
+      scenario maps to B-E. Logistics such as fetching the emergency kit,
+      calling staff or undressing have no letter and do not count.
+    - Late: CORRECT_BUT_MISORDERED, a note.
+    - Never done: OMISSION, unless the patient was already talking. Speech
+      proves a patent airway and that breathing is possible, so a missing
+      check is then only a note. Dr. Adams on the healthy log, 1:19:
+      "Atmung überprüfen sinnvoll zu Beginn, Einschränkung: Pat hat bereits
+      am Anfang gesprochen, atmen ist daher möglich, der Vollständigkeit
+      halber ist das hier aber korrekt".
     """
     findings = []
     expected_group = config.get("expected_first_actions", [])
     if not expected_group:
         return findings
 
-    if _patient_already_talking(events, patient_talk_log or []):
-        return findings
+    talking = _patient_already_talking(events, patient_talk_log or [])
+    abcde_map = config.get("abcde_map", {})
+    first_check = next((e for e in events if e["action"] in expected_group), None)
+    first_assessment = next(
+        (e for e in events if abcde_map.get(e["action"]) not in (None, "A")), None
+    )
 
-    earliest_position = None
-    earliest_event = None
-    for i, e in enumerate(events):
-        if e["action"] in expected_group:
-            earliest_position = i
-            earliest_event = e
-            break
-
-    if earliest_position is None:
+    if first_check is None:
+        if talking:
+            findings.append(
+                {
+                    "action": expected_group[0],
+                    "time_s": None,
+                    "code": "CORRECT_BUT_MISORDERED",
+                    "msg": "first_action_missing_talking",
+                    "params": {"expected": list(expected_group)},
+                    "note": f"none of {expected_group} was logged; the patient had already spoken, "
+                    "so breathing was possible, but for completeness the check belongs at the start",
+                }
+            )
+        else:
+            findings.append(
+                {
+                    "action": expected_group[0],
+                    "time_s": None,
+                    "code": "OMISSION",
+                    "msg": "first_action_missing",
+                    "params": {"expected": list(expected_group)},
+                    "note": f"expected one of {expected_group} early in the session, but none were ever logged",
+                }
+            )
+    elif first_assessment is not None and first_assessment["time_s"] < first_check["time_s"]:
+        before_step = abcde_map[first_assessment["action"]]
         findings.append(
             {
-                "action": expected_group[0],
-                "time_s": None,
-                "code": "OMISSION",
-                "msg": "first_action_missing",
-                "params": {"expected": list(expected_group)},
-                "note": f"expected one of {expected_group} early in the session, but none were ever logged",
-            }
-        )
-    elif earliest_position > 1:
-        findings.append(
-            {
-                "action": earliest_event["action"],
-                "time_s": earliest_event["time_s"],
+                "action": first_check["action"],
+                "time_s": first_check["time_s"],
                 "code": "CORRECT_BUT_MISORDERED",
                 "msg": "first_action_late",
                 "params": {
-                    "action": earliest_event["action"],
-                    "position": earliest_position + 1,
-                    "time_s": earliest_event["time_s"],
+                    "action": first_check["action"],
+                    "time_s": first_check["time_s"],
+                    "before": first_assessment["action"],
+                    "before_step": before_step,
+                    "talking": talking,
                 },
-                "note": f"'{earliest_event['action']}' should be among the first actions, but occurred at "
-                f"position {earliest_position + 1} ({_fmt_time(earliest_event['time_s'])})",
+                "note": f"'{first_check['action']}' came at {_fmt_time(first_check['time_s'])}, after "
+                f"'{first_assessment['action']}' ({before_step}); it belongs before the assessment "
+                "of B to E",
             }
         )
     return findings

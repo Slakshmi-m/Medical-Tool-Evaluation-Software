@@ -2110,8 +2110,11 @@ const MESSAGES = {
       const none = p.expected.length === 1 ? 'it was not' : p.expected.length === 2 ? 'neither was' : 'none of these was';
       return `${joinWithOr(p.expected.map(actionLabel))} was expected early in the session, but ${none} logged`;
     },
+    first_action_missing_talking: p =>
+      `${joinWithOr(p.expected.map(actionLabel))} was not logged; the patient had already spoken, so the airway was clear and breathing was possible, but for completeness the breathing check belongs at the start`,
     first_action_late: p =>
-      `${actionLabel(p.action)} should be among the first actions, but it was entry ${p.position} in the log, at ${formatTime(p.time_s)}`,
+      `${actionLabel(p.action)} came at ${formatTime(p.time_s)}, after ${actionLabel(p.before)} (${p.before_step}); it belongs before the assessment of B to E` +
+      (p.talking ? '; the patient had already spoken, so breathing was possible, but for completeness the check still belongs at the start' : ''),
     abcde_order: p =>
       `${actionLabel(p.action)} was started at ${formatTime(p.time_s)}, before ${actionLabel(p.before)}; the ABCDE order puts ${p.before_step} steps before ${p.step} steps`,
     vital_treated_late: p =>
@@ -2178,8 +2181,11 @@ const MESSAGES = {
       const none = p.expected.length === 1 ? 'das wurde nicht' : p.expected.length === 2 ? 'keines von beiden wurde' : 'nichts davon wurde';
       return `${joinWithOr(p.expected.map(actionLabel))} wurde früh in der Sitzung erwartet, aber ${none} protokolliert`;
     },
+    first_action_missing_talking: p =>
+      `${joinWithOr(p.expected.map(actionLabel))} wurde nicht protokolliert; der Patient hatte bereits gesprochen, der Atemweg war also frei und Atmen möglich, der Vollständigkeit halber gehört die Atemkontrolle aber an den Anfang`,
     first_action_late: p =>
-      `${actionLabel(p.action)} sollte zu den ersten Maßnahmen gehören, war aber erst Eintrag ${p.position} im Log, bei ${formatTime(p.time_s)}`,
+      `${actionLabel(p.action)} kam erst bei ${formatTime(p.time_s)}, nach ${actionLabel(p.before)} (${p.before_step}); diese Prüfung gehört vor die Untersuchung von B bis E` +
+      (p.talking ? '; der Patient hatte bereits gesprochen, Atmen war also möglich, der Vollständigkeit halber gehört die Prüfung aber an den Anfang' : ''),
     abcde_order: p =>
       `${actionLabel(p.action)} wurde bei ${formatTime(p.time_s)} begonnen, also vor ${actionLabel(p.before)}; nach dem ABCDE-Schema kommen ${p.before_step}-Schritte vor ${p.step}-Schritten`,
     vital_treated_late: p =>
