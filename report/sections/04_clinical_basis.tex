@@ -2,14 +2,14 @@
 \reportsubsection{The ABCDE Approach}
 The ABCDE approach is the internationally recommended structure for the
 initial assessment and treatment of critically ill patients and is part of
-the guidelines of the European Resuscitation Council~\cite{erc2025,thim2012}.
+the guidelines of the European Resuscitation Council~\cite{erc2025}.
 It orders the assessment by the immediacy of the threat to life: problems of
 the airway (A) kill faster than problems of breathing (B), which in turn kill
 faster than problems of circulation (C), disability (D, i.e.\ neurological
 function) and exposure (E). Each step is assessed and any life-threatening
 finding is treated before the next step begins; after every intervention, and
 whenever the patient's condition changes, the assessment restarts at
-A~\cite{thim2012}. Figure~\ref{fig:abcde} summarises the steps together with
+A~\cite{erc2025,adams_meeting}. Figure~\ref{fig:abcde} summarises the steps together with
 the simulation actions that the tool assigns to each of them.
 
 \begin{figure}[H]
@@ -48,7 +48,7 @@ the simulation actions that the tool assigns to each of them.
 \node[font=\scriptsize\itshape, anchor=east, gray] at ($(Aa.west)+(-0.1,0)$) {assess};
 \node[font=\scriptsize\itshape, anchor=east, gray] at ($(Aa.west)+(-0.1,-1.85)$) {log};
 \end{tikzpicture}
-\caption{The ABCDE approach after~\cite{erc2025,thim2012}. Upper boxes:
+\caption{The ABCDE approach after~\cite{erc2025}. Upper boxes:
 clinical focus of each step; dashed boxes: simulation actions that the tool
 maps to the step (myocardial-infarction configuration). The order is
 invariant, and every intervention is followed by a re-assessment from A.}
