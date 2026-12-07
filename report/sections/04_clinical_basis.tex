@@ -64,19 +64,26 @@ context is about this scheme''; ``the order never changes''). Fifteen rules
 the verbatim quotation it rests on and is graded by the strength of the
 evidence: \emph{direct} (stated as a rule), \emph{hedged} (qualified, e.g.\
 ``let's say'') or \emph{assent} (proposed by a team member and confirmed by the
-clinician). Hedged and assent rules are treated as hypotheses in code and
-configuration. The invariant ABCDE order (R2), for example, is direct, the
+clinician). Where hedged and assent rules are implemented, they are marked
+as hypotheses in code and configuration. The invariant ABCDE order (R2), for example, is direct, the
 decision to give oxygen within 20--30\,s (R6) is hedged, and the re-measurement
-of blood glucose after glucose has been given (R13) is assent;
-Table~\ref{tab:rules} in Appendix~\ref{app:rules} lists all rules.
+of blood glucose after glucose has been given (R13) is assent.
 
-Contradictory evidence is not encoded. R1a, for example, was suggested in the
-meeting but contradicted by the clinician's own annotations, which demand a
-breathing check in exactly that situation. Five further rules were derived
-from the clinician's written annotations, for instance that oxygen is not
-indicated in myocardial infarction above an oxygen saturation of 90\,\% and
-that aspirin is limited to 250\,mg; each is quoted in the scenario
-configuration. A written target flow for post-operative
+Contradictory evidence is marked as such. R1a, an exception to R1 when the
+patient is already talking, was suggested with several qualifications in the
+meeting and is contradicted by later annotations, which still ask for a
+breathing check in that situation; the tool nevertheless applies it as a
+hypothesis, whose consequences are discussed in
+Section~\ref{sec:discussion}. Ten further rules (W1--W10) were derived from the
+clinician's written comments on individual log lines, for instance that
+oxygen is not indicated in myocardial infarction above an oxygen saturation
+of 90\,\% and that aspirin is limited to 250\,mg; each is quoted in the
+scenario configuration. The rules for cardiac arrest (CA1--CA5) were agreed
+with the clinical team, and values for which no clinical statement exists,
+such as the vital-sign thresholds, were set by the project team as
+assumptions. Table~\ref{tab:rules} in Appendix~\ref{app:rules} lists every
+rule with its source, the quotation that gives its reason and whether the
+tool implements it. A written target flow for post-operative
 haemorrhage~\cite{adams_flow} specifies 26 steps with absolute times for a
 35-minute scenario. Since recorded sessions last 6 to 9 minutes, the flow is
 used for its error criteria and its list of inappropriate actions, but not for

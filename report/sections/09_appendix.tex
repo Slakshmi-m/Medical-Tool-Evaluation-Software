@@ -130,32 +130,70 @@ shown in English for readability; students see German by default.
 \end{figure}
 
 \reportsection{Clinical Rules}\label{app:rules}
-\begin{table}[H]
-\centering\small
-\begin{tabular}{@{}l L{11.2cm} L{2.6cm}@{}}
+Table~\ref{tab:rules} lists every rule that was recorded or that the tool
+applies, with its source, a short quotation that gives the reason, the
+strength of the evidence and its implementation at commit
+\texttt{37f6c65}. R1--R15 stem from the clarification
+meeting~\cite{adams_meeting}, whose full quotations are kept in
+\texttt{docs/clinical\_sources.md} of the repository~\cite{repo}; W1--W10
+from the clinician's written comments on the logs; CA1--CA5 from the
+agreement with the clinical team on cardiac arrest. Values marked as an
+assumption were set by the project team and have not been confirmed by the
+clinician.
+
+\newcolumntype{F}[1]{>{\footnotesize\raggedright\arraybackslash}p{#1}}
+\setlength{\LTcapwidth}{\textwidth}
+\begin{longtable}{@{}>{\footnotesize}l F{4.1cm} F{5.4cm} F{1.7cm} F{3.3cm}@{}}
 \toprule
-\textbf{Rule} & \textbf{Content} & \textbf{Evidence} \\
+\textbf{Rule} & \textbf{Content} & \textbf{Source and reason} & \textbf{Evidence} & \textbf{In the tool} \\
 \midrule
-R1   & The first action in every scenario is a breathing check & direct \\
-R1a  & Exception when the patient speaks first; not encoded & hedged, contradicted \\
-R2   & The ABCDE order is invariant & direct \\
-R3   & After every intervention the assessment restarts at A & direct \\
-R4   & Starting at D or E is always wrong & direct \\
-R5   & There is no fixed time window per ABCDE step & direct \\
-R6   & The decision to give oxygen should be taken within 20--30\,s & hedged \\
-R7   & A vasopressor is considered within about 5\,s and given within 20--30\,s after that & hedged \\
-R8   & A pathological vital sign requires a reaction within 30--60\,s (SpO$_2$) or one to two minutes (blood pressure) & hedged \\
-R9   & An oxygen saturation below 90--93\,\% requires a reaction & direct \\
-R10  & A capillary refill time above 2\,s indicates a severely ill patient; full-flow oxygen is then justified & direct \\
-R11  & New chest pain requires a 12-lead ECG within 10\,min & direct \\
-R12  & Normal blood glucose is 80--120\,mg/dL; oral glucose alone at 18\,mg/dL is insufficient & direct (range), hedged (dose) \\
-R13  & Blood glucose is re-measured after glucose has been given, until it is stable & assent \\
-R14  & An action that is right in principle but insufficient counts as wrong; the feedback conveys the nuance & direct \\
-R15  & The healthy scenario uses the same rubric & direct \\
+\endfirsthead
+\toprule
+\textbf{Rule} & \textbf{Content} & \textbf{Source and reason} & \textbf{Evidence} & \textbf{In the tool} \\
+\midrule
+\endhead
+\midrule
+\multicolumn{5}{r}{\footnotesize\textit{continued on the next page}}\\
+\endfoot
 \bottomrule
-\end{tabular}
-\caption{Rules from the clarification meeting~\cite{adams_meeting} and the
-strength of their evidence. The verbatim quotations are kept in
-\texttt{docs/clinical\_sources.md} of the repository~\cite{repo}.}
-\label{tab:rules}
-\end{table}
+\noalign{\vskip 4pt}
+\caption{Clinical rules, their sources and their implementation. $^\dagger$
+derived from a comment that is part of the evaluation set
+(Section~\ref{sec:eval}).}\label{tab:rules}
+\endlastfoot
+\multicolumn{5}{@{}l}{\footnotesize\textit{ABCDE structure and verdicts (meeting)}}\\*[2pt]
+R1 & The first action is a breathing check, in every scenario & ``we want the students and the physicians to check breathing first'', so that it is not forgotten ``at 3am in the morning'' & direct & partly: suspended by R1a, which applied in all eight evaluation sessions \\
+R1a & No breathing check needed when the patient is already talking & ``when you speak, you breathe''; but ``maybe [\dots] maybe [\dots] I think'', and later annotations still ask for it & hedged, contradicted & yes: R1 is skipped if the patient speaks within 30\,s of the first action (window: assumption) \\
+R2 & The ABCDE order is invariant & ``what's really important is that the order never changes'' & direct & partly: only consecutive first occurrences are compared \\
+R3 & After every intervention the assessment restarts at A & ``you start at A again [\dots] this is always the same'' & direct & no \\
+R4 & Starting at D or E is always wrong & ``this would be wrong in every case'' & direct & partly: reported as misordered (note), not as \emph{falsch} \\
+R5 & No fixed time window per ABCDE step & a severe A problem can take ``two, three, four minutes'' & direct & yes: no window per step \\
+R14 & An action that is right in principle but insufficient is wrong & ``because it wasn't sufficient, it was wrong'' & direct & yes: \texttt{INSUFFICIENT} yields \emph{falsch} \\
+R15 & The healthy scenario uses the same rubric & ``I think we should do it in the same manner'' & direct & yes: same ABCDE mapping \\[3pt]
+\multicolumn{5}{@{}l}{\footnotesize\textit{Vital signs and timing (meeting, unless stated)}}\\*[2pt]
+R6 & The decision to give oxygen within 20--30\,s & ``let's say in a normal scenario, it's like 20 to 30 seconds'' & hedged & no \\
+R7 & A vasopressor within 20--30\,s of a low blood pressure & ``I think maybe [\dots] in like five seconds'' & hedged & no \\
+R8 & React to a pathological vital sign within 30--60\,s (SpO$_2$) or 1--2\,min (blood pressure) & ``when you don't react in 30 to 60 seconds, this would be wrong''; ``treat first what kills first'' & hedged & partly: windows of 60, 90 or 120\,s by scenario level (assumption) \\
+R9 & An SpO$_2$ below 90--93\,\% requires a reaction & ``lower than 90 to 93, then you have to react'' & direct & partly: SpO$_2$ below 94\,\% and textbook ranges for the other vital signs (assumption) \\
+R10 & A capillary refill above 2\,s indicates a severely ill patient; full-flow oxygen is then right & ``a real severe sign of an ill patient''; full flow ``every time [\dots] this is right'' & direct & no \\
+R11 & New chest pain requires a 12-lead ECG within 10\,min & ``the guideline says that you have to do an ECG in the next 10 minutes'' & direct & no \\
+W1 & A critically unstable patient needs more than 12\,L/min oxygen via mask & comment on an earlier PE log: ``bei V.a.\ instabilen Patienten sollte ein Fluss > 12L via Maske gewählt werden'' & one comment & yes, when a vital sign is critical \\[3pt]
+\multicolumn{5}{@{}l}{\footnotesize\textit{Scenario-specific rules}}\\*[2pt]
+R12 & Hypoglycaemia: normal 80--120\,mg/dL; oral glucose at 18\,mg/dL is insufficient & ``then you can't take some juice''; 8--16\,g glucose initially & direct (range), hedged (dose) & partly: oral glucose below 40\,mg/dL (assumption) is \emph{falsch}; the dose is not checked \\
+R13 & Hypoglycaemia: blood glucose is re-measured until it is stable & proposed by a student, confirmed: ``until it got to normal levels and even to stabilization'' & assent & no \\
+W2$^\dagger$ & Hypoglycaemia: a glucose solution below 10\,\% is too weak & ``G5 zu gering dosiert, besser G10, G20 oder G40'' & one comment & yes (\texttt{INSUFFICIENT}) \\
+W3 & Hypoglycaemia: ultrasound is not required & ``korrekt, aber nicht zwingend erforderlich'' & one comment & yes (note) \\
+W4$^\dagger$ & Myocardial infarction: no oxygen above an SpO$_2$ of 90\,\% & ``Falsch, Sauerstoffgabe bei SpO$_2$ über 90\,\% sollte beim Akuten Coronarsyndrom nicht erfolgen'' & one comment & yes \\
+W5$^\dagger$ & Myocardial infarction: aspirin at most 250\,mg & ``Dosierung falsch, ASS 250mg'' & one comment & yes \\
+W6$^\dagger$ & Myocardial infarction: 12-lead ECG after the basic monitoring & ``sollte aber erst erfolgen nach der Basismonitoring (EKG, RR, SpO$_2$)'' & one comment & yes (note) \\
+W7$^\dagger$ & Myocardial infarction: neurological exam before aspirin & ``sollte aber vor der Gabe von blutverdünnenden Medikamenten wie ASS'' & one comment & yes (note) \\
+W8 & Haemorrhage, PE: ultrasound only after the physical examination & ``richtig, jedoch erst nach körperlicher Untersuchung'' & one comment & yes (note) \\
+W9 & Haemorrhage: the Wells/Genfer score is not needed & ``hier nicht notwendig'' & one comment & yes (note) \\
+W10 & Haemorrhage: removing the fentanyl patch is of low priority & ``richtig, jedoch nachrangig'' & one comment & yes (note) \\[3pt]
+\multicolumn{5}{@{}l}{\footnotesize\textit{Cardiac arrest, all scenarios (agreement with the clinical team; no verbatim record)}}\\*[2pt]
+CA1 & Arrest is recognised from a respiratory rate of 0, a heart rate below 30 or a systolic pressure below 20; from then on only the resuscitation rules apply & the resuscitation algorithm supersedes the scenario's treatment goals & agreement & yes \\
+CA2 & Chest compressions within 10\,s of the arrest & -- & agreement & yes \\
+CA3 & Adrenaline 1\,mg, first within 3\,min of CPR, then every 3--5\,min; wrong while there is circulation & -- & agreement & yes \\
+CA4 & Noradrenaline is wrong in arrest; with circulation only after at least 1\,L of fluid & ``1 or 2 litres'', read as at least 1\,L & agreement & yes \\
+CA5 & Ketamine and sufentanil only in an unconscious patient (GCS $\le 8$), wrong in arrest & induction drugs are given before intubation & agreement & yes \\
+\end{longtable}

@@ -37,3 +37,23 @@ annotation, and for the score deductions. Third, the log captures neither
 team communication nor several quantities that the clinician uses for a
 judgement, so part of the reference cannot be reproduced from the log in
 principle.
+
+\paragraph{The talking patient (R1a).} The exemption rests on a sound
+clinical argument: a patient who talks has a patent airway and is able to
+breathe, as the clinician also said in the meeting. As implemented, however,
+it does not depend on the student, since the simulated patient speaks at the
+beginning of every scenario, so R1 is never checked. Moreover, speech shows
+that breathing is possible, not that it is adequate; the patient in the
+pulmonary-embolism scenario talks while complaining of increasing shortness
+of breath. The clinician's most specific statement is a written comment on
+the breathing check in the healthy scenario: ``Atmung überprüfen sinnvoll zu
+Beginn, Einschränkung: Pat hat bereits am Anfang gesprochen, atmen ist daher
+möglich, der Vollständigkeit halber ist das hier aber korrekt''. A rule that
+is consistent with this comment, with the meeting and with the earlier
+annotations treats speech as evidence of a patent airway, still expects the
+breathing check before the assessment of C to E, and reports a late or
+missing check as a note rather than as \emph{falsch}. Logistic actions such as
+fetching the emergency kit, which the current check counts as preceding
+actions, would no longer count; without the exemption, the current check
+would flag three sessions in which the clinician accepted the opening
+sequence.

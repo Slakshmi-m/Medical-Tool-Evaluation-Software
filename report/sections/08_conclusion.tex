@@ -3,8 +3,9 @@
 \begin{itemize}
   \item Following the rubric stages of the concept of the case study, a
     rule-based tool evaluates VR training logs per action against the ABCDE
-    approach. It is delivered as a single executable, and every clinical rule
-    is traced to a documented statement of the clinician.
+    approach. It is delivered as a single executable, and every rule is
+    traced to its source: a statement of the clinician, an agreement with
+    the clinical team or a stated assumption.
   \item Against the clinician's annotations it rarely contradicts accepted
     actions (specificity 0.95) but reproduces few of the criticised ones
     (recall 0.12 to 0.24, $\kappa = 0.09$), only slightly above a baseline
@@ -21,13 +22,17 @@
     more data, report $F_1$ per error class~\cite{concept}.
   \item \emph{Rule logic:} replace the comparison of consecutive first
     occurrences by a precedence graph of order constraints with tolerated
-    variants~\cite{concept}, and cover repeated occurrences, later ABCDE
-    passes and the scenario level (M1, M2, M4).
+    variants~\cite{concept}, cover repeated occurrences, later ABCDE
+    passes and the scenario level (M1, M2, M4), replace the exemption R1a by
+    the refined first-action rule of Section~\ref{sec:discussion}, and
+    implement the recorded rules that are still missing (R3, R6, R7, R10,
+    R11, R13; Table~\ref{tab:rules}).
   \item \emph{Verdicts:} define a precedence between rules so that their
     findings cannot contradict each other, and introduce a separate verdict
     for actions without an applicable rule.
   \item \emph{Stakeholders:} examine with students whether the feedback is
-    understandable without further explanation (Q2), resolve the score
+    understandable without further explanation (Q2), have the clinician
+    review the timing findings on uncommented lines, resolve the score
     deductions and the contradictory comments with the clinician, and request
     the missing quantities and a stable export format from the vendor.
   \item \emph{Learning components:} add the machine-learning stage of the

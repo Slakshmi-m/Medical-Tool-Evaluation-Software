@@ -142,14 +142,17 @@ which the browser sends the displayed result back.}
 The function \texttt{evaluate} composes independent rules. If the vital signs
 indicate a cardiac arrest, the scenario rules judge only the events before it
 and the resuscitation rules those from the arrest onwards. The generic rules
-check the first action (R1), the ABCDE order between consecutive first
-occurrences of mapped actions, contraindicated and low-value actions, and the
-timeliness of the reaction to abnormal vital signs. Scenario rules add, among
-others, a minimum oxygen flow for a critically ill patient, the indication for
-oxygen in myocardial infarction, a maximum aspirin dose and a minimum glucose
-concentration in hypoglycaemia. Six scenarios are configured: haemorrhage,
-pulmonary embolism, hypoglycaemia, a healthy patient, myocardial infarction
-and stroke.
+check the first action (R1, skipped if the patient speaks within 30\,s of the
+first action, R1a), the ABCDE order between consecutive first occurrences of
+mapped actions, low-value actions, and the timeliness of the reaction to
+abnormal vital signs. Scenario rules add, among others, a minimum oxygen flow
+for a critically ill patient, the indication for oxygen in myocardial
+infarction, a maximum aspirin dose and a minimum glucose concentration in
+hypoglycaemia. The resuscitation rules check the start of chest compressions,
+the timing and dose of adrenaline and the conditions for noradrenaline and
+induction drugs. Six scenarios are configured: haemorrhage, pulmonary
+embolism, hypoglycaemia, a healthy patient, myocardial infarction and stroke;
+Appendix~\ref{app:rules} lists all rules.
 
 % ------------------------------------------------------------------
 \reportsubsection{Data Model and Design Decisions}
