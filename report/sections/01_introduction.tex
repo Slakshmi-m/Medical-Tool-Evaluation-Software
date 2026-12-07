@@ -1,0 +1,53 @@
+\reportsection{Introduction}\label{sec:intro}
+\begin{wrapfigure}{r}{0.43\textwidth}
+  \vspace{-0.5\baselineskip}
+  \centering
+  \screenshot{width=0.42\textwidth}{img/vr_simulation.png}
+  \caption{Scene from the VR simulation used at UKK: the virtual patient, the
+    vital-signs monitor, a team member and the interaction points (magnifier
+    symbols) through which examinations and measures are selected. Every
+    interaction is written to the exported log.}
+  \label{fig:vr}
+  \vspace{-0.5\baselineskip}
+\end{wrapfigure}
+In simulation-based emergency training, much of the learning takes place in
+the feedback after a scenario, and this feedback is most useful when it refers
+to the student's concrete actions. Uniklinik Köln (UKK) trains
+medical students and physicians with a commercial multiplayer VR simulation in
+which a team assesses and treats a virtual patient. After each session the
+simulation exports a text log that records every action with its timestamp;
+recent export versions additionally contain a table of vital signs sampled
+every 30\,s and the utterances of the virtual patient
+(Figure~\ref{fig:vr}).
+
+In practice, VR sessions have rarely been evaluated in a structured way. An
+evaluation required a physician to observe the session live and to give verbal
+feedback, which was neither documented nor scalable. As a first step towards
+log-based evaluation, the supervising clinician at UKK annotated a set of
+exported logs by hand, commenting on individual actions. These annotations
+show which judgements can be made from the log alone, but manual annotation
+does not scale to routine training.
+
+The objective of the case study is a tool that evaluates an exported log
+automatically on the UKK training computers and returns, for every action, a
+verdict, a machine-readable reason and feedback a student can act on, with
+every judgement traceable to an explicit clinical rule. The primary purpose is
+formative feedback; grading is secondary. The work implements the rule-based
+stages of the concept presented at the kick-off of the case
+study~\cite{kickoff,concept}. Its contributions are
+(i) a rule set derived from documented clinical statements and graded by the
+strength of its evidence, (ii) its implementation as a stand-alone evaluation
+tool, and (iii) a line-level comparison of the tool's verdicts with the
+clinician's annotations, including an analysis of the observed failure
+mechanisms.
+
+The remainder of this report is organised as follows:
+Section~\ref{sec:problem} states the problem and the requirements,
+Section~\ref{sec:approach} justifies the choice of a rule-based system, Section~\ref{sec:clinical}
+introduces the ABCDE approach and the derivation of the rules,
+Section~\ref{sec:method} presents the architecture and the design decisions,
+Section~\ref{sec:eval} reports the evaluation,
+Section~\ref{sec:discussion} discusses validity and limitations, and
+Section~\ref{sec:conclusion} concludes. The appendices contain the full table
+of design decisions with the data model, further views of the interface and
+the complete rule set.

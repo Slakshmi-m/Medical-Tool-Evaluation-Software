@@ -14,8 +14,14 @@ headline output right now, per direction that the point system is a later
 addition, not what's needed for this pass.
 """
 
+from app.models.resuscitation import phase_at
 from app.models.rules import known_actions_for_config
-from app.models.scenario_config import ARREST_MARKER_ACTION, RESUSCITATION_ACTIONS
+from app.models.scenario_config import (
+    ARREST_MARKER_ACTION,
+    POST_ROSC_ACTIONS,
+    RESUSCITATION_ACTIONS,
+    ROSC_MARKER_ACTION,
+)
 
 NOT_EVALUATED_NOTE = (
     "not evaluated - this action isn't recognized by the current scenario "
@@ -26,10 +32,18 @@ RESUSCITATION_PHASE_NOTE = (
     "not evaluated - patient in cardiac arrest; only CPR, adrenaline and "
     "drug choice are checked in the resuscitation phase"
 )
+POST_ROSC_NOTE = (
+    "not evaluated - after the return of spontaneous circulation only the "
+    "post-resuscitation steps are checked"
+)
 CPR_WITHOUT_ARREST_NOTE = "not evaluated - CPR was logged, but the vitals show no cardiac arrest"
 
+# Actions a rule checks after the ROSC (resuscitation.evaluate_post_rosc and the
+# drug rules that apply again once there is a circulation)
+POST_ROSC_CHECKED_ACTIONS = POST_ROSC_ACTIONS | RESUSCITATION_ACTIONS
+
 # Rows in the annotated log that are not student actions (excluded from counts).
-NON_ACTION_ROWS = {"patient_talk", ARREST_MARKER_ACTION}
+NON_ACTION_ROWS = {"patient_talk", ARREST_MARKER_ACTION, ROSC_MARKER_ACTION}
 
 
 def _messages(findings: list[dict]) -> list[dict]:
@@ -66,7 +80,7 @@ def build_annotated_log(
     unresolved_findings = []
     for f in findings:
         if f.get("on_marker"):
-            continue  # about the arrest as a whole; shown on the marker row instead
+            continue  # about the arrest or the ROSC as a whole; shown on its marker row instead
         if f["time_s"] is None:
             unresolved_findings.append(f)
         else:
@@ -82,6 +96,7 @@ def build_annotated_log(
             continue
         key = (e["action"], e["time_s"])
         notes = list(findings_by_event.get(key, []))
+        phase = phase_at(arrest, e["time_s"])
         if i == 0 and unresolved_findings:
             notes = list(unresolved_findings) + notes
 
@@ -105,9 +120,16 @@ def build_annotated_log(
                 (c for c in severity_order if c in codes_present), notes[0]["code"]
             )
         elif (
-            arrest
+            phase == "post_rosc"
             and e["status"] == "start"
-            and e["time_s"] >= arrest["time_s"]
+            and e["action"] not in POST_ROSC_CHECKED_ACTIONS
+        ):
+            annotated_event["feedback"] = POST_ROSC_NOTE
+            annotated_event["feedback_code"] = None
+            annotated_event["messages"] = _not_evaluated("not_evaluated_post_rosc", POST_ROSC_NOTE)
+        elif (
+            phase == "arrest"
+            and e["status"] == "start"
             and e["action"] not in RESUSCITATION_ACTIONS
         ):
             annotated_event["feedback"] = RESUSCITATION_PHASE_NOTE
@@ -118,14 +140,14 @@ def build_annotated_log(
         elif (
             e["status"] == "start"
             and e["action"] == "cpr"
-            and (not arrest or e["time_s"] < arrest["time_s"])
+            and phase != "arrest"
         ):
             annotated_event["feedback"] = CPR_WITHOUT_ARREST_NOTE
             annotated_event["feedback_code"] = None
             annotated_event["messages"] = _not_evaluated(
                 "not_evaluated_cpr", CPR_WITHOUT_ARREST_NOTE
             )
-        elif e["status"] == "start" and e["action"] in known_actions:
+        elif e["status"] == "start" and (e["action"] in known_actions or phase == "post_rosc"):
             annotated_event["feedback"] = "korrekt"
             annotated_event["feedback_code"] = "CORRECT_NO_ISSUE"
         elif e["action"] not in known_actions:
@@ -274,26 +296,50 @@ def merge_patient_talk_log(
     merged.sort(key=lambda e: e["time_s"])
     return merged
 
-def add_arrest_marker(
-    annotated_log: list[dict], arrest: dict | None, findings: list[dict] | None = None
-) -> list[dict]:
-    """Insert a row at the time the patient went into cardiac arrest. Findings about
-    the arrest as a whole (a CPR or adrenaline that never happened, flagged on_marker)
-    are shown as the marker row's feedback, since no real log line exists for them."""
-    if not arrest:
-        return annotated_log
-    notes = [f for f in (findings or []) if f.get("on_marker")]
-    marker = {
-        "time_s": arrest["time_s"],
+def _marker_row(action: str, time_s: int, action_raw: str, detail: str, notes: list[dict]) -> dict:
+    return {
+        "time_s": time_s,
         "actor": "System",
-        "action": ARREST_MARKER_ACTION,
-        "action_raw": "Cardiac arrest",
+        "action": action,
+        "action_raw": action_raw,
         "status": "",
-        "detail": f"Patient in cardiac arrest: {arrest['reason']}",
+        "detail": detail,
         "feedback": "; ".join(f["note"] for f in notes) or None,
         "feedback_code": "OMISSION" if notes else None,
         "messages": _messages(notes),
     }
-    merged = [marker] + annotated_log  # marker first, so it also sorts before rows at the same second
+
+
+def add_arrest_marker(
+    annotated_log: list[dict], arrest: dict | None, findings: list[dict] | None = None
+) -> list[dict]:
+    """Insert a row at the time the patient went into cardiac arrest, and one at the
+    return of spontaneous circulation if there was one. Findings about the arrest or
+    the ROSC as a whole (a step that never happened, flagged on_marker) are shown as
+    that marker row's feedback, since no real log line exists for them."""
+    if not arrest:
+        return annotated_log
+    on_marker = [f for f in (findings or []) if f.get("on_marker")]
+    markers = [
+        _marker_row(
+            ARREST_MARKER_ACTION,
+            arrest["time_s"],
+            "Cardiac arrest",
+            f"Patient in cardiac arrest: {arrest['reason']}",
+            [f for f in on_marker if f.get("marker", ARREST_MARKER_ACTION) == ARREST_MARKER_ACTION],
+        )
+    ]
+    rosc = arrest.get("rosc")
+    if rosc:
+        markers.append(
+            _marker_row(
+                ROSC_MARKER_ACTION,
+                rosc["time_s"],
+                "ROSC",
+                f"Return of spontaneous circulation: {rosc['reason']}",
+                [f for f in on_marker if f.get("marker") == ROSC_MARKER_ACTION],
+            )
+        )
+    merged = markers + annotated_log  # markers first, so they also sort before rows at the same second
     merged.sort(key=lambda e: e["time_s"])
     return merged

@@ -52,11 +52,47 @@ class TestRule1ExpectedFirstActions(unittest.TestCase):
         self.assertEqual(findings[0]["code"], "CORRECT_BUT_MISORDERED")
         self.assertEqual(findings[0]["action"], "check_breathing")
 
-    def test_exempted_when_patient_talking_within_grace_window(self):
+    def test_missing_check_is_only_a_note_when_patient_talking(self):
+        # R1a: speech proves a patent airway, so a missing check is a note, not falsch
         events = [ev(35, "pulse_check")]
         talk_log = [{"time_s": 38, "text": "Ich habe Schmerzen."}]
         findings = rule1_expected_first_actions(events, self.config, patient_talk_log=talk_log)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]["code"], "CORRECT_BUT_MISORDERED")
+        self.assertEqual(findings[0]["msg"], "first_action_missing_talking")
+        self.assertIsNone(findings[0]["time_s"])
+
+    def test_late_check_is_still_flagged_when_patient_talking(self):
+        # Dr. Adams, healthy log: breathing is possible, but the check still belongs at the start
+        events = [ev(40, "neuro_exam"), ev(79, "check_breathing")]
+        talk_log = [{"time_s": 31, "text": "Ach, Hallo."}]
+        findings = rule1_expected_first_actions(events, self.config, patient_talk_log=talk_log)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]["code"], "CORRECT_BUT_MISORDERED")
+        self.assertEqual(findings[0]["msg"], "first_action_late")
+        self.assertEqual(findings[0]["params"]["before"], "neuro_exam")
+        self.assertEqual(findings[0]["params"]["before_step"], "D")
+        self.assertTrue(findings[0]["params"]["talking"])
+
+    def test_logistics_before_the_check_do_not_count(self):
+        # fetching the emergency kit, calling staff, undressing: no ABCDE letter
+        events = [
+            ev(0, "equipment_fetch"),
+            ev(5, "call_staff"),
+            ev(8, "undress_patient"),
+            ev(12, "check_breathing"),
+            ev(20, "pulse_check"),
+        ]
+        findings = rule1_expected_first_actions(events, self.config, patient_talk_log=[])
         self.assertEqual(findings, [])
+
+    def test_one_assessment_before_the_check_is_enough_to_flag(self):
+        events = [ev(0, "pulse_check"), ev(5, "check_breathing")]
+        findings = rule1_expected_first_actions(events, self.config, patient_talk_log=[])
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]["params"]["before"], "pulse_check")
+        self.assertEqual(findings[0]["params"]["before_step"], "C")
+        self.assertFalse(findings[0]["params"]["talking"])
 
     def test_not_exempted_when_patient_talks_much_later(self):
         events = [ev(35, "pulse_check")]

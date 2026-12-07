@@ -4,6 +4,7 @@ import unittest
 
 from app.models.annotate import (
     CPR_WITHOUT_ARREST_NOTE,
+    POST_ROSC_NOTE,
     RESUSCITATION_PHASE_NOTE,
     add_arrest_marker,
     build_annotated_log,
@@ -124,6 +125,46 @@ class TestSummaryIgnoresTheMarker(unittest.TestCase):
             counts["korrekt"] + counts["flagged"] + counts["not_evaluated"] + counts["no_feedback"],
             counts["total_actions"],
         )
+
+
+ROSC_ARREST = {**ARREST, "rosc": {"time_s": 200, "vitals": {"HR": 90, "SYS": 110, "RR": 14},
+                                  "reason": "HR 90, systolic 110, RR 14 (first reading 3:20)"}}
+
+
+class TestAfterRosc(unittest.TestCase):
+    def setUp(self):
+        self.config = get_scenario("hemorrhage_l3")
+
+    def feedback(self, event):
+        return build_annotated_log([event], [], self.config, ROSC_ARREST)[0]["feedback"]
+
+    def test_checked_steps_after_the_rosc_are_korrekt(self):
+        for action in ("ecg_12lead", "oxygen", "intubation", "temperature_check", "norepinephrine"):
+            with self.subTest(action=action):
+                self.assertEqual(self.feedback(ev(250, action)), "korrekt")
+
+    def test_other_actions_after_the_rosc_are_not_evaluated(self):
+        self.assertEqual(self.feedback(ev(250, "abdomen_palpation")), POST_ROSC_NOTE)
+
+    def test_between_arrest_and_rosc_the_arrest_note_still_applies(self):
+        self.assertEqual(self.feedback(ev(150, "abdomen_palpation")), RESUSCITATION_PHASE_NOTE)
+
+    def test_cpr_after_the_rosc_is_cpr_without_arrest(self):
+        self.assertEqual(self.feedback(ev(250, "cpr")), CPR_WITHOUT_ARREST_NOTE)
+
+    def test_rosc_marker_row_takes_only_the_rosc_findings(self):
+        findings = [
+            {"action": "cpr", "time_s": 100, "code": "OMISSION", "on_marker": True, "note": "no CPR"},
+            {"action": "ecg_12lead", "time_s": 200, "code": "OMISSION", "on_marker": True,
+             "marker": "rosc", "note": "no ECG"},
+        ]
+        log = add_arrest_marker([], ROSC_ARREST, findings)
+        self.assertEqual([(e["action"], e["time_s"], e["feedback"]) for e in log],
+                         [("cardiac_arrest", 100, "no CPR"), ("rosc", 200, "no ECG")])
+
+    def test_rosc_marker_is_not_counted_as_an_action(self):
+        log = add_arrest_marker([], ROSC_ARREST)
+        self.assertEqual(summarize_annotated_log(log)["total_actions"], 0)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,58 @@
+% !TeX program = pdflatex
+% !TeX root = main.tex
+\documentclass[12pt,a4paper]{article}
+
+% --- Footer text (used by preamble.tex) ---
+\newcommand{\projectDate}{\today}
+\newcommand{\courseFoot}{MAIT Case Study\\ TH K\"oln $\times$ Uniklinik K\"oln}
+
+\input{preamble}
+
+\begin{document}
+% ============================================================
+% TITLE BLOCK
+% ============================================================
+\thispagestyle{plain}
+
+{\centering
+
+{\Huge \bfseries Project Report \par}
+\vspace{0.8cm}
+{\Large - Rule-Based Evaluation of VR Emergency-Training Logs - \par}
+\vspace{1.0cm}
+
+{\large
+\begin{tabular}{r@{\quad}l}
+Henning Delius & 11504920\\[6pt]
+Sreelakshmi Manikoth & 11528924\\[6pt]
+Kareem Yassen  & 11555654
+\end{tabular}\par}
+\vspace{0.6cm}
+{\normalsize
+Case Study, Master Automation \& IT, TH K\"oln\\[3pt]
+Supervisor: Prof.\ Dr.\ Elena Algorri (TH K\"oln)\\[3pt]
+Clinical partner: Dr.\ Niels Adams (Uniklinik K\"oln)\\[6pt]
+Repository: \url{https://github.com/Slakshmi-m/Medical-Tool-Evaluation-Software}\par}
+
+\par}
+
+\input{sections/00_abstract}
+\clearpage
+\tableofcontents
+\clearpage
+\input{sections/01_introduction}
+\input{sections/02_problem}
+\input{sections/03_approach}
+\input{sections/04_clinical_basis}
+\input{sections/05_architecture}
+\input{sections/06_evaluation}
+\input{sections/07_discussion}
+\input{sections/08_conclusion}
+
+\clearpage
+\bibliographystyle{unsrt}
+\bibliography{references}
+
+\input{sections/09_appendix}
+
+\end{document}

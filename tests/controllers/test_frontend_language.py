@@ -38,6 +38,7 @@ MESSAGE_ID_PATTERNS = [
     r'\bmsg = "([\w.]+)"',
     r'_not_evaluated\(\s*"([\w.]+)"',
     r'_marker_finding\(\s*arrest,\s*"\w+",\s*"\w+",\s*"([\w.]+)"',
+    r'_rosc_finding\(\s*rosc,\s*"\w+",\s*"([\w.]+)"',
 ]
 
 

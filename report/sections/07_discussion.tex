@@ -1,0 +1,64 @@
+\reportsection{Discussion and Threats to Validity}\label{sec:discussion}
+The combination of high specificity and moderate precision with low recall
+is consistent with the interpretation that the encoded rules are largely
+appropriate but cover only part of the clinician's judgement. With twelve flags
+on annotated lines, however, the first half of this statement is a tendency
+rather than a result. For formative feedback, the two error types are not
+equivalent. An unwarranted criticism is visible to the student and can be
+questioned, whereas a missed criticism appears as \emph{korrekt} and conveys
+false reassurance. Since \emph{korrekt} currently means only that no rule
+fired, a separate verdict for actions without an applicable rule would make
+the limited coverage visible to the user.
+
+\paragraph{Threats to validity.} The reference stems from a single clinician
+whose comments partly contradict each other, for instance on a blood draw in
+the healthy scenario and on 100\,ml of 40\,\% glucose, so inter-rater
+agreement is unknown. The split into critical and non-critical comments is
+keyword-based; a comment such as ``Korrekt, könnte auch am Anfang erfolgen''
+is labelled non-critical. Several rules, including the oxygen and aspirin
+rules in myocardial infarction and the refined breathing check, were derived
+from comments that are part of the evaluation set, so the reported agreement
+is optimistic for them. Eight sessions with one or two per scenario do not
+support statements per scenario.
+
+\paragraph{Limitations of the approach.} First, the rules are evaluated
+independently, so their findings can contradict each other. In the session of
+Figure~\ref{fig:ui-table}, the order rule criticises the infusion at 4:15 for
+preceding the oxygen administration, while the indication rule classifies
+that oxygen administration as incorrect. Such conflicts need an explicit
+precedence between rules, for instance that a finding of a contraindicated
+action suppresses order findings that refer to it. Second, many encoded
+thresholds rest on hedged statements, and the vital-sign thresholds and
+reaction windows in the code (SpO$_2$ below 94\,\%; 60, 90 or 120\,s by
+severity) are textbook values rather than the clinician's figures; the same
+holds for the minimum oxygen flow of 12\,L/min, which rests on a single
+annotation, and for the score deductions, which the clinical team kept
+without validating them. The post-resuscitation rules have so far been tested
+only on synthetic vital signs, since no recorded session contains a ROSC.
+Third, the log captures neither
+team communication nor several quantities that the clinician uses for a
+judgement, so part of the reference cannot be reproduced from the log in
+principle.
+
+\paragraph{The talking patient (R1a).} The exemption rests on a sound
+clinical argument: a patient who talks has a patent airway and is able to
+breathe, as the clinician also said in the meeting. As a blanket exemption,
+however, it does not depend on the student, since the simulated patient
+speaks at the beginning of every scenario; in an earlier version of the tool
+R1 was therefore never checked. Moreover, speech shows
+that breathing is possible, not that it is adequate; the patient in the
+pulmonary-embolism scenario talks while complaining of increasing shortness
+of breath. The clinician's most specific statement is a written comment on
+the breathing check in the healthy scenario: ``Atmung überprüfen sinnvoll zu
+Beginn, Einschränkung: Pat hat bereits am Anfang gesprochen, atmen ist daher
+möglich, der Vollständigkeit halber ist das hier aber korrekt''. The tool
+therefore applies a refined rule that is consistent with this comment, with
+the meeting and with the earlier annotations. It still expects the breathing
+check before the assessment of B to E and reports a late check as a note,
+whether or not the patient has spoken. A missing check is \emph{falsch} only if
+the patient has not spoken within 30\,s of the first action (an assumption of
+the project team), and otherwise a note that states the reason. Logistic
+actions such as fetching the emergency kit do not count as preceding actions.
+With this rule, the check fires in two of the eight sessions, in both cases
+consistent with the clinician's comment on the same line
+(Section~\ref{sec:eval}).

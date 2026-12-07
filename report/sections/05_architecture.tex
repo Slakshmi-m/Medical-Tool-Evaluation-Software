@@ -1,0 +1,224 @@
+\reportsection{Architecture and Design Decisions}\label{sec:method}
+This section describes the architecture of the tool in a static and a dynamic
+view (Figures~\ref{fig:components} and~\ref{fig:sequence}), the main design
+decisions and the user interface. The data model, the full table of design
+decisions and further views of the interface are given in
+Appendices~\ref{app:design} and~\ref{app:ui}; the choice of a rule-based
+approach is discussed in Section~\ref{sec:approach}.
+
+% ------------------------------------------------------------------
+\reportsubsection{Architecture Overview}
+The tool follows a layered architecture (Figure~\ref{fig:components}). A
+single-page browser interface communicates with a local Flask
+application~\cite{repo} over HTTP and JSON. Thin controllers handle only the
+HTTP concerns of a request; the services convert between file formats and the
+internal records; the domain layer contains the clinical knowledge, the rules,
+the scoring and the annotation. All dependencies point downwards: the domain
+layer imports neither Flask nor any service, so every rule can be tested
+without a web context. The application is stateless: no evaluation is stored,
+and the Word report is generated from the result that the browser sends back.
+
+\begin{figure}[tbp]
+\centering
+\begin{tikzpicture}[
+  mod/.style={draw=th-purple, thick, rounded corners=2pt, fill=white,
+    minimum height=0.95cm, text width=2.6cm, align=center, inner sep=2pt},
+  band/.style={draw=gray!45, rounded corners=4pt, inner xsep=6pt,
+    inner ysep=5pt},
+  lname/.style={font=\scriptsize\bfseries, anchor=south west, inner sep=1pt},
+  dep/.style={-{Stealth[length=2mm]}, thick, gray!60!black},
+  tt/.style={font=\scriptsize\ttfamily}, sub/.style={font=\tiny}]
+% presentation
+\node[mod, text width=14.4cm, minimum height=0.8cm] (ui) at (7.325,0)
+  {{\scriptsize\ttfamily index.html}\\[-1pt]{\tiny single-page UI: upload,
+   result table, timeline, ABCDE board, DE/EN sentences from message ids,
+   print sheet}};
+% controllers
+\foreach \n/\t/\x in {front/{frontend\\GET /}/0, eval/{evaluation\\POST /evaluate/*}/3.05,
+  rep/{report\\/report/docx}/6.1, scen/{scenario\\GET /scenarios}/9.15,
+  health/{health\\GET /health}/12.2}
+  \node[mod, anchor=west] (\n) at (\x,-2.0) {\scriptsize\ttfamily \t};
+% services (columns 1 and 3 stay free for the dependency arrows)
+\foreach \n/\t/\x in {ingest/{*\_ingest\\txt, docx, pdf}/0,
+  parser/{log\_parser\\actions, vitals}/6.1,
+  drep/{docx\_report\\Word export}/12.2}
+  \node[mod, anchor=west] (\n) at (\x,-4.0) {\scriptsize\ttfamily \t};
+% domain
+\foreach \n/\t/\x in {cfg/{scenario\_config\\6 scenarios}/0, rules/{rules\\evaluate()}/3.05,
+  res/{resuscitation\\arrest, CPR, ROSC}/6.1, score/{scoring\\deductions}/9.15,
+  ann/{annotate\\annotated log}/12.2}
+  \node[mod, anchor=west] (\n) at (\x,-6.0) {\scriptsize\ttfamily \t};
+% bands
+\begin{scope}[on background layer]
+  \node[band, fill=th-orange!6, fit=(ui)] (bui) {};
+  \node[band, fill=th-purple!5, fit=(front)(health)] (bctl) {};
+  \node[band, fill=th-purple!5, fit=(ingest)(drep)] (bsrv) {};
+  \node[band, fill=th-red!5, fit=(cfg)(ann)] (bdom) {};
+  \node[draw=th-purple!70, dashed, rounded corners=6pt, inner sep=7pt,
+    fit=(bctl)(bdom)(bsrv)] (proc) {};
+\end{scope}
+\foreach \b/\t in {bui/Presentation, bctl/Controllers, bsrv/Services, bdom/Domain}
+  \node[font=\scriptsize\bfseries, rotate=-90, anchor=south] at ($(\b.east)+(0.3,0)$) {\t};
+\node[font=\scriptsize, anchor=north east, align=right, text=th-purple]
+  at (proc.south east) {local process on 127.0.0.1: \texttt{launcher.py} +
+  waitress, packaged by PyInstaller as \texttt{VR-Bewertung.exe}};
+% dependencies
+\draw[dep, {Stealth[length=2mm]}-{Stealth[length=2mm]}] ([xshift=3cm]bui.south) --
+  node[right, font=\scriptsize, pos=0.4] {HTTP + JSON} ([xshift=3cm]bui.south |- bctl.north);
+\draw[dep] (eval.south) -- node[right, font=\tiny, align=left, pos=0.55]
+  {evaluate,\\score,\\annotate} (rules.north);
+\draw[dep] ([xshift=-0.6cm]eval.south) -- (ingest.north east);
+\draw[dep] ([xshift=0.6cm]eval.south) -- (parser.north west);
+\draw[dep] (rep.south) -- (drep.north west);
+\draw[dep] (drep.south) -- (ann.north);
+\draw[dep] (rules.west) -- (cfg.east);
+\draw[dep] (rules.east) -- (res.west);
+\end{tikzpicture}
+\caption{Static structure as a layered component view (main dependencies).
+Arrows denote ``uses''; all dependencies point downwards, and the domain layer
+depends on no other layer. The three ingest modules share one interface,
+\texttt{extract\_text}.}
+\label{fig:components}
+\end{figure}
+
+% ------------------------------------------------------------------
+\reportsubsection{Processing Sequence}
+Figure~\ref{fig:sequence} shows the evaluation of an uploaded log. Beyond the
+calls shown, the parser maps the German action text to a canonical action code
+and extracts results such as GCS, blood glucose, oxygen flow, dose and volume
+from the detail field. An order to an NPC (\texttt{NPC beauftragen | Kim ->
+PVK}) is represented as the ordered action on the line of the order, and the
+subsequent execution line of the NPC is excluded from the rules.
+
+\begin{figure}[tbp]
+\centering
+\begin{tikzpicture}[
+  head/.style={draw=th-purple, thick, rounded corners=2pt, fill=th-purple!6,
+    font=\scriptsize, align=center, minimum height=0.85cm, text width=1.95cm,
+    inner sep=2pt},
+  life/.style={dashed, gray!70},
+  act/.style={draw=th-purple, fill=th-purple!15, minimum width=0.16cm, inner sep=0},
+  msg/.style={-{Stealth[length=1.8mm]}, thick},
+  ret/.style={-{Stealth[length=1.8mm]}, dashed, gray!70!black},
+  lab/.style={font=\tiny, fill=white, inner sep=0.6pt}]
+\foreach \n/\t/\x in {U/{User}/0, B/{Browser\\\texttt{index.html}}/2.45,
+  C/{\texttt{evaluation}\\controller}/5.0, S/{\texttt{ingest},\\\texttt{log\_parser}}/7.55,
+  K/{\texttt{scenario\_}\\\texttt{config}}/10.0, R/{\texttt{rules},\\\texttt{resuscitation}}/12.45,
+  A/{\texttt{scoring},\\\texttt{annotate}}/14.9}{
+  \node[head] (\n) at (\x,0) {\t};
+  \draw[life] (\n.south) -- (\x,-10.9);
+}
+\node[act, minimum height=7.95cm, anchor=north] at (5.0,-1.45) {};
+\newcommand{\call}[4]{\draw[msg] (#1,#3) -- node[lab, above=1pt] {#4} (#2,#3);}
+\newcommand{\back}[4]{\draw[ret] (#1,#3) -- node[lab, above=1pt] {#4} (#2,#3);}
+\call{0.08}{2.37}{-1.0}{drop log file}
+\call{2.53}{4.92}{-1.45}{POST /evaluate/txt}
+\call{5.08}{7.55}{-2.0}{\texttt{extract\_text(bytes)}}
+\back{7.55}{5.08}{-2.45}{raw text}
+\call{5.08}{7.55}{-3.0}{\texttt{detect\_scenario\_id}}
+\back{7.55}{5.08}{-3.45}{scenario id}
+\call{5.08}{10.0}{-4.0}{\texttt{get\_scenario(id)}}
+\back{10.0}{5.08}{-4.45}{config}
+\call{5.08}{7.55}{-5.0}{\texttt{parse\_action/vital/talk\_log}}
+\back{7.55}{5.08}{-5.45}{events, vitals, talk}
+\call{5.08}{12.45}{-6.0}{\texttt{evaluate(events, config, vitals, talk)}}
+\node[draw=gray!60, fill=white, font=\tiny, align=left, text width=4.0cm,
+  anchor=north] at (12.45,-6.15) {detect arrest and ROSC;\\
+  scenario rules before the arrest,\\
+  resuscitation rules until the ROSC,\\
+  ERC steps after the ROSC};
+\back{12.45}{5.08}{-7.55}{findings}
+\call{5.08}{14.9}{-8.1}{\texttt{score\_findings}, \texttt{build\_annotated\_log}}
+\back{14.9}{5.08}{-8.55}{score, annotated log}
+\back{4.92}{2.53}{-9.3}{JSON: entries, msg ids + params}
+\draw[msg] (2.53,-9.7) -- ++(0.5,0) -- ++(0,-0.38) -- (2.53,-10.08);
+\node[lab, anchor=west] at (3.1,-9.89) {render sentences (DE/EN)};
+\back{2.37}{0.08}{-10.55}{annotated log, score}
+\end{tikzpicture}
+\caption{Sequence of an evaluation request (UML sequence diagram). The optional
+Word export is a second, stateless request (\texttt{POST /report/docx}) in
+which the browser sends the displayed result back.}
+\label{fig:sequence}
+\end{figure}
+
+The function \texttt{evaluate} composes independent rules. If the vital signs
+indicate a cardiac arrest, the scenario rules judge only the events before it
+and the resuscitation rules those from the arrest until a return of
+spontaneous circulation (ROSC). The tool recognises a ROSC when no reading
+shows a sign of arrest from one reading to the end of the log; from then on
+the post-resuscitation rules apply. The generic rules
+check that breathing is assessed before any step from B to E (R1; a missing
+check counts only as a note if the patient has already spoken, R1a), the ABCDE
+order between consecutive first occurrences of
+mapped actions, low-value actions, and the timeliness of the reaction to
+abnormal vital signs. Scenario rules add, among others, a minimum oxygen flow
+for a critically ill patient, the indication for oxygen in myocardial
+infarction, a maximum aspirin dose and a minimum glucose concentration in
+hypoglycaemia. The resuscitation rules check the start of chest compressions,
+the timing and dose of adrenaline and the conditions for noradrenaline and
+induction drugs; the post-resuscitation rules check a 12-lead ECG, intravenous
+access and the targets for oxygen saturation and systolic pressure. Six scenarios are configured: haemorrhage, pulmonary
+embolism, hypoglycaemia, a healthy patient, myocardial infarction and stroke;
+Appendix~\ref{app:rules} lists all rules.
+
+% ------------------------------------------------------------------
+\reportsubsection{Data Model and Design Decisions}
+The functions exchange plain dictionaries; their implicit schema is shown as a
+UML class diagram in Figure~\ref{fig:datamodel}. An \emph{Event} is one parsed
+action line, from which the rules derive \emph{Findings}, each with a reason
+code, a message identifier with parameters and the ABCDE group used for
+scoring. The reason code determines the verdict:
+\texttt{CORRECT\_BUT\_MISORDERED}, \texttt{CORRECT\_BUT\_DELAYED} and
+\texttt{UNNECESSARY\_OR\_LOW\_PRIORITY} yield \emph{korrekt} with a note, all
+other findings yield \emph{falsch}, and an event without findings is
+\emph{korrekt}.
+
+Table~\ref{tab:decisions} lists the design decisions with their alternatives.
+The most consequential are the delivery as a local web application packaged
+as a single executable, so that the logs never leave the training computer
+(Q3); the clinical knowledge as one Python dictionary per scenario with the
+source quotation next to each value, which keeps it under test but not yet
+editable by a clinician (Q4); and the judgement of an NPC order on the line of
+the order, where the clinician writes his comment.
+
+% ------------------------------------------------------------------
+\reportsubsection{User Interface}\label{sec:ui}
+The interface is a single page that the local process serves to the browser.
+Following Q2, it presents the findings at three levels of detail: a result
+card with the counts per verdict category; a student summary that regroups the
+session by ABCDE step; and a timeline with the annotated log, which
+corresponds directly to the clinician's line-level annotations
+(Figure~\ref{fig:ui-table}). The result can be printed or downloaded as a Word
+report. The card can also show a score of 100 minus a deduction per finding
+(15 points for an incorrect action, 10 for an omitted or insufficient one, 5
+for a late, misordered or wrongly dosed one and 3 for an unnecessary one).
+The clinical team decided to keep the score~\cite{adams_mail} and did not
+object to the deductions. They remain a proposal of the project team that has
+not been validated against rated sessions; the score can therefore be hidden
+and is not used in the evaluation. The remaining views are shown in
+Appendix~\ref{app:ui}.
+
+\begin{figure}[H]
+  \centering
+  \screenshot{width=\textwidth}{img/ui_flagged.png}
+  \caption{Session timeline and annotated log of the myocardial-infarction
+    session of Table~\ref{tab:example}, filtered to the five flagged actions
+    with their feedback sentences (interface shown in English; students see
+    German by default). Without the filter, all 31 actions and the patient's
+    utterances are listed.}
+  \label{fig:ui-table}
+\end{figure}
+
+% ------------------------------------------------------------------
+\reportsubsection{Quality Assurance and Deployment}\label{sec:qa}
+The code base is covered by 424 automated tests (pytest), which a continuous
+integration pipeline runs together with a static lint check (ruff) on every
+pull request. The tests follow the layers of Figure~\ref{fig:components}:
+unit tests of each rule, the scoring and the annotation against small
+constructed event sequences, among them the situations described in the
+clinician's written comments; tests of the parser and the ingest modules for
+the supported file types and encodings; and tests of the HTTP endpoints, the Word export and the
+language switch of the interface. For the UKK computers, PyInstaller packages the application,
+the production web server waitress and a launcher into a single executable;
+the launcher selects a free local port, starts the server and opens the
+browser (Q3).

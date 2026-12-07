@@ -1,7 +1,7 @@
 # VR Emergency-Training Log Evaluation — Project Overview
 
 **Case study:** MAIT, TH Köln × Uniklinik Köln (UKK)
-**Document version:** 1.3, 29 Nov 2026
+**Document version:** 1.5, 7 Dec 2026
 **Maintainer:** Henning & Team
 **Status:** Contains open questions (❓) that still need answers. Nothing marked ❓ may be treated as a requirement.
 
@@ -55,6 +55,7 @@ Uniklinik Köln trains medical students and physicians in emergencies with a mul
 | 2–9 Nov 2026 | Results page reworked: feedback as sentences, filters, timeline, dark mode, German/English toggle, CI (PRs #7–#9). 9 Nov: Dr. Adams calls a score "not necessary" (§3) |
 | 9–11 Nov 2026 | Score by ABCDE step, ABCDE summary board, printable feedback sheet (branch `feat/abcde-summary-score`) |
 | 29 Nov 2026 | Orders to NPCs judged as the ordered action, five rules from Dr. Adams' written comments, "Punkte" switch to hide the score; new `.exe` on Sciebo and Google Drive; e-mail to Dr. Adams with the scoring scheme and open questions (Q-N22–Q-N25) |
+| 7 Dec 2026 | Rule 1 refined for a talking patient (R1a softens R1, no longer skips it); validation harness `tools/validation/compare_annotations.py`; project report in `report/`. Dr. Adams keeps the score and sends the ERC post-resuscitation algorithm; ROSC detection and post-ROSC checks (R16, branch `feat/post-rosc`), report updated. The `.exe` still has to be rebuilt with this code |
 
 ---
 
@@ -70,7 +71,7 @@ Uniklinik Köln trains medical students and physicians in emergencies with a mul
 
 ✅ **Score (team, 24 Sep):** no points or percentage for now. First we have to settle *how* to evaluate (verdicts, rules). A score can be added at the end.
 
-✅ **Score (Henning, 9 Nov):** superseded. On 9 Nov Dr. Adams said a score is "not necessary", but "Robi" (🔎 probably Rabi Datta; the transcript is garbled) is in favour, and Dr. Adams will discuss it with him. To have something concrete to show them, the score is now always shown: 100 minus points per finding, grouped by ABCDE step, so every lost point is a point to review the student can read (`app/models/scoring.py`). ❓ The points per finding code are a team proposal (Q-N22). ❓ Whether a step that was never examined should cost points (Q-N23): R2 says no step may be skipped, but in his annotations Dr. Adams flagged a missing temperature check in one log and not in two others, so it is shown without a deduction for now. Since 29 Nov a "Punkte" switch on the page hides the score and the points lost (page, print and Word report); the feedback stays.
+✅ **Score (Henning, 9 Nov):** superseded. On 9 Nov Dr. Adams said a score is "not necessary", but "Robi" (🔎 probably Rabi Datta; the transcript is garbled) is in favour, and Dr. Adams will discuss it with him. To have something concrete to show them, the score is now always shown: 100 minus points per finding, grouped by ABCDE step, so every lost point is a point to review the student can read (`app/models/scoring.py`). The points per finding code are a team proposal; on 7 Dec Dr. Adams decided to keep the score without commenting on them (Q-N22). ❓ Whether a step that was never examined should cost points (Q-N23): R2 says no step may be skipped, but in his annotations Dr. Adams flagged a missing temperature check in one log and not in two others, so it is shown without a deduction for now. Since 29 Nov a "Punkte" switch on the page hides the score and the points lost (page, print and Word report); the feedback stays.
 
 **Timeline:** at the start we assumed "something finished in October". This is **not a fixed deadline**.
 
@@ -131,7 +132,7 @@ only holds the six annotated ones in stripped form under `data/clean_logs/` (§8
 
 **This gives 9 unique real sessions**: 3 from 17 Aug (not annotated, old format) and 6 annotated. Two scenarios were played twice (Blutung L3 and LAE L2, once each by Siegrid and by Diane).
 
-The Alaa logs have the older, header-lite format but their session date is unknown — could be older exports that were annotated later. The repo keeps stripped clean versions of S4–S9 in `data/clean_logs/` (`*_clean.txt` + `annotations.csv`, 144 comments); see `data/clean_logs/README.md`.
+The Alaa logs have the older, header-lite format but their session date is unknown — could be older exports that were annotated later. The repo keeps stripped clean versions of S4–S9 in `data/clean_logs/`, plus eight newer annotated sessions (Stufe 1–3: healthy, hypoglycaemia ×2, PE ×2, stroke, myocardial infarction, hemorrhage) added with PR #6 on 23 Oct. `annotations.csv` now holds his **142 comments on those eight sessions** — the ground truth for the validation harness and the report. The 144 comments on S4–S9 are in the git history (the CSV before PR #6). See `data/clean_logs/README.md`.
 
 ### 5.3 Log format versions
 
@@ -182,7 +183,7 @@ Verbatim quotes in [`docs/clinical_sources.md`](docs/clinical_sources.md); read 
 | Rule | Notes |
 |---|---|
 | R1 First action = address patient / check breathing, in every scenario including Healthy | ✔ |
-| R1a Exception if the patient speaks first | Hedged, and contradicted by his S5/S6 annotations that still demand *"besser vorher Ansprache und Atemkontrolle"*. Do not encode |
+| R1a Exception if the patient speaks first | Hedged, and contradicted by his S5/S6 annotations that still demand *"besser vorher Ansprache und Atemkontrolle"*. Not encoded as an exemption: since 7 Dec it only softens R1 (missing check → note if the patient spoke; late check → note). See `docs/clinical_sources.md` |
 | R2 ABCDE order is invariant | ✔ |
 | R3 Re-enter at A after every intervention | ✔ clinically; pass detection in the log is an engineering inference |
 | R4 Starting at D or E is always wrong | ✔ |
@@ -197,6 +198,7 @@ Verbatim quotes in [`docs/clinical_sources.md`](docs/clinical_sources.md); read 
 | R13 Keep measuring BZ after glucose was given | Student proposal, Adams agreed |
 | R14 Insufficient = incorrect (binary verdict), nuance in the feedback text | ✔ |
 | R15 Healthy scenario uses the same rubric | ✔ |
+| R16 After a ROSC: ERC 2025 immediate treatment (12-lead ECG, IV access, SpO₂ 94–98 %, systolic > 100 mmHg) | ✔ from the ERC flowchart he sent on 7 Dec; ROSC detection, the 3-minute wait, the airway only at GCS ≤ 8 and the temperature check are team hypotheses. No log has a ROSC yet. See `docs/clinical_sources.md` |
 
 **Additional rules visible in the annotations:** SpO₂ before BP cuff (B before C). Thorax palpation, abdomen palpation and ReCap belong in the **first** ABCDE pass. Ultrasound only after the physical exam. Ketamine, sufentanil and an adrenaline perfusor are wrong in the hemorrhage scenario. Wells/Genfer score is not needed in the hemorrhage scenario. In an unstable PE patient, O₂ flow should be > 12 L/min via mask. Shock positioning should come much earlier when circulation is weak and consciousness preserved.
 
@@ -246,9 +248,9 @@ Adams' 26-step gold-standard flow for post-operative hemorrhage on the ward, in 
 - **Layers:** `controllers/` (HTTP) → `models/` (scenario configs, rules, annotation, scoring) → `services/` (parser, PDF/DOCX ingest). Single-page frontend in `templates/index.html`.
 - **Endpoints:** `GET /`, `/health`, `/scenarios`, `/scenarios/<id>` · `POST /parse`, `/evaluate/raw` (JSON with raw text), `/evaluate/pdf`, `/evaluate/docx` (multipart upload).
 - **Main output:** an **annotated log**. Every action gets a feedback text: "korrekt" or the reason it was flagged, in the same inline style as Dr. Adams' annotations. Patient-Talk-Log entries are interleaved into the same table (Actor "Patient", Action "Talking", dialogue in the detail column, no feedback) so the reviewer sees what the patient said next to each action. A score (0–100, broken down by ABCDE step) comes with every evaluation.
-- **Scenario configs** (Python dicts in `scenario_config.py`): `hemorrhage_l3`, `pe_l2`, `hypoglycemia_l1`, `healthy_l1`, `myocardial_infarction_l2`, `stroke_l2`. Cardiac arrest and resuscitation are handled for every scenario in `resuscitation.py`. Each config has an ABCDE map, a vital→action map, contraindicated and low-value actions, and special rules.
+- **Scenario configs** (Python dicts in `scenario_config.py`): `hemorrhage_l3`, `pe_l2`, `hypoglycemia_l1`, `healthy_l1`, `myocardial_infarction_l2`, `stroke_l2`. Cardiac arrest, resuscitation and the steps after a ROSC (R16) are handled for every scenario in `resuscitation.py`. Each config has an ABCDE map, a vital→action map, contraindicated and low-value actions, and special rules.
 - **Rules** (`rules.py`):
-  - `rule1` expected first action (with the patient-talk exemption)
+  - `rule1` breathing check before any B–E assessment (logistics ignored); late → note; missing → OMISSION, or only a note if the patient spoke within 30 s of the first action (R1a, window = team assumption)
   - `rule2` ABCDE order (consecutive pairs, first occurrence of each action only)
   - `rule3` contraindicated / low-value actions
   - `rule4` vital-sign response (threshold crossing → expected action within a severity-dependent window)
@@ -259,7 +261,7 @@ Adams' 26-step gold-standard flow for post-operative hemorrhage on the ward, in 
 - **Orders to NPCs** (**29 Nov**): `NPC beauftragen | Kim -> PVK` is parsed as the ordered action (`delegated_to`, `delegated_detail`), so every rule judges it on the order line, where Dr. Adams writes his comment. The NPC's own line that follows it (`executes_order_at`) is left out of the rules and gets no verdict. Calling an NPC and "Antwort: Ja" stay `call_staff`.
 - **Reason codes:** `CORRECT_NO_ISSUE`, `CORRECT_BUT_MISORDERED`, `CORRECT_BUT_DELAYED`, `UNNECESSARY_OR_LOW_PRIORITY`, `INCORRECT`, `OMISSION`, `INSUFFICIENT` (re-introduced by the oxygen-flow rule).
 - **Frontend (`app/templates/index.html`):** single-page. New since 25 Sep: a **"Download PDF Report"** button that triggers `window.print()` with a print-only stylesheet (upload panel hidden, colored row backgrounds preserved, timestamp added). The summary stat grid now excludes patient-talk rows from action counts and has a separate **"not evaluated"** stat for stop/warning/cancel/unmapped rows.
-- **Tests:** 374 tests (29 Nov), all passing. CI runs them and `ruff check` on every PR; `ruff format --check` is report-only.
+- **Tests:** 424 tests (7 Dec), all passing. CI runs them and `ruff check` on every PR; `ruff format --check` is report-only.
 
 ### 7.2 Behaviour on the real data (Claude's test run, 24 Sep)
 
@@ -294,7 +296,7 @@ Several findings match Dr. Adams' comments well (e.g. "SpO₂ before BP cuff", "
 | G9 | Game warnings, player vs. NPC actions and multiplayer are not handled | See Q-N11, Q-N12 |
 | G10 | Output mixes German ("korrekt") and English notes | Conflicts with the language policy (§4) |
 | G11 | Configs are Python dicts. The roadmap recommended YAML/JSON so a clinician can review them | Dr. Adams cannot review them himself |
-| G12 | No validation harness (tool verdict vs. Dr. Adams' comment, per action) | Inputs are ready: `data/clean_logs/*_clean.txt` + `data/clean_logs/annotations.csv` |
+| G12 | No validation harness (tool verdict vs. Dr. Adams' comment, per action) | **Resolved 7 Dec:** `tools/validation/compare_annotations.py` reproduces the figures of report §6 |
 | G15 | Deployment: the tool is a Flask dev server (Python install, `python run.py`, browser on port 5050) | Too complicated for UKK staff (§3). A double-click launcher and a PyInstaller build recipe now live in `tools/exe_build/` (single source of truth: `VR-Bewertung.spec`), addressing the installation half of this gap. Sharing the *result* is now easier too: the frontend has a "Download PDF Report" button (`window.print()`, print-only stylesheet). The remaining unknowns are UKK's install policy and where logs land — Q-N16 |
 | G13 | README inconsistencies: "146" vs "151" tests. "Rules 1, 2, 4, 5" (the code has rule1–rule4). Claims validation against "clean production logs" that are not in the folder | Documentation only |
 | G14 | The "Entscheidung" (decision) field is parsed but not evaluated | Not evaluated for now |
@@ -313,6 +315,8 @@ Method: the tool was run on the six `data/clean_logs/*_clean.txt` files. Each of
 
 The tool finds about a third of what Dr. Adams criticises and writes "korrekt" on more than half of it. The main causes are G3, G4, G16, G17 and G18.
 
+**Current figures (7 Dec, commit `173b8c4`, the eight newer sessions, 142 comments):** specificity 0.93, precision 0.67 (8/12), recall 0.14 (0.26 with near misses ≤ 60 s), κ = 0.09. Not comparable with the table above (different sessions, different code). Regenerate with `python tools/validation/compare_annotations.py`; details in report §6.
+
 ### 7.5 Plan for the code
 
 ✅ **Workflow (Henning, 24 Sep):** changes are first made **locally only**. A branch + pull request to the team repo follows once Henning is confident. Sreelakshmi should be involved early, because the changes touch most of her files.
@@ -320,7 +324,7 @@ The tool finds about a third of what Dr. Adams criticises and writes "korrekt" o
 **After the 28 Sep demo,** priorities shift toward getting more data and iterating on real feedback rather than pinning down clinical rules up front. Dr. Adams is comfortable with the current level of precision and does not have a fully worked-out spec himself (see §0, §6). Concretely:
 - **Ship the `.exe` to UKK** so Adams and the study nurses can use it (§3, Q-N16).
 - **Keep improving verdict accuracy on his logs** — the biggest false-verdict sources are still G3, G4, G16, G17, G18 (§7.3). Pick them off as new logs come in.
-- **Add a lightweight validation harness (G12)** once it pays off, i.e. when there are more annotated logs to score the tool against.
+- **Rerun the validation harness (G12)** after every rule change and on every newly annotated log; only logs not used to derive rules give an unbiased figure.
 - **Not now:** audio (deferred until multiplayer), dose rules, English logs, framework change, plugin system, database, big rules-as-YAML refactor (do that only once a second maintainer needs to edit rules).
 
 ---
@@ -333,9 +337,12 @@ Medical-Tool-Evaluation-Software/        the repo = the project
 ├── README.md, run.py, app/, tests/      Flask tool (§7)
 ├── docs/
 │   ├── nba_target_flow.md               Adams' clinical target flow (§6.4)
-│   └── clinical_sources.md              verbatim quotes backing R1–R15 (§6.2)
-├── data/clean_logs/                     S4–S9 stripped + annotations.csv (144 comments)
-└── tools/exe_build/                     PyInstaller build for the UKK .exe
+│   └── clinical_sources.md              verbatim quotes backing R1–R15, the ERC source of R16 (§6.2)
+├── data/clean_logs/                     14 stripped logs + annotations.csv (142 comments on the 8 newer ones)
+├── report/                              LaTeX project report (sources only; logo + PDF stay out of git)
+└── tools/
+    ├── exe_build/                       PyInstaller build for the UKK .exe
+    └── validation/                      compare_annotations.py: tool vs. Dr. Adams' comments
 ```
 
 The repo is text-only. Source documents (annotated `.docx` logs, meeting transcripts, target-flow `.docx`, hardware e-mail, kick-off slides, 17 Aug `.txt` logs, audio/video recordings) live in Sciebo. `.gitignore` blocks `*.m4a`, `*.mp4`, `*.wav`, `*.exe`, `*.docx`, `*.pdf`, `*.pptx`, `*.xlsx` so a source document cannot be committed by accident.
@@ -353,7 +360,7 @@ Only points still affecting how the tool evaluates. Historical items resolved in
 
 | # | Topic | Assessment |
 |---|---|---|
-| C4 | Patient-talk exemption vs. S5/S6 annotations still demanding address + breathing check | Do not encode R1a; treat "Atmung prüfen" as the trigger for R1 |
+| C4 | Patient-talk exemption vs. S5/S6 annotations still demanding address + breathing check | **Resolved 7 Dec** by his written comment on the healthy log ("Pat hat bereits am Anfang gesprochen, atmen ist daher möglich, der Vollständigkeit halber …"): R1a softens R1 but never skips it (§7.1) |
 | C6 | Time windows: NBA flow's absolute minutes vs. Adams' reactive 30–60 s vs. code's 60/90/120 s by severity | Keep code's textbook windows for now, mark as assumption |
 | C7 | SpO₂ threshold: NBA "no O₂ > 96 %" vs. Adams "react below 90–93" vs. code < 94/< 90 | Assumption, revisit with more logs |
 | C8 | Catecholamines on the ward: NBA negative vs. annotations positive | Follow annotations |
@@ -372,16 +379,16 @@ Kept short on purpose: only what still influences a decision. Everything else is
 - Q-T15 — reason-code taxonomy (§6.3) needs a team ✅ so the code sticks to one list.
 
 **Clinical / for Adams as more logs come in** (do not ask up front — resolve by looking at his corrections on tool output):
-- Q-N1 / Q-N2 — is "Ansprache" a loggable action, or only "Atmung prüfen"? His S5/S6 annotations still demand both even when the patient spoke first (C4).
+- Q-N1 / Q-N2 — is "Ansprache" a loggable action, or only "Atmung prüfen"? His S5/S6 annotations still demand both even when the patient spoke first (C4). Rule 1 accepts either; the R1a part is settled (C4).
 - Q-N4 / Q-N5 / Q-N20 — vital-sign thresholds and response windows per vital, and what counts as a "reaction" (e.g. for falling BP: is *one* of PVK / fluids / vasopressor enough?). Currently textbook numbers (G8).
 - Q-N7 — is the NBA target flow the game's spec, a didactic ideal, or aspirational? Decides whether its 26 steps become rules.
 - Q-N10 — which modules, scenarios and levels exist (shock room? Stufe 2 vs. 3 hemorrhage?).
 - Q-N12 — multiplayer scoring (per player vs. per team) and NPC delegation (order timestamp vs. execution timestamp). Central for G18.
 - Q-N16 — UKK computer specifics: OS, install rights, where logs land after a session. Practical, not clinical.
 - Q-N21 — hypoglycemia: BZ threshold for "oral glucose alone insufficient", and which i.v. therapy counts as correct.
-- Q-N22 — score: are the points per finding code right (wrong action 15, missing or insufficient 10, late, out of order or wrong adrenaline dose 5, unnecessary 3)? Rabi Datta and Dr. Adams still have to agree that a score is wanted at all. Asked in the e-mail of 29 Nov.
+- Q-N22 — score: answered in part on 7 Dec — Dr. Adams: "We would like to keep the scoring." The point values (wrong action 15, missing or insufficient 10, late, out of order or wrong adrenaline dose 5, unnecessary 3) were not commented on, so they count as accepted but not validated against rated sessions.
 - Q-N24 — his comments contradict each other on: blood draw in the healthy scenario (31 Aug "korrekt", 22 Sep "nicht notwendig"); monitoring before the IV line ("immer", but an early PVK praised in the PE and "korrekt" in the healthy log); 100 ml of G40 ("viel" in one log, "korrekt" in another, 500 ml G20 "korrekt"); a noradrenaline perfusor after a bolus (asked for once, a bolus alone "korrekt" once). No rule until he decides. Asked on 29 Nov.
-- Q-N25 — the steps after a successful resuscitation, which the UKK team said they would share. Asked on 29 Nov.
+- ~~Q-N25 — the steps after a successful resuscitation.~~ Answered 7 Dec: Dr. Adams sent the ERC Guidelines 2025 post-resuscitation care algorithm. Encoded as R16 as far as the log shows it (branch `feat/post-rosc`).
 - Q-N23 — score: should a step that was never examined (most often E, the temperature check) cost points? R2 says yes, his annotations are mixed.
 
 **For the VR vendor (through UKK):**
@@ -423,3 +430,5 @@ Kept short on purpose: only what still influences a decision. Everything else is
 | 27 Sep 2026 | 1.1 | Merged three team changes from `main` into §7: (a) `merge_patient_talk_log` interleaves Patient Talk Log entries into the annotated output; (b) `rule_oxygen_flow_adequacy` flags oxygen delivered at ≤12 L/min while the Vital Log shows a critical reading (INSUFFICIENT); (c) a "Download PDF Report" button on the frontend uses `window.print()` with a dedicated print stylesheet, and the summary now separates "not evaluated" from flagged actions. Test count 151 → 157. G15 status updated (installation via `.exe` + PDF share addressed; UKK install policy still open). |
 | 28 Sep 2026 | 1.2 | Prototype demo with Dr. Adams; §2 timeline updated; §5.3 confirms `.txt` as native format; §5.4 explains orphan Stop lines. Resolved: C21, Q-N3, Q-N15, Q-N17, Q-T8, Q-T11. **Trimmed:** §0 (source-of-truth ranking, marker legend and meta-rules removed — treat Adams' statements as directional, not authoritative), §6.2 (R1–R15 table lost the "Status document says" column), §6.3 (dropped the code-list contradiction meta-discussion; MISORDERED/DELAYED/UNNECESSARY now firmly "korrekt mit Hinweis"), §6.4 (target-flow section reduced to a pointer), §6.5 (level-tagged evidence structure replaced by one factual block), §8 (long inventory tables → one folder tree), §9 (only truly open contradictions), §10 (Q-T/Q-N triage system dropped in favour of a short prose list). |
 | 29 Nov 2026 | 1.3 | §2 timeline brought up to date (PRs #5–#9, score branch, 29 Nov changes); §3 points switch; §7.1 new scenarios, rules from Dr. Adams' comments, orders to NPCs, test count; §7.3 status of resolved gaps; §10 Q-N24 (contradictions in his comments) and Q-N25 (post-resuscitation steps). |
+| 7 Dec 2026 | 1.4 | Rule 1 refined for a talking patient (§6.2 R1a, §7.1, C4 resolved); validation harness (G12 resolved, current figures in §7.4); §5.2 and §8 describe the eight newer annotated sessions and the 142-comment ground truth; test count 377; `report/` and `tools/validation/` in §8. |
+| 7 Dec 2026 | 1.5 | Dr. Adams' reply: score kept (Q-N22), ERC post-resuscitation algorithm (Q-N25 answered) → R16 in §6.2, ROSC in §7.1; test count 424; report updated. |

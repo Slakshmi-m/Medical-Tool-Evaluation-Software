@@ -1,0 +1,185 @@
+\reportsection{Evaluation}\label{sec:eval}
+\reportsubsection{Reference Data and Protocol}
+The reference consists of 142 comments written by the clinician on eight
+sessions from six scenarios, each comment linked to one line of the log
+(\path{data/clean_logs/annotations.csv}). Since the comments are free text,
+each was labelled \emph{critical} if it contained one of the expressions
+\emph{falsch}, \emph{besser}, \emph{hätte}, \emph{sollte}, \emph{früher},
+\emph{nicht notwendig}, \emph{nachrangig}, \emph{später} or \emph{erst nach},
+and \emph{non-critical} otherwise. This yields 58 critical and 84 non-critical
+comments.
+
+The tool (commit \texttt{173b8c4}) was applied to all eight sessions. The
+post-resuscitation rules (PR1--PR8) were added afterwards and leave every
+result unchanged, since none of the sessions contains a ROSC. For each
+comment, the tool's output on the same line was assigned to one of five
+categories: \emph{flagged} (any finding, including \emph{korrekt} with a note),
+\emph{korrekt}, \emph{no verdict} (lines the tool does not assess, such as Stop
+lines and NPC execution lines), \emph{not evaluated} (unmapped action) and
+\emph{no matching line}. A missed critical comment was additionally counted as
+a \emph{near miss} if the tool flagged the same action on another line within
+60\,s. The comparison is scripted
+(\path{tools/validation/compare_annotations.py}) and reproduces all figures of
+this section.
+
+On lines that carry both a comment and a tool verdict, a critical comment
+with a flag is a true positive (TP), a critical comment with \emph{korrekt} a
+false negative (FN), a non-critical comment with a flag a false positive (FP),
+and a non-critical comment with \emph{korrekt} a true negative (TN). Because the
+clinician did not comment on every action, flags on uncommented lines cannot be
+assessed; precision is therefore reported only with respect to annotated
+lines. Chance-corrected agreement is given as Cohen's
+$\kappa$~\cite{cohen1960}.
+
+\reportsubsection{Results}
+The scenario was identified correctly in all eight sessions, and no action type
+remained unrecognised. Table~\ref{tab:outcome} shows the tool's output on the
+annotated lines, and Table~\ref{tab:metrics} the derived metrics. The session
+scores ranged from 50 to 85; since the deductions are not validated, they are
+not analysed further.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\textbf{Clinician} & \textbf{flagged} & \textbf{korrekt} & \textbf{no verdict} & \textbf{not eval.} & \textbf{no line} & \textbf{total} \\
+\midrule
+critical     &  8 & 42 &  8 & 0 & 0 &  58 \\
+non-critical &  4 & 53 & 22 & 2 & 3 &  84 \\
+\midrule
+total        & 12 & 95 & 30 & 2 & 3 & 142 \\
+\bottomrule
+\end{tabular}
+\caption{Tool output on the 142 annotated log lines, by the clinician's
+judgement.}
+\label{tab:outcome}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}l l r c@{}}
+\toprule
+\textbf{Metric} & \textbf{Definition} & \textbf{Value} & \textbf{95\,\% CI} \\
+\midrule
+Recall, all critical comments       & $8/58$             & 0.14 & 0.07--0.25 \\
+Recall incl.\ near misses ($\le 60$\,s) & $(8+7)/58$      & 0.26 & 0.16--0.38 \\
+Recall, lines with a verdict        & TP/(TP+FN) $= 8/50$ & 0.16 & 0.08--0.29 \\
+Precision, annotated lines          & TP/(TP+FP) $= 8/12$ & 0.67 & 0.39--0.86 \\
+Specificity, annotated lines        & TN/(TN+FP) $= 53/57$ & 0.93 & 0.83--0.97 \\
+Agreement, lines with a verdict     & (TP+TN)/$n = 61/107$ & 0.57 & -- \\
+Cohen's $\kappa$ ($n = 107$)        & --                 & 0.09 & -- \\
+\bottomrule
+\end{tabular}
+\caption{Agreement between tool and clinician derived from
+Table~\ref{tab:outcome}. Confidence intervals after Wilson~\cite{wilson1927}.}
+\label{tab:metrics}
+\end{table}
+
+The tool thus rarely contradicts the clinician on accepted actions
+(specificity 0.93), and eight of the twelve flags on annotated lines coincide
+with a criticism. It reproduces, however, only a small share of the criticised
+actions (recall 0.14 to 0.26), and the chance-corrected agreement is low. The
+high specificity has to be read against a trivial baseline that accepts every
+action: it would reach a specificity of 1.0, a recall of 0 and $\kappa = 0$,
+and its overall agreement on the 107 lines would be $57/107 = 0.53$, compared
+with 0.57 for the tool. The precision rests on twelve flags only, as its wide
+confidence interval shows. The concept of the case study proposes an
+$F_1$ score per error class~\cite{concept}; with eight true positives spread
+over several reason codes, such per-class figures would not be meaningful
+yet. An earlier comparison with a previous version of the tool on a different
+set of six sessions is not comparable and is not reported.
+
+Two observations concern findings outside Table~\ref{tab:outcome}. First, the
+tool reported a late reaction to an abnormal vital sign on seven action lines
+in five sessions. The clinician commented on three of them: twice on another
+aspect of the same action (the glucose concentration and the oxygen mask), and
+once with ``gut'' on an infusion that the tool reported as late. The other
+four lines, two oxygen administrations and two infusions given 131 to 277\,s
+after the vital sign became abnormal, carry no comment. Whether the clinician
+considered these delays acceptable or did not notice them cannot be decided
+from the reference; they are candidates for his review rather than confirmed
+findings, but they show the kind of finding that a reviewer reading the log
+line by line can easily overlook. Second, the breathing check (R1, refined for
+a talking patient, Section~\ref{sec:discussion}) was flagged as late in two
+sessions. In the stroke session the clinician commented on the same line
+``Korrekt, aber hätte früher erfolgen sollen (A/B)'', a true positive. In the
+healthy-patient session he wrote ``Sehr gut'' on the check and added that it
+belongs at the beginning, but that the patient had already spoken; the keyword
+rule counts this as a false positive, although the tool's note says the same
+and he had criticised the neurological examination before it (``erst unter
+D'').
+
+\reportsubsection{Illustrative Example}
+Table~\ref{tab:example} shows an excerpt from the myocardial-infarction session
+(score 60) in which all observed outcome types occur. The ECG and the aspirin
+order are judged in agreement with the clinician. The order to place a venous
+cannula and the attachment of the monitor are criticised by the clinician for
+their position and timing but pass all encoded rules. Two findings are raised
+on a neighbouring line: the tool objects to the first oxygen application at
+5:24, the clinician to the second at 5:41; and the missing neurological
+examination before aspirin is reported by the tool on the aspirin line,
+whereas the clinician comments on the later examination itself. The last
+comment concerns an omission, the missing heparin, and is written on a Stop
+line that the tool does not assess.
+
+\begin{table}[tbp]
+\centering\footnotesize
+\begin{tabular}{@{}l L{3.0cm} L{3.4cm} L{5.6cm} l@{}}
+\toprule
+\textbf{Time} & \textbf{Logged action} & \textbf{Tool} & \textbf{Clinician (abridged)} & \textbf{Outcome} \\
+\midrule
+3:13 & 12-lead ECG & misordered: after basic monitoring & ``Korrekt, sollte aber erst nach der Basismonitoring erfolgen'' & TP \\
+3:28 & Order: venous cannula & korrekt & ``Korrekt, sollte aber erst nach A und B [\dots] unter C'' & FN \\
+3:37 & Attach monitor & korrekt & ``Korrekt, hätte aber auch bereits früher erfolgen sollen'' & FN \\
+5:24 & Oxygen, nasal cannula & incorrect: oxygen at SpO$_2$ 94\,\% & -- & -- \\
+5:41 & Oxygen, flow 5.6\,L/min & korrekt & ``Falsch, Sauerstoffgabe bei SpO$_2$ über 90\,\% sollte [\dots] nicht erfolgen'' & near miss \\
+8:39 & Order: aspirin & misordered, wrong dose & ``Korrekt, Dosierung falsch, ASS 250\,mg'' & TP \\
+9:36 & Neurological exam & korrekt & ``sollte aber vor der Gabe von [\dots] ASS'' & FN \\
+9:46 & Neurological exam (stop) & no verdict & ``Zusätzlich zu ASS 250\,mg sollte unfraktioniertes Heparin [\dots] gegeben werden'' & -- \\
+\bottomrule
+\end{tabular}
+\caption{Excerpt from the myocardial-infarction session: tool verdict and
+clinician comment per log line.}
+\label{tab:example}
+\end{table}
+
+\reportsubsection{Failure Mechanisms}
+The misses can be attributed to five mechanisms (Table~\ref{tab:failures}).
+M1 and M2 are gaps in the rule logic, M3 is a matter of attributing a finding
+to a line, M4 is a known structural limitation, and M5 lies outside what the
+log or the reference allows to decide. The relative frequency of the
+mechanisms has not yet been quantified.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}l L{4.0cm} L{7.4cm} l@{}}
+\toprule
+ & \textbf{Mechanism} & \textbf{Description} & \textbf{Example} \\
+\midrule
+M1 & Restricted order check & The ABCDE order is compared only between consecutive first occurrences, so out-of-order actions separated by others pass & 3:28 \\
+M2 & Timeliness without trigger & \emph{Delayed} is detected only relative to an abnormal vital sign, not as ``should have come earlier'' in general & 3:37 \\
+M3 & Line attribution & The same finding is raised on a related line rather than the commented one & 5:41, 9:36 \\
+M4 & Repetitions and later passes & Only the first occurrence of an action is evaluated, and a second pass through ABCDE is not detected & -- \\
+M5 & Not decidable & Required quantities are missing from the log, reference comments contradict each other, or a comment refers to an omission rather than to the line it is written on & 9:46 \\
+\bottomrule
+\end{tabular}
+\caption{Mechanisms behind missed criticisms. Times refer to the
+myocardial-infarction session.}
+\label{tab:failures}
+\end{table}
+
+\reportsubsection{Clinician Feedback and Requirements}
+The line-level comparison addresses the correctness of the verdicts. The
+other requirements were assessed less formally. In a demonstration of an
+earlier prototype~\cite{adams_demo}, the clinician singled out the timing
+findings, which relate an action to the moment a vital sign became abnormal,
+as ``one point that we would really like to have for the feedback for the
+students''. He decided to use the tool for scenarios it already covers by
+correcting its pre-annotation instead of annotating from scratch, which
+indicates that the output is understandable to a clinician (Q2); whether it
+is equally understandable to students has not been examined. Traceability
+(Q1) is ensured by construction, since every finding refers to a rule and the
+source quotation is stored next to the rule. Operability (Q3) is addressed by
+the packaging as a single executable (Section~\ref{sec:qa}), and
+maintainability (Q4) by the separation of scenario configuration and generic
+rules.

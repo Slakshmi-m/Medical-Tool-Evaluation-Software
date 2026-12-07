@@ -1,0 +1,163 @@
+% =========================================================
+% Preamble: layout, packages, TH Koeln page decoration.
+% Taken from the NILM lab report (Semester 2) and stripped of
+% NILM content. Title, authors and text live in main.tex and
+% sections/*.tex -- edit those, not this file.
+% =========================================================
+
+% --- Encoding, language, fonts ---
+\usepackage[utf8]{inputenc}
+\usepackage[ngerman,english]{babel}   % last option = main language
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+
+% --- Layout ---
+\usepackage{geometry}
+\geometry{a4paper,
+          top=2cm,
+          bottom=3.0cm,
+          left=2.0cm,
+          right=2.0cm,
+          headheight=46pt,
+          headsep=22pt,
+          footskip=52pt}
+
+% --- Graphics, tables, math ---
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{float}
+\usepackage{flafter}   % a float never appears before the text it belongs to
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{wrapfig}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+% Screenshot with a thin frame. The image files are kept out of git, so a
+% missing file prints a placeholder instead of breaking the build.
+\newcommand{\screenshot}[2]{%
+  \IfFileExists{#2}%
+    {{\setlength{\fboxsep}{0pt}\fcolorbox{black!25}{white}{\includegraphics[#1]{#2}}}}%
+    {\fbox{\parbox{0.8\textwidth}{\centering\footnotesize\vspace{2em}%
+      Screenshot not available: \texttt{\detokenize{#2}}\vspace{2em}}}}}
+\usepackage{url}
+\usepackage{tikz}
+\usetikzlibrary{positioning,calc,arrows.meta,shapes.geometric,shapes.multipart,fit,backgrounds}
+\usepackage[most]{tcolorbox}
+
+% --- Code listings ---
+\usepackage{listings}
+\lstdefinestyle{code}{
+  basicstyle=\ttfamily\footnotesize,
+  numbers=left,
+  numberstyle=\tiny,
+  stepnumber=1,
+  numbersep=8pt,
+  breaklines=true,
+  breakatwhitespace=true,
+  showstringspaces=false,
+  tabsize=2,
+  frame=single
+}
+
+% --- TH Koeln colours (vibrant, for diagrams and callouts) ---
+\definecolor{th-red}{RGB}{191, 33, 47}
+\definecolor{th-orange}{RGB}{232, 119, 34}
+\definecolor{th-purple}{RGB}{121, 36, 127}
+
+% --- TH Koeln top-bar colours (softer variant) ---
+\definecolor{thRed}{RGB}{217, 136, 149}
+\definecolor{thOrange}{RGB}{242, 176, 137}
+\definecolor{thPurple}{RGB}{221, 168, 209}
+
+% --- Diagram node styles (pipeline: stage -> artifact, flow arrows) ---
+\tikzset{
+  stage/.style={
+    draw=th-purple, very thick, rounded corners=3pt,
+    fill=th-purple!6, align=center,
+    minimum height=1.0cm, minimum width=2.15cm,
+    font=\small\bfseries
+  },
+  artifact/.style={
+    draw=th-orange, dashed, rounded corners=2pt,
+    fill=th-orange!5, align=center,
+    minimum height=0.7cm, minimum width=2.15cm,
+    font=\scriptsize\ttfamily
+  },
+  flow/.style={-{Stealth[length=2.2mm]}, thick, th-red}
+}
+
+% --- Callout box: \begin{decision}{Title} ... \end{decision} ---
+\newtcolorbox{decision}[1]{%
+  enhanced, breakable,
+  colback=th-orange!4, colframe=th-orange!75!black,
+  boxrule=0.5pt, arc=2pt,
+  left=6pt, right=6pt, top=4pt, bottom=4pt,
+  fonttitle=\small\bfseries,
+  title={#1}
+}
+
+% --- Section headings in the lab-report look, numbered and \label-able ---
+% Usage: \reportsection{Title}\label{sec:x}
+\makeatletter
+\newcommand{\reportsection}[1]{%
+  \par\vspace{0.35cm}%
+  \refstepcounter{section}%
+  % contents entry before the heading, so no page break can follow the heading
+  \addcontentsline{toc}{section}{\protect\numberline{\thesection}#1}%
+  \noindent{\large\textbf{\thesection.\ #1}\par}\nobreak
+  \vspace{0.2cm}\@afterindentfalse\@afterheading}
+\newcommand{\reportsubsection}[1]{%
+  \par\vspace{0.25cm}%
+  \refstepcounter{subsection}%
+  \addcontentsline{toc}{subsection}{\protect\numberline{\thesubsection}#1}%
+  \noindent{\textbf{\thesubsection\ #1}\par}\nobreak
+  \vspace{0.1cm}\@afterindentfalse\@afterheading}
+% Table of contents with a heading in the same look as the sections.
+\renewcommand{\tableofcontents}{%
+  \noindent{\large\textbf{\contentsname}\par}\vspace{0.2cm}%
+  \@starttoc{toc}}
+% List the references in the contents, on the page where their heading is.
+\usepackage{etoolbox}
+\apptocmd{\thebibliography}{\addcontentsline{toc}{section}{\refname}}{}{}
+\makeatother
+
+% --- Top colour bars on every page (incl. title page) ---
+\usepackage{eso-pic}
+\newcommand{\THKTopBars}{%
+\begin{tikzpicture}[remember picture, overlay]
+    \fill[thRed]    (current page.north west)
+                    rectangle ++(0.333\paperwidth, -0.2cm);
+    \fill[thOrange] ($(current page.north west) + (0.333\paperwidth, 0)$)
+                    rectangle ++(0.334\paperwidth, -0.2cm);
+    \fill[thPurple] ($(current page.north west) + (0.667\paperwidth, 0)$)
+                    rectangle ++(0.333\paperwidth, -0.2cm);
+\end{tikzpicture}%
+}
+\AddToShipoutPictureBG{\THKTopBars}
+
+% --- Footer: course + date | page | TH logo ---
+% \projectDate and \courseFoot are defined in main.tex.
+\usepackage[automark]{scrlayer-scrpage}
+\clearpairofpagestyles
+\setkomafont{pageheadfoot}{\normalfont\upshape}
+
+\newcommand{\thlogofoot}{%
+  \raisebox{0pt}[1ex][0pt]{%
+    % The logo is a binary and stays out of git (get it from Sciebo); without it
+    % the footer falls back to plain text so a fresh clone still compiles.
+    \IfFileExists{img/THlogoheader.pdf}%
+      {\includegraphics[width=0.16\textwidth]{img/THlogoheader.pdf}}%
+      {\textbf{TH K\"oln}}}%
+}
+\newcommand{\datefoot}{%
+  \raisebox{0pt}[1ex][0pt]{%
+    \begin{tabular}[b]{@{}l@{}}
+      \courseFoot\\[2pt]
+      \projectDate
+    \end{tabular}}%
+}
+
+\ifoot[\datefoot]{\datefoot}
+\cfoot[--\textbf{\pagemark}--]{--\textbf{\pagemark}--}
+\ofoot[\thlogofoot]{\thlogofoot}

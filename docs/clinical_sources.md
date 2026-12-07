@@ -64,7 +64,33 @@ But then:
 
 Three hedges in two sentences. And in S5/S6 the patient *does* speak first, yet
 his written annotation still says *"besser vorher Ansprache und Atemkontrolle"*.
-**Do not encode this as a rule without asking him again.**
+**Do not encode this as a blanket exemption.**
+
+His most specific statement came later, as a written comment on `Atmung prüfen`
+in the healthy-patient log (`Stufe 1-Gesund`, 1:19, `annotations.csv`):
+
+> "Sehr gut (Atmung überprüfen sinnvoll zu beginn, Einschränkung: Pat hat
+> bereits am anfang gesprochen, atmen ist daher möglich, der vollständigkeit
+> halber ist das hier aber korrekt)"
+
+So speech shows that breathing is *possible*, but the check still belongs at
+the start "der Vollständigkeit halber". In the stroke log he wrote on the same
+check at 2:11: *"Korrekt, aber hätte früher erfolgen sollen (A/B)"*.
+
+**As implemented (`rule1_expected_first_actions`, commit `173b8c4`).** R1a no
+longer skips R1; it only softens it:
+
+- The breathing check is expected before any assessment step from B to E.
+  Logistic actions (emergency kit, call staff, …) do not count as preceding.
+- A late check is `CORRECT_BUT_MISORDERED` (korrekt with a note), whether or not
+  the patient has spoken. The note mentions the speech if there was any.
+- A missing check is `OMISSION` (falsch) unless the patient spoke within 30 s
+  of the first action; then it is a note. **The 30 s window is a team
+  assumption**, not from Dr. Adams.
+
+This matches both written comments above and the S5/S6 annotations; the
+blanket exemption matched none of them, because the simulated patient speaks
+at the start of every scenario.
 
 ## R2 / R3 / R4 — ABCDE order is invariant; re-enter at A after an intervention
 
@@ -321,6 +347,48 @@ Source quote is under R12 above ("because it wasn't sufficient, it was wrong").
 > awake, if he's breathing properly, if the lungs sound good, if he has some
 > problems with the abdominal part or whatever, do some neurological checks. So
 > yeah, I think we should do it in the same manner."
+
+---
+
+## R16 — After a successful resuscitation (ROSC): ERC post-resuscitation care
+
+**Source.** Not a meeting quote. Asked for "the steps after a successful
+resuscitation" (Q-N25, e-mail of 29 Nov 2026), Dr. Adams replied on 7 Dec 2026 by
+sending the **post-resuscitation care algorithm of the ERC Guidelines 2025**
+(one flowchart image, kept in Sciebo, not in this repo). He added no comment of
+his own, so the guideline is the source and what it says counts as **Direct**.
+Summary in our words (the figure itself is the reference):
+
+| Phase in the flowchart | Content | In the VR log? |
+|---|---|---|
+| Immediate treatment: airway and breathing | SpO₂ target 94–98 %; advanced airway; waveform capnography; ventilation to normocapnia | SpO₂ (Vital Log), oxygen, intubation: **yes**. Capnometry: logged by the game itself after every intubation, so not a student decision. Normocapnia: **no** (no etCO₂) |
+| Immediate treatment: circulation | 12-lead ECG; reliable IV access; systolic target above 100 mmHg via crystalloid fluids, invasive arterial pressure monitoring and, if needed, a vasopressor or inotrope | ECG, IV line, fluids, noradrenaline, systolic pressure: **yes**. Arterial line: **no action in the game** |
+| Immediate treatment | Prevent fever | Temperature measurement only, no cooling action |
+| Diagnosis | Cardiac cause and ST elevation or instability → coronary angiography ± PCI; otherwise consider head-to-pelvis CT; treat non-cardiac causes | **No** (no such actions; CT only in the voice log) |
+| Optimising recovery | ICU admission and care (MAP above 60–65 mmHg, normoxia, normoglycaemia, seizures, prognosis after 72 h), secondary prevention, follow-up, rehabilitation | **No** — outside the VR session |
+
+**What the tool encodes** (`app/models/resuscitation.py`, `evaluate_post_rosc`):
+after the ROSC a 12-lead ECG, IV access, oxygen when SpO₂ is below 94 %, fluids
+or noradrenaline when the systolic pressure is 100 mmHg or lower. The arrest
+phase ends at the ROSC, so adrenaline is wrong again and noradrenaline needs
+fluids first again.
+
+**Hypotheses** (team, marked in code and config):
+- The ROSC is read from the Vital Log: no arrest sign from some reading to the
+  end of the log, for at least 2 readings (`ROSC_MIN_READINGS`).
+- Missing steps are judged only if the log goes on at least 3 minutes after the
+  ROSC (`POST_ROSC_MIN_OBSERVATION_S`).
+- The advanced airway is expected only while the GCS is 8 or lower — the
+  flowchart does not say whether it applies to a conscious patient.
+- "Prevent fever" is read as: the temperature has to be measured after the ROSC.
+
+**No time targets.** The flowchart gives none, so a step is only missing or not,
+never late.
+
+**Data.** None of the logs in `data/clean_logs/` contains a ROSC (the only real
+arrest, haemorrhage K_1, lasts until the log ends). The rules are tested on
+synthetic data and on that log with circulation added back
+(`tests/controllers/test_post_rosc_end_to_end.py`).
 
 ---
 

@@ -51,7 +51,7 @@ const output = vm.runInContext(`
     string_keys: { en: Object.keys(STRINGS.en), de: Object.keys(STRINGS.de) },
     results: (__input.results || []).map(data => {
       const log = data.annotated_log || [];
-      const actionRows = log.filter(e => e.action !== 'patient_talk' && e.action !== 'cardiac_arrest');
+      const actionRows = log.filter(e => e.action !== 'patient_talk' && !MARKER_ACTIONS.has(e.action));
       // The same counting render() does
       const countOf = category => actionRows.filter(e => e.category === category).length;
       const counts = {
@@ -67,7 +67,7 @@ const output = vm.runInContext(`
         feedback: log.map(e => feedbackText(e)),
         row_classes: log.map(e => rowClassFor(e)),
         filter_categories: log.map(e => categoryFor(e)),
-        arrest_rows: log.filter(e => e.action === 'cardiac_arrest').map(e => ({ ...e, ...arrestRowDisplay(e, data.arrest) })),
+        arrest_rows: log.filter(e => MARKER_ACTIONS.has(e.action)).map(e => ({ ...e, ...arrestRowDisplay(e, data.arrest) })),
         report_lang: wordReportData(data).lang,
         score_card: scoreCard(data),
         review: reviewOrder(data.findings || []).map(f => ({ number: f.number, group: f.group, row: findingRow(log, f) })),
