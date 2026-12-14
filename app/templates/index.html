@@ -2181,13 +2181,13 @@ const MESSAGES = {
     blood_draw_after_infusion: p =>
       `${actionLabel(p.action)} came after the infusion had started at ${formatTime(p.before_s)}; blood should be drawn before the infusion, so the values are not diluted`,
     vital_treated_late: p =>
-      `${vitalLabel(p.vital)} became ${p.critical ? 'critically abnormal' : 'abnormal'} at ${formatTime(p.since_s)}, but ${actionLabel(p.action)} did not follow until ${formatTime(p.time_s)}; that was ${p.delay_s} seconds later, and a severity ${p.severity} scenario expects it within about ${p.window_s} seconds`,
+      `${joinWithAnd(p.vitals.map(vitalLabel))} became ${p.critical ? 'critically abnormal' : 'abnormal'} at ${formatTime(p.since_s)}, but ${actionLabel(p.action)} did not follow until ${formatTime(p.time_s)}; that was ${p.delay_s} seconds later, and a severity ${p.severity} scenario expects it within about ${p.window_s} seconds`,
     vital_not_treated: p => {
       const labels = p.expected.map(actionLabel);
       const none = labels.length === 1 ? `${labels[0]} was not given`
         : labels.length === 2 ? `neither ${labels[0]} nor ${labels[1]} was given`
           : `none of ${joinWithOr(labels)} was given`;
-      return `${vitalLabel(p.vital)} became ${p.critical ? 'critically abnormal' : 'abnormal'} at ${formatTime(p.since_s)}, but ${none} during the session`;
+      return `${joinWithAnd(p.vitals.map(vitalLabel))} became ${p.critical ? 'critically abnormal' : 'abnormal'} at ${formatTime(p.since_s)}, but ${none} during the session`;
     },
     must_follow: p => {
       const labels = p.after.map(actionLabel);
@@ -2282,13 +2282,13 @@ const MESSAGES = {
     blood_draw_after_infusion: p =>
       `${actionLabel(p.action)} kam erst nach dem Beginn der Infusion bei ${formatTime(p.before_s)}; Blut sollte vor der Infusion abgenommen werden, damit die Werte nicht verdünnt sind`,
     vital_treated_late: p =>
-      `${vitalLabel(p.vital)} war ab ${formatTime(p.since_s)} ${p.critical ? 'kritisch auffällig' : 'auffällig'}, ${actionLabel(p.action)} folgte aber erst bei ${formatTime(p.time_s)}; das waren ${p.delay_s} Sekunden, und bei einem Szenario mit Schweregrad ${p.severity} wird die Reaktion innerhalb von etwa ${p.window_s} Sekunden erwartet`,
+      `${joinWithAnd(p.vitals.map(vitalLabel))} ${p.vitals.length > 1 ? 'waren' : 'war'} ab ${formatTime(p.since_s)} ${p.critical ? 'kritisch auffällig' : 'auffällig'}, ${actionLabel(p.action)} folgte aber erst bei ${formatTime(p.time_s)}; das waren ${p.delay_s} Sekunden, und bei einem Szenario mit Schweregrad ${p.severity} wird die Reaktion innerhalb von etwa ${p.window_s} Sekunden erwartet`,
     vital_not_treated: p => {
       const labels = p.expected.map(actionLabel);
       const none = labels.length === 1 ? `wurde ${labels[0]} nicht durchgeführt`
         : labels.length === 2 ? `wurde weder ${labels[0]} noch ${labels[1]} durchgeführt`
           : `wurde keine der Maßnahmen ${joinWithOr(labels)} durchgeführt`;
-      return `${vitalLabel(p.vital)} war ab ${formatTime(p.since_s)} ${p.critical ? 'kritisch auffällig' : 'auffällig'}, aber während der Sitzung ${none}`;
+      return `${joinWithAnd(p.vitals.map(vitalLabel))} ${p.vitals.length > 1 ? 'waren' : 'war'} ab ${formatTime(p.since_s)} ${p.critical ? 'kritisch auffällig' : 'auffällig'}, aber während der Sitzung ${none}`;
     },
     must_follow: p => {
       const labels = p.after.map(actionLabel);

@@ -266,7 +266,7 @@ Adams' 26-step gold-standard flow for post-operative hemorrhage on the ward, in 
   - `rule1` breathing check before any B–E assessment (logistics ignored); late → note; missing → OMISSION, or only a note if the patient spoke within 30 s of the first action (R1a, window = team assumption)
   - `rule2` ABCDE order **by phase** (since 14 Dec, B1): a C/D/E action before the B assessment is finished, a B item only after it, a C exam only after D/E. Pulse and ReCap at the start are a note without points; each action costs points for its order once, and the order costs at most 15 points per session (`ORDER_DEDUCTION_CAP`, hypothesis)
   - `rule3` contraindicated / low-value actions
-  - `rule4` vital-sign response (threshold crossing → expected action within a severity-dependent window)
+  - `rule4` vital-sign response (threshold crossing → expected action within a severity-dependent window); one finding per expected treatment, listing every vital that called for it (since 14 Dec: before, SpO₂ and RR both → oxygen cost two deductions for one mistake)
   - `special_rules` (`must_follow_any`)
   - `rule_low_bg_route` (critically low BZ → oral glucose wrong only below GCS 15, once; glucose as a drug or a glucose infusion is right), `rule_infusion_before_glucose`, `rule_bz_recheck` (R13) — since 14 Dec, B3
   - `rule_decision` (since 14 Dec, B4): the header's "Entscheidung" becomes the last log line and is judged where the scenario's `decision_check` says which decision is right
@@ -277,7 +277,7 @@ Adams' 26-step gold-standard flow for post-operative hemorrhage on the ward, in 
 - **Orders to NPCs** (**29 Nov**): `NPC beauftragen | Kim -> PVK` is parsed as the ordered action (`delegated_to`, `delegated_detail`), so every rule judges it on the order line, where Dr. Adams writes his comment. The NPC's own line that follows it (`executes_order_at`) is left out of the rules and gets no verdict. Calling an NPC and "Antwort: Ja" stay `call_staff`.
 - **Reason codes:** `CORRECT_NO_ISSUE`, `CORRECT_BUT_MISORDERED`, `CORRECT_BUT_DELAYED`, `UNNECESSARY_OR_LOW_PRIORITY`, `INCORRECT`, `OMISSION`, `INSUFFICIENT` (re-introduced by the oxygen-flow rule).
 - **Frontend (`app/templates/index.html`):** single-page. New since 25 Sep: a **"Download PDF Report"** button that triggers `window.print()` with a print-only stylesheet (upload panel hidden, colored row backgrounds preserved, timestamp added). The summary stat grid now excludes patient-talk rows from action counts and has a separate **"not evaluated"** stat for stop/warning/cancel/unmapped rows.
-- **Tests:** 465 tests (14 Dec), all passing. CI runs them and `ruff check` on every PR; `ruff format --check` is report-only.
+- **Tests:** 468 tests (14 Dec), all passing. CI runs them and `ruff check` on every PR; `ruff format --check` is report-only.
 
 ### 7.2 Behaviour on the real data (Claude's test run, 24 Sep)
 
@@ -308,7 +308,7 @@ Several findings match Dr. Adams' comments well (e.g. "SpO₂ before BP cuff", "
 | G5 | Scenario detection ignores the level: every "Blutung" becomes `hemorrhage_l3` | Breaks as soon as other levels arrive (Dr. Adams promised all levels) |
 | G6 | Rule 1 expects `address_patient`, but **"Ansprache" never appears as an action in any log**. Only `Atmung prüfen` does | Probably a systematic OMISSION false positive. Q-N1 |
 | G7 | Rule 2 only looks at the first occurrence of each action. No pass segmentation, so later passes (re-entry at A) are not evaluated | R3 is not implemented |
-| G8 | Rule 4: the thresholds are textbook guesses (SpO₂ < 94, response windows 60/90/120 s by severity), which differ from Dr. Adams (< 90–93, 30–60 s). One late action is reported twice (e.g. OXY and RR both → oxygen). The vital→action maps for Healthy and Hypo are guesses | Timing verdicts are unreliable |
+| G8 | Rule 4: the thresholds are textbook guesses (SpO₂ < 94, response windows 60/90/120 s by severity), which differ from Dr. Adams (< 90–93, 30–60 s). ~~One late action is reported twice (e.g. OXY and RR both → oxygen)~~ fixed 14 Dec: one finding per treatment. The vital→action maps for Healthy and Hypo are guesses | Timing verdicts are unreliable |
 | G9 | Game warnings, player vs. NPC actions and multiplayer are not handled | See Q-N11, Q-N12 |
 | G10 | Output mixes German ("korrekt") and English notes | Conflicts with the language policy (§4) |
 | G11 | Configs are Python dicts. The roadmap recommended YAML/JSON so a clinician can review them | Dr. Adams cannot review them himself |
@@ -466,4 +466,4 @@ Kept short on purpose: only what still influences a decision. Everything else is
 | 29 Nov 2026 | 1.3 | §2 timeline brought up to date (PRs #5–#9, score branch, 29 Nov changes); §3 points switch; §7.1 new scenarios, rules from Dr. Adams' comments, orders to NPCs, test count; §7.3 status of resolved gaps; §10 Q-N24 (contradictions in his comments) and Q-N25 (post-resuscitation steps). |
 | 7 Dec 2026 | 1.4 | Rule 1 refined for a talking patient (§6.2 R1a, §7.1, C4 resolved); validation harness (G12 resolved, current figures in §7.4); §5.2 and §8 describe the eight newer annotated sessions and the 142-comment ground truth; test count 377; `report/` and `tools/validation/` in §8. |
 | 7 Dec 2026 | 1.5 | Dr. Adams' reply: score kept (Q-N22), ERC post-resuscitation algorithm (Q-N25 answered) → R16 in §6.2, ROSC in §7.1; test count 424; report updated. |
-| 14 Dec 2026 | 1.6 | Second annotator Amelie Becker (§2, §5.2): rules B1–B5 in §6.2 and §7.1; C16/G14 resolved, C22/C23 and Q-N26 added, evidence on Q-N23; before/after figures for both annotators in §7.4; test count 465; B5 without points like C22. |
+| 14 Dec 2026 | 1.6 | Second annotator Amelie Becker (§2, §5.2): rules B1–B5 in §6.2 and §7.1; C16/G14 resolved, C22/C23 and Q-N26 added, evidence on Q-N23; before/after figures for both annotators in §7.4; test count 468; B5 without points like C22; rule 4 one finding per treatment (G8). |

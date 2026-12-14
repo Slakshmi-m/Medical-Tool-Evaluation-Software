@@ -278,7 +278,7 @@ def main() -> None:
                 and (m := LOG_LINE_RE.match(c["log_line"]))
                 and int(m[1]) * 60 + int(m[2]) == time_s
             ]
-            vitals = ", ".join(f["params"]["vital"] for f in found)
+            vitals = ", ".join(v for f in found for v in f["params"]["vitals"])
             delay = found[0]["params"].get("delay_s", "-")
             comment = row_comments[0][:50] if row_comments else "(no comment)"
             print(

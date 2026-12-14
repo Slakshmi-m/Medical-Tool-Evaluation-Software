@@ -301,8 +301,35 @@ class TestRule4VitalResponse(unittest.TestCase):
         ]
         events = [ev(500, "pulse_check")]
         findings = rule4_vital_response(events, self.config, vitals)
-        flagged_vitals = {f["note"].split(" became")[0] for f in findings}
+        flagged_vitals = {v for f in findings for v in f["params"]["vitals"]}
         self.assertEqual(flagged_vitals, {"HR", "RR", "GCS", "DIA"})
+
+    def test_one_missing_treatment_is_one_finding(self):
+        """SpO2 and RR both call for oxygen: no oxygen is one mistake, not two."""
+        vitals = [{"time_s": 10, "OXY": 85, "SYS": 120, "MEAN": 85, "HR": 75, "RR": 28, "GCS": 15}]
+        findings = rule4_vital_response([ev(30, "pulse_check")], self.config, vitals)
+        oxygen = [f for f in findings if f["action"] == "oxygen"]
+        self.assertEqual(len(oxygen), 1)
+        self.assertEqual(oxygen[0]["code"], "OMISSION")
+        self.assertEqual(oxygen[0]["params"]["vitals"], ["OXY", "RR"])
+
+    def test_one_late_treatment_is_one_finding_timed_from_the_earliest_vital(self):
+        vitals = [
+            {"time_s": 10, "OXY": 85, "SYS": 120, "MEAN": 85, "HR": 75, "RR": 15, "GCS": 15},
+            {"time_s": 40, "OXY": 85, "SYS": 120, "MEAN": 85, "HR": 75, "RR": 28, "GCS": 15},
+        ]
+        findings = rule4_vital_response([ev(200, "oxygen")], self.config, vitals)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]["code"], "CORRECT_BUT_DELAYED")
+        self.assertEqual(findings[0]["params"]["vitals"], ["OXY", "RR"])
+        self.assertEqual(findings[0]["params"]["since_s"], 10)
+        self.assertEqual(findings[0]["params"]["delay_s"], 190)
+
+    def test_different_treatments_stay_separate_findings(self):
+        vitals = [{"time_s": 10, "OXY": 85, "SYS": 70, "MEAN": 50, "HR": 75, "RR": 15, "GCS": 15}]
+        findings = rule4_vital_response([ev(30, "pulse_check")], self.config, vitals)
+        self.assertEqual(len({f["action"] for f in findings}), len(findings))
+        self.assertGreaterEqual(len(findings), 2)
 
 
 class TestSpecialRules(unittest.TestCase):

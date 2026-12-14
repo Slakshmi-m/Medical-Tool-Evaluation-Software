@@ -309,8 +309,15 @@ def rule4_vital_response(
     the patient without oxygen) and not one that was only prepared. A scenario
     can require a word in the detail (vital_response_requires_detail: in
     hypoglycaemia only an infusion with glucose treats the cause).
+
+    One finding per expected treatment, not per vital: when SpO2 and the
+    respiratory rate both call for oxygen and oxygen is missing, that is one
+    mistake (one deduction), and the finding lists both vitals. Its delay counts
+    from the earliest of them. Different treatments stay separate findings.
     """
     findings = []
+    missed: dict[str, dict] = {}  # first expected action -> merged OMISSION
+    late: dict[str, dict] = {}  # the late action -> merged CORRECT_BUT_DELAYED
     vital_action_map = config.get("vital_action_map", {})
     if not vital_action_map or not vital_log:
         return findings
@@ -363,49 +370,62 @@ def rule4_vital_response(
                 response_time = t
                 response_action = action
 
+        critical = severity_label == "critically abnormal"
         if response_time is None:
-            findings.append(
-                {
-                    "action": expected_actions[0],
-                    "time_s": first_abnormal_time,
-                    "code": "OMISSION",
-                    "msg": "vital_not_treated",
-                    "params": {
-                        "vital": vital,
-                        "critical": severity_label == "critically abnormal",
-                        "since_s": first_abnormal_time,
-                        "expected": list(expected_actions),
-                    },
-                    "note": f"{vital} became {severity_label} at {_fmt_time(first_abnormal_time)} "
-                    f"but none of {expected_actions} were given during the session",
-                }
+            merged = missed.setdefault(
+                expected_actions[0],
+                {"vitals": [], "critical": False, "since_s": first_abnormal_time, "expected": []},
             )
+            merged["expected"] += [a for a in expected_actions if a not in merged["expected"]]
         elif response_time < first_abnormal_time:
             continue  # given proactively before the vital even turned abnormal -- fine
         elif response_time - first_abnormal_time > window_s:
-            findings.append(
-                {
-                    "action": response_action,
-                    "time_s": response_time,
-                    "code": "CORRECT_BUT_DELAYED",
-                    "msg": "vital_treated_late",
-                    "params": {
-                        "vital": vital,
-                        "critical": severity_label == "critically abnormal",
-                        "since_s": first_abnormal_time,
-                        "action": response_action,
-                        "time_s": response_time,
-                        "delay_s": response_time - first_abnormal_time,
-                        "window_s": window_s,
-                        "severity": severity,
-                    },
-                    "note": f"{vital} became {severity_label} at {_fmt_time(first_abnormal_time)}; "
-                    f"'{response_action}' didn't follow until {_fmt_time(response_time)} "
-                    f"({response_time - first_abnormal_time}s later, expected within ~{window_s}s "
-                    f"for a severity {severity} scenario)",
-                }
+            merged = late.setdefault(
+                response_action,
+                {"vitals": [], "critical": False, "since_s": first_abnormal_time},
             )
-        # else: responded within the window -- no finding.
+            merged["time_s"] = response_time
+        else:
+            continue  # responded within the window -- no finding
+        merged["vitals"].append(vital)
+        merged["critical"] = merged["critical"] or critical
+        merged["since_s"] = min(merged["since_s"], first_abnormal_time)
+
+    for action, m in missed.items():
+        state = "critically abnormal" if m["critical"] else "abnormal"
+        findings.append(
+            {
+                "action": action,
+                "time_s": m["since_s"],
+                "code": "OMISSION",
+                "msg": "vital_not_treated",
+                "params": m,
+                "note": f"{', '.join(m['vitals'])} became {state} at {_fmt_time(m['since_s'])} "
+                f"but none of {m['expected']} were given during the session",
+            }
+        )
+    for action, m in late.items():
+        state = "critically abnormal" if m["critical"] else "abnormal"
+        delay_s = m["time_s"] - m["since_s"]
+        findings.append(
+            {
+                "action": action,
+                "time_s": m["time_s"],
+                "code": "CORRECT_BUT_DELAYED",
+                "msg": "vital_treated_late",
+                "params": {
+                    **m,
+                    "action": action,
+                    "delay_s": delay_s,
+                    "window_s": window_s,
+                    "severity": severity,
+                },
+                "note": f"{', '.join(m['vitals'])} became {state} at {_fmt_time(m['since_s'])}; "
+                f"'{action}' didn't follow until {_fmt_time(m['time_s'])} "
+                f"({delay_s}s later, expected within ~{window_s}s "
+                f"for a severity {severity} scenario)",
+            }
+        )
     return findings
 
 

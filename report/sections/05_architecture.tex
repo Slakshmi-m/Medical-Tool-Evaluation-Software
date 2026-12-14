@@ -152,7 +152,8 @@ check counts only as a note if the patient has already spoken, R1a), the ABCDE
 order by phase (no C, D or E action before the B assessment is finished, no C
 examination after D has begun; B1), low-value actions, actions that the game
 cancelled and that were never repeated, the decision at the end of the
-session, and the timeliness of the reaction to abnormal vital signs. Scenario rules add, among others, a minimum oxygen flow
+session, and the timeliness of the reaction to abnormal vital signs (one
+finding per treatment, naming every vital sign that called for it). Scenario rules add, among others, a minimum oxygen flow
 for a critically ill patient, the indication for oxygen in myocardial
 infarction, a maximum aspirin dose and, in hypoglycaemia, the route of
 glucose by level of consciousness, the glucose content of the first infusion,
@@ -213,7 +214,7 @@ Appendix~\ref{app:ui}.
 
 % ------------------------------------------------------------------
 \reportsubsection{Quality Assurance and Deployment}\label{sec:qa}
-The code base is covered by 465 automated tests (pytest), which a continuous
+The code base is covered by 468 automated tests (pytest), which a continuous
 integration pipeline runs together with a static lint check (ruff) on every
 pull request. The tests follow the layers of Figure~\ref{fig:components}:
 unit tests of each rule, the scoring and the annotation against small
