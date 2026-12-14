@@ -216,5 +216,24 @@ class TestSummarizeAnnotatedLog(unittest.TestCase):
         self.assertEqual(summarize_annotated_log([])["total_actions"], 0)
 
 
+class TestDecisionAndCancelledRows(unittest.TestCase):
+    def setUp(self):
+        self.config = get_scenario("hemorrhage_l3")
+
+    def test_judged_decision_without_finding_is_korrekt(self):
+        events = [ev(480, "decision", action_raw="Entscheidung", detail="OP", judged=True)]
+        self.assertEqual(build_annotated_log(events, [], self.config)[0]["feedback"], "korrekt")
+
+    def test_unjudged_decision_is_only_shown(self):
+        events = [ev(480, "decision", action_raw="Entscheidung", detail="X", judged=False)]
+        row = build_annotated_log(events, [], self.config)[0]
+        self.assertIsNone(row["feedback"])
+        self.assertIsNone(row["feedback_code"])
+
+    def test_cancelled_start_is_not_korrekt(self):
+        events = [ev(10, "pulse_check", cancelled=True)]
+        self.assertIsNone(build_annotated_log(events, [], self.config)[0]["feedback"])
+
+
 if __name__ == "__main__":
     unittest.main()

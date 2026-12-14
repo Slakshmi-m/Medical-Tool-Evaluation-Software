@@ -7,6 +7,7 @@ import unittest
 
 from app.models.scenario_config import (
     ABCDE_RANK,
+    ORDERED_TREATMENTS,
     PATIENT_TALK_EXEMPTION_WINDOW_S,
     SCENARIOS,
     VITAL_RESPONSE_WINDOW_BY_SEVERITY,
@@ -118,6 +119,17 @@ class TestVitalActionMapCoverage(unittest.TestCase):
 
         stroke_cfg = get_scenario("stroke_l2")
         self.assertTrue(all(v == [] for v in stroke_cfg["vital_action_map"].values()))
+
+    def test_every_expected_treatment_has_an_abcde_step(self):
+        """A vital response or an ordered treatment without a letter lands under
+        "Weitere" on the summary board and escapes the ABCDE order check (the PE
+        scenario once lacked "infusion")."""
+        for scenario_id, cfg in SCENARIOS.items():
+            used = {a for acts in cfg["vital_action_map"].values() for a in acts}
+            used |= ORDERED_TREATMENTS
+            for action in sorted(used):
+                with self.subTest(scenario=scenario_id, action=action):
+                    self.assertTrue(cfg["abcde_map"].get(action))
 
 
 class TestNewScenariosSanity(unittest.TestCase):

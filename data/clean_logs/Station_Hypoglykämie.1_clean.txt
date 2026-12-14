@@ -1,0 +1,124 @@
+Modul: Station
+Patient: Hypoglykämie (Stufe 1)
+Datum: 10.11.2026
+Start: 13:18:04
+Ende: 13:29:38
+Dauer: 11:33
+Entscheidung: Auf Station belassen
+NPC Team: -
+
+Aktion Log:
+13:19:40 | 1:36 | Leonid | Atmung prüfen | Start |
+13:19:50 | 1:46 | Leonid | Atmung prüfen | Stop |
+13:20:18 | 2:13 | Leonid | Palpation | Start | Thorax
+13:20:21 | 2:16 | Leonid | Palpation | Stop | stabil
+13:20:41 | 2:36 | Leonid | NPC beauftragen | Start | Robin -> Hole Gegenstand | BZ Gerät, Thermometer, Stethoskop, EKG, Monitor
+13:20:42 | 2:37 | Robin | Hole Gegenstand | Start | BZ Gerät, Thermometer, Stethoskop, EKG, Monitor
+13:20:51 | 2:46 | Leonid | NPC beauftragen | Start | Charlie -> Patient entkleiden |
+13:20:51 | 2:46 | Charlie | Patient entkleiden | Start |
+13:20:57 | 2:52 | Charlie | Patient entkleiden | Stop |
+13:21:13 | 3:08 | Leonid | Puls messen | Start | Radialis
+13:21:21 | 3:16 | Robin | Hole Gegenstand | Stop |
+13:21:23 | 3:18 | Leonid | Puls messen | Stop | Puls deutlich tastbar
+13:21:28 | 3:23 | Leonid | ReCap | Start | Rechts
+13:21:30 | 3:25 | Leonid | ReCap | Stop | Normal
+13:21:39 | 3:34 | Leonid | Auskultation | Start | Thorax rechts
+13:21:44 | 3:39 | Leonid | Auskultation | Start | Thorax links
+13:21:49 | 3:44 | Leonid | Auskultation | Start | Herz
+13:21:51 | 3:46 | Leonid | Auskultation | Start | Abdomen
+13:22:18 | 4:13 | Leonid | Monitor anbauen | Start |
+13:22:22 | 4:17 | Leonid | Monitor anbauen | Stop |
+13:22:24 | 4:19 | Leonid | NPC beauftragen | Start | Robin -> Pulsoxymetrie | Anlage Links
+13:22:25 | 4:20 | Robin | Pulsoxymetrie | Start | Anlage Links
+13:22:31 | 4:26 | Robin | Pulsoxymetrie | Stop |
+13:22:33 | 4:28 | Leonid | NPC beauftragen | Start | Robin -> Blutdruckmanschette | Anlage rechts
+13:22:33 | 4:28 | Robin | Blutdruckmanschette | Start | Anlage rechts
+13:22:38 | 4:33 | Robin | Blutdruckmanschette | Stop |
+13:22:44 | 4:39 | Leonid | GCS | Start |
+13:22:47 | 4:42 | Leonid | GCS | Stop | GCS 10
+13:22:54 | 4:49 | Leonid | NPC beauftragen | Start | Charlie -> Blutzucker messen |
+13:22:54 | 4:49 | Charlie | Blutzucker messen | Start |
+13:23:00 | 4:55 | Charlie | Blutzucker messen | Stop | 18 mg/dL
+13:23:06 | 5:01 | Leonid | NPC beauftragen | Start | Robin -> Hole Gegenstand | Saft, Fruchtzucker, Infusionsmaterial, Stationsmedikamente
+13:23:07 | 5:02 | Robin | Hole Gegenstand | Start | Saft, Fruchtzucker, Infusionsmaterial, Stationsmedikamente
+13:23:15 | 5:11 | Leonid | Neurologische Untersuchung | Start |
+13:23:18 | 5:14 | Leonid | Neurologische Untersuchung | Stop | Keine Anzeichen für eine Fazialisparese,
+Arme können gehoben werden, Sprache normal
+13:23:27 | 5:23 | Leonid | Palpation | Start | Abdomen
+13:23:30 | 5:26 | Leonid | Palpation | Stop | weich
+13:23:41 | 5:36 | Leonid | NPC beauftragen | Start | Charlie -> EKG 3-Kanal | Anlage 3-Kanal
+13:23:41 | 5:36 | Charlie | EKG 3-Kanal | Start | Anlage 3-Kanal
+13:23:45 | 5:40 | Robin | Hole Gegenstand | Stop |
+13:23:47 | 5:42 | Charlie | EKG 3-Kanal | Stop |
+13:23:52 | 5:47 | Leonid | Temperatur messen | Start | 37,1°C
+13:24:04 | 5:59 | Leonid | NPC beauftragen | Start | Robin -> Infusion | (Vorbereiten) Vollelektrolytlösung, 500ml
+13:24:04 | 6:00 | Robin | Infusion | Start | (Vorbereiten) Vollelektrolytlösung, 500ml
+13:24:08 | 6:03 | Robin | Infusion | Stop |
+13:24:10 | 6:05 | Leonid | PVK | Start | Anlage rechts
+13:24:29 | 6:25 | Leonid | PVK | Warning | Nicht auf Desinfektion gewartet
+13:24:39 | 6:34 | Leonid | PVK | Stop |
+13:24:47 | 6:42 | Leonid | NPC beauftragen | Start | Robin -> Infusion | (Gabe) Vollelektrolytlösung, 500ml
+13:24:47 | 6:43 | Robin | Infusion | Start | (Gabe) Vollelektrolytlösung, 500ml
+13:24:55 | 6:50 | Robin | Infusion | Stop |
+13:25:21 | 7:16 | Leonid | NPC beauftragen | Start | Charlie -> Gabe Traubenzucker/Saft |
+13:25:21 | 7:17 | Charlie | Gabe Traubenzucker/Saft | Start |
+13:25:27 | 7:22 | Charlie | Gabe Traubenzucker/Saft | Stop |
+13:25:51 | 7:46 | Leonid | NPC beauftragen | Start | Charlie -> Blutzucker messen |
+13:25:52 | 7:47 | Charlie | Blutzucker messen | Start |
+13:25:57 | 7:52 | Charlie | Blutzucker messen | Stop | 34 mg/dL
+13:26:06 | 8:01 | Leonid | NPC beauftragen | Start | Charlie -> Gabe Traubenzucker/Saft |
+13:26:06 | 8:02 | Charlie | Gabe Traubenzucker/Saft | Start |
+13:26:12 | 8:07 | Charlie | Gabe Traubenzucker/Saft | Stop |
+13:26:48 | 8:44 | Leonid | Blutentnahme | Start | Rechts
+13:26:53 | 8:48 | Leonid | Blutentnahme | Abbrechen |
+13:27:07 | 9:02 | Leonid | NPC beauftragen | Start | Charlie -> Blutentnahme | BGA
+13:27:08 | 9:03 | Charlie | Blutentnahme | Start | BGA
+13:27:13 | 9:08 | Charlie | Blutentnahme | Stop |
+13:27:43 | 9:38 | Leonid | NPC beauftragen | Start | Charlie -> Blutzucker messen |
+13:27:44 | 9:39 | Charlie | Blutzucker messen | Start |
+13:27:49 | 9:45 | Charlie | Blutzucker messen | Stop | 60 mg/dL
+13:28:00 | 9:55 | Leonid | NPC beauftragen | Start | Charlie -> Gabe Traubenzucker/Saft |
+13:28:00 | 9:55 | Charlie | Gabe Traubenzucker/Saft | Start |
+13:28:02 | 9:57 | Charlie | Gabe Traubenzucker/Saft | Abbrechen | Kein Zucker gefunden
+13:28:17 | 10:13 | Leonid | NPC beauftragen | Start | Robin -> Hole Gegenstand | Saft, Fruchtzucker
+13:28:18 | 10:13 | Robin | Hole Gegenstand | Start | Saft, Fruchtzucker
+13:28:56 | 10:51 | Robin | Hole Gegenstand | Stop |
+13:28:59 | 10:54 | Leonid | GCS | Start |
+13:29:02 | 10:57 | Leonid | GCS | Stop | GCS 15
+13:29:08 | 11:03 | Leonid | NPC beauftragen | Start | Charlie -> Gabe Traubenzucker/Saft |
+13:29:08 | 11:03 | Charlie | Gabe Traubenzucker/Saft | Start |
+13:29:10 | 11:06 | Charlie | Gabe Traubenzucker/Saft | Abbrechen | Kein Zucker gefunden
+13:29:19 | 11:14 | Leonid | NPC beauftragen | Start | Robin -> Gabe Traubenzucker/Saft |
+13:29:19 | 11:14 | Robin | Gabe Traubenzucker/Saft | Start |
+13:29:21 | 11:16 | Robin | Gabe Traubenzucker/Saft | Abbrechen | Kein Zucker gefunden
+
+Vital Log:
+Uhrzeit | Zeit | GCS | HR | RR | OXY | MEAN | SYS | DIA
+13:19:05 | 1:00 | 12 | 110 | 12 | 97 | 91 | 110 | 71
+13:19:35 | 1:30 | 11 | 110 | 12 | 97 | 91 | 110 | 71
+13:20:05 | 2:00 | 11 | 110 | 12 | 97 | 91 | 110 | 71
+13:20:35 | 2:30 | 11 | 110 | 12 | 97 | 91 | 110 | 71
+13:21:05 | 3:00 | 10 | 110 | 12 | 97 | 91 | 110 | 71
+13:21:35 | 3:30 | 10 | 110 | 12 | 97 | 91 | 110 | 71
+13:22:05 | 4:00 | 10 | 110 | 12 | 97 | 91 | 110 | 71
+13:22:35 | 4:30 | 10 | 110 | 12 | 97 | 91 | 111 | 71
+13:23:05 | 5:00 | 10 | 109 | 12 | 97 | 91 | 111 | 71
+13:23:35 | 5:30 | 10 | 109 | 12 | 97 | 91 | 111 | 71
+13:24:05 | 6:00 | 10 | 109 | 12 | 97 | 91 | 111 | 71
+13:24:35 | 6:30 | 10 | 109 | 12 | 97 | 91 | 111 | 71
+13:25:05 | 7:00 | 11 | 109 | 12 | 97 | 91 | 111 | 71
+13:25:35 | 7:30 | 12 | 109 | 12 | 97 | 91 | 111 | 71
+13:26:05 | 8:00 | 14 | 109 | 12 | 97 | 91 | 110 | 69
+13:26:39 | 8:34 | 15 | 109 | 12 | 97 | 91 | 111 | 71
+13:27:09 | 9:04 | 15 | 109 | 12 | 97 | 91 | 111 | 70
+13:27:39 | 9:34 | 15 | 109 | 12 | 97 | 91 | 111 | 70
+13:28:09 | 10:04 | 15 | 108 | 12 | 98 | 91 | 111 | 70
+13:28:39 | 10:34 | 15 | 108 | 12 | 98 | 91 | 111 | 70
+13:29:09 | 11:04 | 15 | 108 | 12 | 97 | 91 | 111 | 70
+
+Patient Talk Log:
+13:19:07 | 1:03 | Mir ist total schlecht.
+13:21:24 | 3:19 | Ich fühle mich so fürchterlich schwach.
+13:23:03 | 4:58 | Haben Sie schon wieder Dienst?
+13:25:21 | 7:16 | Wie spät haben wir es?
+13:27:51 | 9:46 | Wie spät haben wir es?

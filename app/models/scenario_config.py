@@ -8,6 +8,34 @@ reasonable clinical judgment, not a line-by-line sign-off on every entry.
 
 ABCDE_RANK = {"A": 1, "B": 2, "C": 3, "D": 4, "E": 5}
 
+# R2, as both annotators apply it (rules.rule2_abcde_ordering; quotes in
+# docs/clinical_sources.md): the B assessment is finished before C, D and E
+# begin, and C is finished before D. Dr. Adams: "sollte aber erst unter C, wenn A
+# und B komplett"; Amelie Becker, 38 of her 94 comments: "C-Maßnahme ... vor
+# Beendigung des B-Assessment".
+# The B assessment: palpating the chest, listening to the lungs, pulse oximetry
+# (Becker: "zuvor sollte z.B. Palpation des Thorax, Auskultation oder
+# Pulsoxymetrie erfolgen"; Adams: "erst nach A und B (Lungenauskultation und
+# Pulsoxymetrie)").
+B_ASSESSMENT = ("chest_palpation", "auscultation", "pulse_ox")
+# Examinations whose place in the scheme is checked. Their letter comes from each
+# scenario's abcde_map.
+ORDERED_ASSESSMENTS = {
+    "pulse_check", "recap", "bp_cuff", "ecg_3lead", "ecg_12lead",
+    "abdomen_palpation", "abdomen_auscultation", "heart_auscultation",
+    "pelvis_palpation", "long_bone_palpation",
+    "gcs_check", "neuro_exam", "blood_glucose_measurement", "temperature_check",
+}
+# Treatments Dr. Adams wants under C, after A and B (PVK: "sollte aber entsprechend
+# des Schemas erst unter C, wenn A und B vervollständigt sind"; infusion: "sollte
+# unter C erfolgen"). Only checked against an unfinished B: a treatment that
+# follows a finding later is right, not late.
+ORDERED_TREATMENTS = {"iv_placement", "infusion"}
+# Pulse and capillary refill may come at the very start: only a note, no points.
+# Adams: "Korrekt (kann entweder direkt am anfang oder unter C des ABCDE-Schemas erfolgen)";
+# Becker, in all five logs: "in diesem Fall vertretbar".
+ALLOWED_AT_START = {"pulse_check", "recap"}
+
 # R1a: how long after the first logged action the patient's speech still
 # counts as "already talking when the student enters". If so, a missing
 # breathing check is only a note instead of an OMISSION (R1 is never
@@ -85,6 +113,21 @@ POST_ROSC_ACTIONS = {
 }
 ROSC_MARKER_ACTION = "rosc"
 
+# Blood for the lab and the blood gas is drawn right after the IV line is placed,
+# before the infusion runs: the infusion dilutes the blood and falsifies the values
+# (Amelie Becker, Blutung and Lungenarterienembolie 1, quoted in the configs below).
+# HYPOTHESIS: a note on the blood draw, as she writes it, but without points. Dr.
+# Adams called both blood gases after the infusion in his PE logs right ("Sehr
+# wichtig bei Luftnot, korrekt entscheidung", 5:15; "Korrekt, BGA bei Luftnot und
+# Brustschmerz wichtig", 5:58), so the two annotators disagree (C23).
+BLOOD_DRAW_BEFORE_INFUSION = {
+    "type": "must_precede_given",
+    "actions": ["blood_draw_abg", "bga_durchführen"],
+    "before": "infusion",
+    "msg": "blood_draw_after_infusion",
+    "deduct": False,
+}
+
 
 # --------------------------------------------------------------------------
 # 4.1 Hemorrhage (Level 3)
@@ -106,6 +149,10 @@ HEMORRHAGE_L3 = {
         "ecg_3lead": "C",
         "chest_palpation": "B",
         "abdomen_palpation": "C",
+        "abdomen_auscultation": "C",
+        "heart_auscultation": "C",
+        "pelvis_palpation": "C",
+        "long_bone_palpation": "C",
         "recap": "C",
         "infusion": "C",
         "oxygen": "B",
@@ -159,7 +206,14 @@ HEMORRHAGE_L3 = {
             "after": ["chest_palpation", "abdomen_palpation"],
             "msg": "must_follow",
         },
+        # Amelie Becker, Blutung, 6:24 and 7:06: "Blutentnahme & BGA so früh wie möglich
+        # nach pVK-Anlage und vor Infusionsbeginn (CAVE: Verdünnungseffekte mit
+        # Verfälschung von u.a. Hämoglobin)"
+        BLOOD_DRAW_BEFORE_INFUSION,
     ],
+    # Amelie Becker, Blutung: "korrekte Entscheidung" (OP); NBA target flow, C:
+    # "definitive Blutungskontrolle organisieren (Re-OP)"
+    "decision_check": {"correct": {"OP": None}, "others_wrong": True},
 }
 
 # --------------------------------------------------------------------------
@@ -175,8 +229,12 @@ PE_L2 = {
         "check_breathing": "A",
         "call_staff": None,
         "iv_placement": "C",
+        "infusion": "C",  # was missing: as in every other scenario ("sollte unter C erfolgen")
+        "norepinephrine": "C",
         "chest_palpation": "B",
         "abdomen_palpation": "C",
+        "abdomen_auscultation": "C",
+        "heart_auscultation": "C",
         "recap": "C",
         "pulse_check": "C",
         "neuro_exam": "D",
@@ -223,7 +281,14 @@ PE_L2 = {
             "after": ["chest_palpation", "abdomen_palpation"],
             "msg": "must_follow",
         },
+        # Amelie Becker, Lungenarterienembolie 1, 3:45 and 6:11: "BGA & Blutentnahme so
+        # früh wie möglich nach pVK-Anlage und vor Infusionsbeginn"
+        BLOOD_DRAW_BEFORE_INFUSION,
     ],
+    # Amelie Becker, Lungenarterienembolie 1: "bei dringendem V.a. Lungenarterienembolie
+    # muss hier notfallmäßig eine CT-Angiographie durchgeführt werden" (on "Übergabe
+    # Arzt"); Dr. Adams marked CT-Angiographie "korrekt" in both of his PE logs.
+    "decision_check": {"correct": {"CT-Angiographie": None}, "others_wrong": True},
 }
 
 # --------------------------------------------------------------------------
@@ -238,13 +303,18 @@ HYPOGLYCEMIA_L1 = {
         "address_patient": "A",
         "check_breathing": "A",
         "pulse_check": "C",
+        "recap": "C",
         "call_staff": None,
         "blood_glucose_measurement": "D",
         "glucose_administration": "D",
+        "dextrose_tablets": "D",  # oral glucose: the same step as glucose_administration
+        "juice": "D",
         "auscultation": "B",
         "ultrasound": None,
         "chest_palpation": "B",
         "abdomen_palpation": "C",
+        "abdomen_auscultation": "C",
+        "heart_auscultation": "C",
         "undress_patient": None,
         "gcs_check": "D",
         "infusion": "C",
@@ -262,30 +332,50 @@ HYPOGLYCEMIA_L1 = {
         "ecg_12lead": "C",
         "oxygen": "B",  # same letter as in every other scenario
     },
+    # Every abnormal vital here comes from the low blood glucose, so the response is
+    # glucose by any route; whether the route was right is rule_low_bg_route's job.
     "vital_action_map": {
-        "GCS": ["glucose_administration", "infusion"],
-        "HR": ["glucose_administration", "infusion"],
-        "RR": ["glucose_administration", "infusion"],
-        "OXY": ["glucose_administration", "infusion"],
-        "SYS": ["glucose_administration", "infusion"],
-        "MEAN": ["glucose_administration", "infusion"],
-        "DIA": ["glucose_administration", "infusion"],
+        vital: ["glucose_administration", "infusion", "dextrose_tablets", "juice"]
+        for vital in ("GCS", "HR", "RR", "OXY", "SYS", "MEAN", "DIA")
     },
+    # ... and an infusion only counts as that response if it contains glucose
+    # (Amelie Becker, Hypoglykämie 1, 6:00: a Vollelektrolytlösung is the wrong solution)
+    "vital_response_requires_detail": {"infusion": "glukose"},
     "contraindicated_actions": {},
     "low_value_actions": {
         "ultrasound": "correct but not strictly required in this scenario",
     },
     "special_rules": [],
+    # R13, Dr. Adams agreed on 21 Sep; Amelie Becker, Hypoglykämie 2: "Fehlend: erneute
+    # Blutzuckermessungen zur Kontrolle eines möglichen Therapieerfolgs nach Glukosegabe"
+    "bz_recheck_after_glucose": True,
+    # Amelie Becker, Hypoglykämie 1: "Korrekte Entscheidung, da Hypoglykämie behoben ist
+    # und Pat. wieder GCS 15 hat"; Hypoglykämie 2: "Pat. mit persistierender quantitativer
+    # Bewusstseinsstörung (GCS < 15) muss überwacht werden -> darf nicht auf
+    # Normalstation belassen werden". Other decisions (e.g. Intensivstation, which Dr.
+    # Adams left uncommented twice) are shown, not judged.
+    "decision_check": {
+        "correct": {"Auf Station belassen": {"min_final_gcs": 15}},
+        "others_wrong": False,
+    },
     # Dr. Adams, Hypoglykämie Test 1 log, 7:46: "G5 zu gering dosiert besser G10, G20
     # oder G40 (8-16g Glucose sollen initial gegeben werden bei hypoglykämie
     # eines erwachsenen)". Not encoded: an upper limit - he called 100 ml of G40
     # "viel" in Test 2 but "korrekt" in Test 1, and 500 ml of G20 "korrekt".
     "glucose_infusion_check": {"min_concentration_pct": 10},
+    # R12. Oral glucose is wrong only while the patient is not fully awake: Dr. Adams,
+    # Hypoglykämie Test 1, 11:02: "jetzt bei GCS 15 kann auch die orale Gabe verwendet
+    # werden"; Amelie Becker, Hypoglykämie 2, 12:55: "Pat. mit quantitativer
+    # Bewusstseinsstörung (-> mögliche Schluckstörung, Fehlen von Schutzreflexen) und
+    # kritisch niedrigem Blutzucker -> in diesem Fall ist eher eine intravenöse
+    # Glukose-Gabe indiziert". An infusion without glucose before any glucose is the
+    # wrong solution (Becker, Hypoglykämie 1, 6:00 and 6:50).
     "low_bg_route_check": {
         "trigger_action": "blood_glucose_measurement",
         "trigger_below": 40,
         "action": "glucose_administration",
         "wrong_route_actions": ["dextrose_tablets", "juice"],
+        "wrong_route_below_gcs": 15,
         "correct_route_actions": ["infusion"],
         "correct_route_requires_detail_keyword": "glukose",
         "note": "blood glucose was critically low; oral glucose is not sufficient - "
@@ -307,6 +397,8 @@ HEALTHY_L1 = {
         "neuro_exam": "D",
         "chest_palpation": "B",
         "abdomen_palpation": "C",
+        "abdomen_auscultation": "C",
+        "heart_auscultation": "C",
         "blood_glucose_measurement": "D",
         "call_staff": None,
         "equipment_fetch": None,
@@ -314,6 +406,8 @@ HEALTHY_L1 = {
         # Closed via unmapped_actions gaps found against real logs:
         "undress_patient": None,
         "iv_placement": "C",
+        "infusion": "C",  # was missing: as in every other scenario
+        "norepinephrine": "C",
         "ecg_12lead": "C",
         "bp_cuff": "C",
         "pulse_ox": "B",
@@ -367,7 +461,10 @@ MYOCARDIAL_INFARCTION_L2 = {
         "ecg_12lead": "C",
         "iv_placement": "C",
         "infusion": "C",
+        "norepinephrine": "C",  # its findings belong to C, as in hemorrhage
         "abdomen_palpation": "C",
+        "abdomen_auscultation": "C",
+        "heart_auscultation": "C",
         "gcs_check": "D",
         "neuro_exam": "D",
         "temperature_check": "E",
@@ -446,6 +543,8 @@ STROKE_L2 = {
         "iv_placement": "C",
         "infusion": "C",
         "abdomen_palpation": "C",
+        "abdomen_auscultation": "C",
+        "heart_auscultation": "C",
         "gcs_check": "D",
         "neuro_exam": "D",
         "blood_glucose_measurement": "D",

@@ -9,7 +9,8 @@ each was labelled \emph{critical} if it contained one of the expressions
 and \emph{non-critical} otherwise. This yields 58 critical and 84 non-critical
 comments.
 
-The tool (commit \texttt{173b8c4}) was applied to all eight sessions. The
+The first version of the tool (commit \texttt{173b8c4}) was applied to all
+eight sessions; Section~\ref{sec:eval-second} reports the revised version. The
 post-resuscitation rules (PR1--PR8) were added afterwards and leave every
 result unchanged, since none of the sessions contains a ROSC. For each
 comment, the tool's output on the same line was assigned to one of five
@@ -167,6 +168,80 @@ M5 & Not decidable & Required quantities are missing from the log, reference com
 myocardial-infarction session.}
 \label{tab:failures}
 \end{table}
+
+\reportsubsection{Second Annotator and Revised Rules}\label{sec:eval-second}
+A second annotator sent five further sessions with 94 comments, played on
+9 and 10 November~\cite{becker_mail}. They are kept as a separate reference
+(\path{data/clean_logs/annotations_becker.csv}) and labelled with the same
+keywords (58 critical, 36 non-critical). Her comments led to five rule changes
+(B1--B5, Table~\ref{tab:rules}). The ABCDE order is now judged by phase, which
+addresses M1. A cancelled action counts as not done. In hypoglycaemia, the
+route of glucose depends on the level of consciousness. The decision at the
+end of a session is judged where the scenario defines the right one. A blood
+draw after the start of an infusion is noted. Because she comments on every
+action out of order, the order may cost at most 15 points per session.
+
+The comparison protocol was refined at the same time. A comment on a Stop or
+cancel line is matched to the corresponding Start line, a comment on an NPC's
+execution line to the order line, and a comment on the decision to the new
+decision line. Most lines formerly without a verdict are thereby assessed
+($n = 137$ instead of 107 for the first reference), so
+Table~\ref{tab:second} compares both versions of the tool under the refined
+protocol.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}l l r r r r r r@{}}
+\toprule
+\textbf{Reference} & \textbf{Tool} & $n$ & \textbf{Recall} & \textbf{$\le 60$\,s} & \textbf{Precision} & \textbf{Specificity} & $\kappa$ \\
+\midrule
+Clinician, 8 sessions & before & 137 & 0.22 & 0.26 & 0.59 & 0.89 & 0.12 \\
+                      & after  & 136 & 0.41 & 0.50 & 0.44 & 0.62 & 0.04 \\
+                      & points only & 136 & 0.24 & 0.28 & 0.61 & 0.89 & 0.14 \\
+\midrule
+Second annotator, 5 sessions & before & 86 & 0.26 & 0.31 & 0.71 & 0.82 & 0.10 \\
+                             & after  & 91 & 0.79 & 0.83 & 0.74 & 0.54 & 0.38 \\
+                             & points only & 91 & 0.38 & 0.43 & 0.85 & 0.89 & 0.24 \\
+\bottomrule
+\end{tabular}
+\caption{Agreement of the tool before and after the rule changes B1--B5,
+under the refined protocol ($\le 60$\,s: recall including near misses). Both
+references are in-sample for the new rules. ``Points only'': the revised tool,
+counting a line as flagged only if a finding on it costs points; for the
+first version both counts are identical.}
+\label{tab:second}
+\end{table}
+
+On the second annotator's sessions, recall rose from 0.26 to 0.79 and
+$\kappa$ from 0.10 to 0.38, and the agreement on lines with a verdict (0.71)
+is now well above the baseline that accepts every action (0.38). On the
+clinician's sessions recall nearly doubled, but specificity fell from 0.89 to
+0.62, and the agreement (0.54) is below that baseline (0.58). Of the 30 lines
+the tool now flags against a non-critical comment of the clinician, 14 are a
+pulse or capillary-refill check before the B assessment was finished. He
+calls this ``Korrekt (kann entweder direkt am anfang oder unter C des
+ABCDE-Schemas erfolgen)'', she writes in the same situation ``Falsche
+Reihenfolge [\dots] (in diesem Fall vertretbar [\dots])''. Both accept the
+action, and the tool shows a note without points; the keyword rule counts
+that note as agreement with her and as a false positive against him. Most of
+the remaining false positives are further order notes on actions he accepted
+explicitly, such as an early venous cannula ``bei niedrigem RR'' and a blood
+gas analysis after the infusion (``Sehr wichtig bei Luftnot'').
+
+The score separates these notes from errors. Counting only the findings that
+cost points (option 	exttt{-{}-points-only} of the validation script), the
+revised tool is at least as accurate as the first version on both references:
+against the clinician, specificity stays at 0.89, precision is 0.61 instead
+of 0.59 and $\kappa$ 0.14 instead of 0.12; against the second annotator,
+precision rises from 0.71 to 0.85, specificity from 0.82 to 0.89 and $\kappa$
+from 0.10 to 0.24. The loss of specificity in the table above therefore comes
+entirely from notes without points.
+
+Both figures are in-sample: the rules were derived from these comments, so
+the table shows that the rules reproduce what they were built from, not how
+well they generalise. The session scores now range from 37 to 80. One
+hypoglycaemia session, which had scored 0 because every attempt at oral
+glucose was deducted, now scores 50.
 
 \reportsubsection{Clinician Feedback and Requirements}
 The line-level comparison addresses the correctness of the verdicts. The

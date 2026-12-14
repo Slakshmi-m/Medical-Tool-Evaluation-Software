@@ -6,11 +6,17 @@
     approach. It is delivered as a single executable, and every rule is
     traced to its source: a statement of the clinician, an agreement with
     the clinical team or a stated assumption.
-  \item Against the clinician's annotations it rarely contradicts accepted
-    actions (specificity 0.93) but reproduces few of the criticised ones
-    (recall 0.14 to 0.26, $\kappa = 0.09$), only slightly above a baseline
-    that accepts every action.
-  \item The main limitation is the coverage of the rule set.
+  \item Against the clinician's annotations the first version rarely
+    contradicted accepted actions (specificity 0.93) but reproduced few of
+    the criticised ones (recall 0.14 to 0.26, $\kappa = 0.09$).
+  \item The comments of a second annotator led to five rule changes. On her
+    sessions recall rose to 0.79 ($\kappa = 0.38$); on the clinician's
+    sessions to 0.41, at the cost of specificity where the two annotators
+    word the same situation differently; that loss lies in notes without
+    points, and what costs points agrees at least as well as before. Both
+    figures are in-sample.
+  \item The main limitations are the coverage of the rule set and the
+    agreement between the annotators themselves.
 \end{itemize}
 
 \noindent\textbf{Outlook}
@@ -19,11 +25,21 @@
     every release with the included validation script, and evaluate on newly annotated sessions that were not used to
     derive rules, which the planned pre-annotation workflow provides. With
     more data, report $F_1$ per error class~\cite{concept}.
-  \item \emph{Rule logic:} replace the comparison of consecutive first
-    occurrences by a precedence graph of order constraints with tolerated
-    variants~\cite{concept}, cover repeated occurrences, later ABCDE
-    passes and the scenario level (M1, M2, M4), and implement the recorded rules that are still missing (R3, R6, R7, R10,
-    R11, R13; Table~\ref{tab:rules}).
+  \item \emph{Rule logic:} extend the phase-based order check to a
+    precedence graph of order constraints with tolerated
+    variants~\cite{concept}, cover later ABCDE passes and the scenario level
+    (M2, M4), and implement the recorded rules that are still missing (R3,
+    R6, R7, R10, R11; Table~\ref{tab:rules}).
+  \item \emph{Expected actions:} the second annotator names actions whose
+    absence is an error: troponin and D-dimers and a point-of-care
+    echocardiography in pulmonary embolism, a transfusion after a bedside
+    test in haemorrhage. They require a list of expected actions per
+    scenario, as does an ultrasound without indication outside the
+    haemorrhage scenario. Whether a step that was never examined costs
+    points is still open.
+  \item \emph{Thresholds:} the SpO$_2$ target of 92--96\,\% from the S3
+    guideline cited by the second annotator could replace the textbook
+    threshold, once the clinician agrees.
   \item \emph{Verdicts:} define a precedence between rules so that their
     findings cannot contradict each other, and introduce a separate verdict
     for actions without an applicable rule.
@@ -31,7 +47,9 @@
     understandable without further explanation (Q2), have the clinician
     review the timing findings on uncommented lines, validate the score
     deductions against rated sessions, resolve the contradictory comments
-    with the clinician, collect a session with a ROSC, and request
+    and the differences between the two annotators with the clinical team,
+    have both annotate the same sessions to measure their agreement, collect
+    a session with a ROSC, and request
     the missing quantities and a stable export format from the vendor.
   \item \emph{Learning components:} add the machine-learning stage of the
     concept once several dozen rated sessions exist; use an LLM at most in a

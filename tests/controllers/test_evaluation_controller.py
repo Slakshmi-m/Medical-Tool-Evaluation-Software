@@ -224,7 +224,12 @@ class TestEvaluateDocxEndpoint(unittest.TestCase):
             content_type="multipart/form-data",
         )
         data = response.get_json()
-        self.assertEqual(len(data["annotated_log"]), 3)
+        # the three log lines, then the decision from the header ("Entscheidung: OP")
+        self.assertEqual(len(data["annotated_log"]), 4)
+        decision = data["annotated_log"][-1]
+        self.assertEqual((decision["action"], decision["detail"]), ("decision", "OP"))
+        self.assertEqual(decision["time_s"], 300)  # at "Dauer: 5:00"
+        self.assertEqual(decision["feedback"], "korrekt")  # OP is right for a bleeding
         self.assertEqual(data["unmapped_actions"], [])
 
     def test_scenario_id_override_via_form_field(self):

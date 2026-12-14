@@ -1,6 +1,6 @@
 \reportsection{Discussion and Threats to Validity}\label{sec:discussion}
-The combination of high specificity and moderate precision with low recall
-is consistent with the interpretation that the encoded rules are largely
+For the first version, the combination of high specificity and moderate
+precision with low recall is consistent with the interpretation that the encoded rules are largely
 appropriate but cover only part of the clinician's judgement. With twelve flags
 on annotated lines, however, the first half of this statement is a tendency
 rather than a result. For formative feedback, the two error types are not
@@ -10,22 +10,28 @@ false reassurance. Since \emph{korrekt} currently means only that no rule
 fired, a separate verdict for actions without an applicable rule would make
 the limited coverage visible to the user.
 
-\paragraph{Threats to validity.} The reference stems from a single clinician
-whose comments partly contradict each other, for instance on a blood draw in
-the healthy scenario and on 100\,ml of 40\,\% glucose, so inter-rater
-agreement is unknown. The split into critical and non-critical comments is
+\paragraph{Threats to validity.} The first reference stems from a single
+clinician whose comments partly contradict each other, for instance on a
+blood draw in the healthy scenario and on 100\,ml of 40\,\% glucose. The
+second annotator commented on other sessions, so inter-rater agreement on the
+same lines is still unknown; where both judge the same kind of situation,
+they agree on the verdict but not always on the wording (an early pulse check)
+and sometimes not on the verdict (a blood draw after the infusion), which
+directly limits the agreement any rule set can reach with both. The split into critical and non-critical comments is
 keyword-based; a comment such as ``Korrekt, könnte auch am Anfang erfolgen''
 is labelled non-critical. Several rules, including the oxygen and aspirin
 rules in myocardial infarction and the refined breathing check, were derived
-from comments that are part of the evaluation set, so the reported agreement
-is optimistic for them. Eight sessions with one or two per scenario do not
-support statements per scenario.
+from comments that are part of the evaluation set, and B1--B5 from the
+second reference as a whole, so the reported agreement is optimistic for
+them. Thirteen sessions with one to four per scenario do not support
+statements per scenario.
 
 \paragraph{Limitations of the approach.} First, the rules are evaluated
 independently, so their findings can contradict each other. In the session of
-Figure~\ref{fig:ui-table}, the order rule criticises the infusion at 4:15 for
-preceding the oxygen administration, while the indication rule classifies
-that oxygen administration as incorrect. Such conflicts need an explicit
+Figure~\ref{fig:ui-table}, taken from the first version, the order rule
+criticised the infusion at 4:15 for preceding the oxygen administration,
+while the indication rule classified that oxygen administration as
+incorrect. Such conflicts need an explicit
 precedence between rules, for instance that a finding of a contraindicated
 action suppresses order findings that refer to it. Second, many encoded
 thresholds rest on hedged statements, and the vital-sign thresholds and

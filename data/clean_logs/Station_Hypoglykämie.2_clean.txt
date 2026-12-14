@@ -1,0 +1,132 @@
+Modul: Station
+Patient: Hypoglykämie (Stufe 1)
+Datum: 09.11.2026
+Start: 09:36:32
+Ende: 09:52:47
+Dauer: 16:15
+Entscheidung: Auf Station belassen
+NPC Team: -
+
+Aktion Log:
+09:38:34 | 2:02 | Hendrik | Atmung prüfen | Start |
+09:38:44 | 2:12 | Hendrik | Atmung prüfen | Stop |
+09:39:09 | 2:37 | Hendrik | NPC beauftragen | Start | NPC rufen: Pflege (Sascha)
+09:39:11 | 2:39 | Hendrik | NPC beauftragen | Start | NPC rufen: Pflege (Kim)
+09:40:26 | 3:54 | Hendrik | NPC beauftragen | Start | Sascha -> Hole Gegenstand | Thermometer, Stethoskop, Ultraschall, Monitor, Infusionsmaterial
+09:40:26 | 3:54 | Sascha | Hole Gegenstand | Start | Thermometer, Stethoskop, Ultraschall, Monitor, Infusionsmaterial
+09:40:47 | 4:15 | Hendrik | NPC beauftragen | Start | Kim -> Temperatur messen |
+09:40:47 | 4:15 | Kim | Temperatur messen | Start |
+09:40:47 | 4:15 | Kim | Temperatur messen | Abbrechen | Thermometer nicht verfügbar
+09:41:02 | 4:30 | Hendrik | Palpation | Start | Abdomen
+09:41:04 | 4:32 | Sascha | Hole Gegenstand | Stop |
+09:41:05 | 4:33 | Hendrik | Palpation | Stop | weich
+09:41:14 | 4:42 | Hendrik | Puls messen | Start | Radialis
+09:41:24 | 4:52 | Hendrik | Puls messen | Stop | Puls deutlich tastbar
+09:41:28 | 4:56 | Hendrik | ReCap | Start | Rechts
+09:41:30 | 4:58 | Hendrik | ReCap | Stop | Normal
+09:41:38 | 5:06 | Hendrik | Palpation | Start | Thorax
+09:41:41 | 5:09 | Hendrik | Palpation | Stop | stabil
+09:41:58 | 5:26 | Hendrik | GCS | Start |
+09:42:01 | 5:29 | Hendrik | GCS | Stop | GCS 10
+09:42:29 | 5:57 | Hendrik | NPC beauftragen | Start | Sascha -> Temperatur messen |
+09:42:30 | 5:58 | Sascha | Temperatur messen | Start |
+09:42:34 | 6:02 | Hendrik | Temperatur messen | Start | 37,1°C
+09:42:35 | 6:02 | Sascha | Temperatur messen | Stop | 37,1°C
+09:42:38 | 6:06 | Hendrik | NPC beauftragen | Start | Kim -> Pulsoxymetrie | Anlage Links
+09:42:38 | 6:06 | Kim | Pulsoxymetrie | Start | Anlage Links
+09:42:43 | 6:11 | Kim | Pulsoxymetrie | Stop |
+09:42:59 | 6:27 | Hendrik | NPC beauftragen | Start | Sascha -> Temperatur messen |
+09:42:59 | 6:27 | Sascha | Temperatur messen | Start |
+09:43:04 | 6:32 | Hendrik | Temperatur messen | Start | 37,1°C
+09:43:04 | 6:32 | Sascha | Temperatur messen | Stop | 37,1°C
+09:43:22 | 6:50 | Hendrik | Auskultation | Start | Thorax links
+09:43:25 | 6:53 | Hendrik | Auskultation | Start | Thorax links
+09:43:29 | 6:57 | Hendrik | Auskultation | Start | Thorax rechts
+09:43:32 | 7:00 | Hendrik | Auskultation | Start | a4
+09:43:36 | 7:04 | Hendrik | Auskultation | Start | Abdomen
+09:43:47 | 7:15 | Hendrik | NPC beauftragen | Start | Sascha -> EKG 3-Kanal | Anlage 3-Kanal
+09:43:48 | 7:15 | Sascha | EKG 3-Kanal | Start | Anlage 3-Kanal
+09:43:49 | 7:17 | Sascha | EKG 3-Kanal | Abbrechen |
+09:43:56 | 7:24 | Hendrik | NPC beauftragen | Start | Kim -> Blutdruckmanschette | Anlage rechts
+09:43:56 | 7:24 | Kim | Blutdruckmanschette | Start | Anlage rechts
+09:44:02 | 7:30 | Kim | Blutdruckmanschette | Stop |
+09:44:27 | 7:55 | Hendrik | Monitor anbauen | Start |
+09:44:31 | 7:59 | Hendrik | Monitor anbauen | Stop |
+09:44:51 | 8:19 | Hendrik | Patient entkleiden | Start |
+09:44:54 | 8:22 | Hendrik | Patient entkleiden | Stop |
+09:45:14 | 8:42 | Hendrik | Ultraschall | Start | Parasternaler Längsschnitt
+09:45:22 | 8:49 | Hendrik | Ultraschall | Start | Parasternaler Längsschnitt
+09:45:27 | 8:55 | Hendrik | Ultraschall | Start | Oberbauch nach kranial
+09:45:35 | 9:03 | Hendrik | Ultraschall | Start | rechtsseitiger Flankenschnitt
+09:45:41 | 9:09 | Hendrik | Ultraschall | Start | suprapubischer Längs-Querschnitt
+09:47:19 | 10:47 | Hendrik | NPC beauftragen | Start | Kim -> GCS |
+09:47:27 | 10:55 | Hendrik | GCS | Start |
+09:47:30 | 10:58 | Hendrik | GCS | Stop | GCS 10
+09:47:39 | 11:06 | Hendrik | Neurologische Untersuchung | Start |
+09:47:42 | 11:09 | Hendrik | Neurologische Untersuchung | Stop | Keine Anzeichen für eine Fazialisparese,
+Arme können gehoben werden, Sprache normal
+09:48:03 | 11:31 | Hendrik | NPC beauftragen | Start | Kim -> Blutzucker messen |
+09:48:04 | 11:32 | Kim | Blutzucker messen | Start |
+09:48:04 | 11:32 | Kim | Blutzucker messen | Abbrechen | BZ Gerät nicht verfügbar
+09:48:10 | 11:38 | Hendrik | NPC beauftragen | Start | Kim -> Hole Gegenstand | BZ Gerät
+09:48:11 | 11:38 | Kim | Hole Gegenstand | Start | BZ Gerät
+09:48:36 | 12:04 | Hendrik | NPC beauftragen | Start | Sascha -> EKG 3-Kanal | Anlage 3-Kanal
+09:48:37 | 12:05 | Sascha | EKG 3-Kanal | Start | Anlage 3-Kanal
+09:48:41 | 12:09 | Sascha | EKG 3-Kanal | Stop |
+09:48:50 | 12:18 | Kim | Hole Gegenstand | Stop |
+09:49:08 | 12:36 | Hendrik | NPC beauftragen | Start | Kim -> Blutzucker messen |
+09:49:09 | 12:37 | Kim | Blutzucker messen | Start |
+09:49:15 | 12:42 | Kim | Blutzucker messen | Stop | 18 mg/dL
+09:49:27 | 12:55 | Hendrik | NPC beauftragen | Start | Kim -> Gabe Traubenzucker/Saft |
+09:49:28 | 12:56 | Kim | Gabe Traubenzucker/Saft | Start |
+09:49:30 | 12:58 | Kim | Gabe Traubenzucker/Saft | Abbrechen | Kein Zucker gefunden
+09:49:59 | 13:27 | Hendrik | NPC beauftragen | Start | Kim -> Hole Gegenstand | Saft, Fruchtzucker, Stationsmedikamente
+09:49:59 | 13:27 | Kim | Hole Gegenstand | Start | Saft, Fruchtzucker, Stationsmedikamente
+09:50:38 | 14:06 | Kim | Hole Gegenstand | Stop |
+09:50:49 | 14:17 | Hendrik | NPC beauftragen | Start | Kim -> Gabe Traubenzucker/Saft |
+09:50:49 | 14:17 | Kim | Gabe Traubenzucker/Saft | Start |
+09:50:54 | 14:22 | Kim | Gabe Traubenzucker/Saft | Stop |
+
+Vital Log:
+Uhrzeit | Zeit | GCS | HR | RR | OXY | MEAN | SYS | DIA
+09:37:19 | 0:47 | 12 | 110 | 12 | 97 | 91 | 110 | 71
+09:37:49 | 1:17 | 11 | 110 | 12 | 97 | 91 | 110 | 71
+09:38:19 | 1:47 | 11 | 110 | 12 | 97 | 91 | 110 | 71
+09:38:49 | 2:17 | 11 | 110 | 12 | 97 | 91 | 110 | 71
+09:39:19 | 2:47 | 10 | 110 | 12 | 97 | 91 | 110 | 71
+09:39:49 | 3:17 | 10 | 110 | 12 | 97 | 91 | 110 | 71
+09:40:19 | 3:47 | 10 | 110 | 12 | 97 | 91 | 110 | 71
+09:40:49 | 4:17 | 10 | 110 | 12 | 97 | 91 | 110 | 70
+09:41:19 | 4:47 | 10 | 109 | 12 | 97 | 91 | 111 | 71
+09:41:49 | 5:17 | 10 | 109 | 12 | 97 | 91 | 111 | 71
+09:42:19 | 5:47 | 10 | 109 | 12 | 97 | 91 | 111 | 71
+09:42:49 | 6:17 | 10 | 109 | 12 | 97 | 91 | 111 | 71
+09:43:19 | 6:47 | 10 | 109 | 12 | 97 | 91 | 111 | 71
+09:43:49 | 7:17 | 10 | 109 | 12 | 97 | 92 | 111 | 71
+09:44:19 | 7:47 | 10 | 109 | 12 | 97 | 92 | 111 | 71
+09:44:49 | 8:17 | 10 | 109 | 12 | 97 | 91 | 111 | 71
+09:45:19 | 8:47 | 10 | 109 | 12 | 97 | 91 | 110 | 69
+09:45:49 | 9:17 | 10 | 109 | 12 | 97 | 92 | 112 | 71
+09:46:19 | 9:47 | 10 | 109 | 12 | 97 | 90 | 110 | 69
+09:46:49 | 10:17 | 10 | 109 | 12 | 98 | 91 | 110 | 70
+09:47:19 | 10:47 | 10 | 109 | 12 | 97 | 92 | 112 | 71
+09:47:49 | 11:17 | 10 | 109 | 12 | 97 | 91 | 111 | 70
+09:48:19 | 11:47 | 10 | 109 | 12 | 97 | 91 | 111 | 70
+09:48:49 | 12:17 | 10 | 109 | 12 | 98 | 91 | 111 | 70
+09:49:19 | 12:47 | 10 | 109 | 12 | 98 | 91 | 111 | 70
+09:49:49 | 13:17 | 10 | 109 | 12 | 97 | 91 | 111 | 70
+09:50:19 | 13:47 | 10 | 109 | 12 | 97 | 91 | 111 | 70
+09:50:49 | 14:17 | 10 | 109 | 12 | 97 | 91 | 111 | 70
+09:51:19 | 14:47 | 10 | 108 | 12 | 98 | 91 | 111 | 70
+09:51:49 | 15:17 | 10 | 108 | 13 | 98 | 91 | 111 | 70
+09:52:19 | 15:47 | 10 | 108 | 12 | 97 | 91 | 111 | 70
+
+Patient Talk Log:
+09:37:55 | 1:23 | Mir ist so kalt.
+09:39:35 | 3:03 | Wer sind Sie?
+09:41:54 | 5:22 | Ich habe so einen Hunger.
+09:44:21 | 7:49 | Wer sind Sie?
+09:46:03 | 9:30 | Wo bin ich?
+09:48:15 | 11:43 | Haben Sie schon wieder Dienst?
+09:50:26 | 13:54 | Ich fühle mich so fürchterlich schwach.
+09:52:41 | 16:09 | Wo bin ich?

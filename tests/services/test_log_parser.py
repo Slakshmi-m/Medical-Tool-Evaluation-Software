@@ -6,6 +6,7 @@ import unittest
 
 from app.services.log_parser import (
     _disambiguate_generic_action,
+    decision_event,
     detect_scenario_id,
     normalize_action,
     parse_action_log,
@@ -334,6 +335,79 @@ class TestParsePatientTalkLog(unittest.TestCase):
         )
         entries = parse_patient_talk_log(text)
         self.assertEqual(len(entries), 1)
+
+
+class TestCancelledActions(unittest.TestCase):
+    """A Start the game stopped ("Abbrechen") did not happen (Becker)."""
+
+    def test_start_followed_by_abbrechen_is_cancelled(self):
+        text = "\n".join(
+            [
+                "11:00:00 | 0:10 | Diane | Sauerstoff geben | Start | 10 l/min",
+                "11:00:02 | 0:12 | Diane | Sauerstoff geben | Abbrechen | Gegenstand nicht vorhanden",
+                "11:00:30 | 0:40 | Diane | Sauerstoff geben | Start | 10 l/min",
+            ]
+        )
+        events = parse_action_log(text)
+        self.assertTrue(events[0]["cancelled"])
+        self.assertEqual(events[0]["cancel_reason"], "Gegenstand nicht vorhanden")
+        self.assertNotIn("cancelled", events[2])
+
+    def test_start_followed_by_stop_is_not_cancelled(self):
+        text = "\n".join(
+            [
+                "11:00:00 | 0:10 | Diane | Puls messen | Start |",
+                "11:00:05 | 0:15 | Diane | Puls messen | Stop | 90",
+            ]
+        )
+        self.assertNotIn("cancelled", parse_action_log(text)[0])
+
+    def test_cancelled_npc_line_also_cancels_the_order(self):
+        text = "\n".join(
+            [
+                "11:00:00 | 0:10 | Diane | NPC beauftragen | Start | Kim -> Gabe Traubenzucker/Saft |",
+                "11:00:01 | 0:10 | Kim | Gabe Traubenzucker/Saft | Start |",
+                "11:00:03 | 0:12 | Kim | Gabe Traubenzucker/Saft | Abbrechen | Kein Zucker gefunden",
+            ]
+        )
+        order, npc, _ = parse_action_log(text)
+        self.assertTrue(npc["cancelled"])
+        self.assertTrue(order["cancelled"])
+        self.assertEqual(order["cancel_reason"], "Kein Zucker gefunden")
+
+
+class TestAuscultationSites(unittest.TestCase):
+    def test_lung_heart_and_abdomen_are_told_apart(self):
+        for detail, code in (
+            ("Lunge beidseits belüftet", "auscultation"),
+            ("Herz rhythmisch", "heart_auscultation"),
+            ("Abdomen Darmgeräusche", "abdomen_auscultation"),
+        ):
+            with self.subTest(detail=detail):
+                text = f"11:00:00 | 0:10 | Diane | Auskultation | Start | {detail}"
+                self.assertEqual(parse_action_log(text)[0]["action"], code)
+
+
+class TestDecisionEvent(unittest.TestCase):
+    EVENTS = [{"time_s": 30, "actor": "Leonid"}, {"time_s": 400, "actor": "Kim"}]
+
+    def test_decision_at_the_end_of_the_session(self):
+        e = decision_event({"Entscheidung": "OP", "Dauer": "8:00"}, self.EVENTS)
+        self.assertEqual(
+            (e["time_s"], e["actor"], e["action"], e["status"], e["detail"]),
+            (480, "Leonid", "decision", "start", "OP"),
+        )
+
+    def test_never_before_the_last_action(self):
+        e = decision_event({"Entscheidung": "OP", "Dauer": "5:00"}, self.EVENTS)
+        self.assertEqual(e["time_s"], 400)
+        e = decision_event({"Entscheidung": "OP"}, self.EVENTS)
+        self.assertEqual(e["time_s"], 400)
+
+    def test_no_decision_no_line(self):
+        self.assertIsNone(decision_event({}, self.EVENTS))
+        self.assertIsNone(decision_event({"Entscheidung": "-"}, self.EVENTS))
+        self.assertIsNone(decision_event({"Entscheidung": "OP"}, []))
 
 
 if __name__ == "__main__":
