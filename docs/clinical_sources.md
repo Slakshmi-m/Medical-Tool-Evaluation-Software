@@ -5,7 +5,9 @@ a source (PROJECT_OVERVIEW §0). The primary source is the meeting with
 Dr. Adams on **21 Sep 2026**, whose raw auto-transcription is a noisy 47 KB text
 file with no speaker labels. That file lives in Sciebo, not in this repo. This
 document keeps the part that matters: **the verbatim quotes that back each
-rule**, so a rule can be checked without reading the transcript.
+rule**, so a rule can be checked without reading the transcript. Since
+14 Dec 2026 there is a second annotator, Amelie Becker: her written comments
+and the rules taken from them are in their own section near the end.
 
 **How to read it.** Quotes are copied verbatim from the auto-transcription,
 including its errors and repetitions; only obvious filler ("um", "uh", stutter
@@ -391,6 +393,155 @@ synthetic data and on that log with circulation added back
 (`tests/controllers/test_post_rosc_end_to_end.py`).
 
 ---
+
+## Amelie Becker's annotations (14 Dec 2026) — a second annotator
+
+**Source.** E-mail of 14 Dec 2026 to the case-study group, Dr. Adams in CC,
+with five logs she annotated in red (Blutung, Hypoglykämie ×2,
+Lungenarterienembolie ×2, played 9/10 Nov). Her role at the Uni Köln is not
+stated in the mail. The PDFs and the mail are in Sciebo; her 94 comments are in
+`data/clean_logs/annotations_becker.csv`, verbatim, and the quotes below come
+from there. Unlike the meeting transcript these are **written** comments, so
+they are quoted as written (one PDF line-break artefact: "hättegeholt").
+
+**Confidence.** Her comments are direct statements and the tool encodes them as
+**Direct** where Dr. Adams says the same or does not contradict her, and as a
+**hypothesis** where only she says it. Where the two disagree, it is noted.
+
+Guidelines she points to in the mail (AWMF register):
+
+- S3-Leitlinie *Sauerstoff in der Akuttherapie beim Erwachsenen* (020-021,
+  2021, listed by AWMF as expired) — the SpO₂ target **92–96 %** for adults
+  without a risk of hypercapnia, which she cites in four comments
+- S2k-Leitlinie *Diagnostik und Therapie der Venenthrombose und Lungenembolie*
+  (065-002, 2023) — point-of-care echocardiography in the unstable PE
+- S3-Leitlinie *Therapie des Typ-1-Diabetes* (057-013, 2023)
+
+### B1 — ABCDE order by phase; "vertretbar" for pulse and ReCap → R2
+
+Every early C/D/E action is commented against the **B assessment as a whole**,
+not against the previous action:
+
+> "Falsche Reihenfolge: „Blutdruckmanschette“ ist C-Maßnahme und erfolgte hier
+> vor Beendigung des B-Assessment" (Blutung, 3:12)
+
+> "Falsche Reihenfolge: „Palpation Abdomen“ ist C-Maßnahme und erfolgte hier vor
+> Beendigung des B-Assessment (zuvor sollte z.B. Palpation des Thorax,
+> Auskultation oder Pulsoxymetrie erfolgen)" (Hypoglykämie 2, 4:30)
+
+That sentence also names what the B assessment is: thorax palpation,
+auscultation, pulse oximetry (`B_ASSESSMENT`). A C exam that only comes after D
+is wrong too:
+
+> "Falsche Reihenfolge: „EKG 3-Kanal“ ist C-Maßnahme und erfolgte hier zu spät,
+> d.h. erst im D-Assessment" (Hypoglykämie 2, 12:04)
+
+Pulse and ReCap before B is finished: wrong in principle, acceptable here —
+
+> "Falsche Reihenfolge: „Puls messen“ ist C-Maßnahme und erfolgte hier vor
+> Beendigung des B-Assessment (in diesem Fall vertretbar, da weitere Gegenstände
+> für das B-Assessment fehlten – zum Beispiel Stethoskop, Pulsoxymetrie -, jedoch
+> wurde noch kein NPC mit dem Holen der Gegenstände beauftragt)" (Blutung, 1:23)
+
+Dr. Adams on the same situation: *"Korrekt (kann entweder direkt am anfang oder
+unter C des ABCDE-Schemas erfolgen)"* (Gesund). Both accept it, so the tool shows a
+note without points (`ALLOWED_AT_START`). Her reason ("weil Gegenstände fehlten")
+cannot be read from a log, so the tool accepts pulse and ReCap at the start in
+general. She also counts heart and abdominal auscultation as C:
+
+> "Falsche Reihenfolge: „Auskultation Herz“ sollte als C-Maßnahme erst nach
+> abgeschlossenem B-Assessment erfolgen" (Hypoglykämie 1, 3:44)
+
+### B2 — A cancelled action did not happen
+
+> "Falsch: Gegenstand hättegeholt werden müssen, um die Maßnahme zeitnah
+> durchzuführen" (Lungenarterienembolie 2, 3:44, on "Sauerstoffgabe | Abbrechen")
+
+> "Falsch: Sauerstoffgabe war in diesem Fall klar indiziert bei spO2 von 82% […]
+> → Sauerstoffmaske war nicht vorhanden und wurde im weiteren Verlauf nicht
+> geholt" (Lungenarterienembolie 1, 2:29)
+
+**Direct.** Encoded: a Start the game cancels ("Abbrechen") counts as not done
+(`cancelled` in the parser); a cancelled action never repeated is shown without
+points, and what it means for the patient is judged by the rule it belongs to
+(e.g. oxygen not given → R8).
+
+### B3 — Hypoglycaemia: route by consciousness, the right infusion, recheck → R12, R13
+
+Oral glucose is wrong **because the patient is not awake**, not per se:
+
+> "CAVE: Pat. mit quantitativer Bewusstseinsstörung (→ mögliche Schluckstörung,
+> Fehlen von Schutzreflexen) und kritisch niedrigem Blutzucker → in diesem Fall
+> ist eher eine intravenöse Glukose-Gabe indiziert mit Glukose-haltigen
+> Infusionslösungen (z.B. G20% oder G40%)" (Hypoglykämie 2, 12:55)
+
+> "(alternativ zur oralen Glukosegabe bei wachen, schluckfähigen Pat.)"
+> (Hypoglykämie 2, 14:22)
+
+Dr. Adams, Hypoglykämie Test 1: *"jetzt bei GCS 15 kann auch die orale Gabe
+verwendet werden"*.
+Encoded: oral glucose is INCORRECT only below GCS 15 (`wrong_route_below_gcs`),
+once per session. Her wording is hedged ("eher"), his R12 quote is not; the GCS
+cut-off at 15 is the team's reading of both.
+
+An infusion without glucose first is the wrong solution:
+
+> "Falsche Infusionslösung ausgewählt: korrekt wäre in diesem Fall G20%- oder
+> G40%-Infusionslösung" (Hypoglykämie 1, 6:00)
+
+> "Falsch: „Infusion“ vor kausaler Therapie der Hypoglykämie" (Hypoglykämie 1, 6:03)
+
+**Direct** → `rule_infusion_before_glucose`. The BZ recheck (R13, so far only
+**Assent**) is now also written down by her:
+
+> "Fehlend: erneute Blutzuckermessungen zur Kontrolle eines möglichen
+> Therapieerfolgs nach Glukosegabe" (Hypoglykämie 2, 14:22)
+
+→ `rule_bz_recheck`.
+
+### B4 — The decision at the end
+
+> Blutung, "Entscheidung: OP": "korrekte Entscheidung"
+
+> Lungenarterienembolie 1, "Entscheidung: Übergabe Arzt": "Falsche Entscheidung:
+> bei dringendem V.a. Lungenarterienembolie muss hier notfallmäßig eine
+> CT-Angiographie durchgeführt werden und sollte nicht verzögert werden"
+
+> Hypoglykämie 1, "Entscheidung: Auf Station belassen": "Korrekte Entscheidung,
+> da Hypoglykämie behoben ist und Pat. wieder GCS 15 hat"
+
+> Hypoglykämie 2, same decision: "Falsche Entscheidung: Pat. mit persistierender
+> quantitativer Bewusstseinsstörung (GCS < 15) muss überwacht werden → darf nicht
+> auf Normalstation belassen werden"
+
+**Direct.** Dr. Adams marked "CT-Angiographie" "korrekt" in both of his PE logs; the NBA
+target flow ends in a re-operation for the bleeding. Encoded per scenario
+(`decision_check`): bleeding — OP is right, anything else wrong; PE — CT
+angiography right, anything else wrong; hypoglycaemia — "Auf Station belassen"
+right only at a last GCS of 15, other decisions not judged (she does not say
+which other one would be right; Dr. Adams left "Intensivstation" uncommented
+twice).
+
+### B5 — Blood draw and BGA before the infusion
+
+> "Falsche Reihenfolge: Blutentnahme & BGA so früh wie möglich nach pVK-Anlage
+> und vor Infusionsbeginn (CAVE: Verdünnungseffekte mit Verfälschung von
+> Parametern)" (Blutung, 6:24)
+
+**Hypothesis as a rule:** Dr. Adams marked a BGA after the infusion "Sehr wichtig
+bei Luftnot, korrekt entscheidung" (Lungenembolie). So it is only a note
+(MISORDERED, 5 points once) — `BLOOD_DRAW_BEFORE_INFUSION`.
+
+### Not encoded (yet)
+
+| Her comment | Why not |
+|---|---|
+| "Fehlend: Messung von Herzenzymen inklusive Troponin sowie D-Dimere" (LAE 1) | The log does not say which values were ordered with a blood draw in a form the tool can rely on |
+| "Fehlend: transthorakale (point-of-care) Echokardiographie" (LAE 2), S2k guideline | Absence of an action that the game may not offer; needs a scenario-level "expected actions" list |
+| "Fehlend: Einleitung einer Transfusion nach vorherigem Bedside-Test" (Blutung) | Same: an expected action, conditional on the ultrasound finding |
+| "Falsch / Falsche Reihenfolge: fehlende Indikation für Abdomen-/FAST-Sonographie" (Hypo 2, LAE 1) | Ultrasound is low-value in the bleeding config only; in other scenarios it would need its own decision |
+| SpO₂ target 92–96 % (S3 guideline) vs. the tool's thresholds (< 94 / < 90) | A threshold change affects every scenario: C7, for Dr. Adams |
+| "Fehlend: D-Assessment (mindestens GCS-Bestimmung)" (LAE 2) | Supports Q-N23 (a step never examined), no deduction until decided |
 
 ## Team working assumptions from the same meeting
 

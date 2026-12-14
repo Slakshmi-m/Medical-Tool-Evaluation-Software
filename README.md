@@ -43,13 +43,13 @@ app/
     docx_report.py                evaluation result -> .docx report (python-docx)
   templates/
     index.html                    the frontend: upload form, summary panel, annotated table
-tests/                          424 tests, mirroring app/ (see "Running the tests" below)
+tests/                          464 tests, mirroring app/ (see "Running the tests" below)
 
 PROJECT_OVERVIEW.md           the project: data, clinical rules, open questions
 docs/                         the clinical reference the rules are built on
-data/clean_logs/              test inputs + annotations.csv (ground truth)
+data/clean_logs/              test inputs + ground truth (annotations.csv: Dr. Adams, annotations_becker.csv: Amelie Becker)
 tools/exe_build/              packs the app into an .exe for the UKK computers
-tools/validation/             compares the tool's verdicts with Dr. Adams' annotations
+tools/validation/             compares the tool's verdicts with an annotator's comments
 report/                       the LaTeX project report
 ```
 
@@ -65,7 +65,9 @@ export, or raw Action Log text** - plus a scenario type (auto-detected from
 the file's header when you upload a PDF, DOCX or TXT), and returns:
 - **`annotated_log`** — every logged action, each with a `feedback` string:
   `"korrekt"` if nothing was flagged, or the specific issue if it was
-  (misordered, delayed, incorrect, unnecessary, or omitted)
+  (misordered, delayed, incorrect, unnecessary, or omitted). The decision
+  from the header ("Entscheidung: …") is added as the last row and judged
+  where the scenario says which decision is right
 - **`annotated_log_text`** — the same thing rendered back into the
   original `<time> | <actor> | <action> | <status> | <detail><feedback>`
   line format, so it can be read side by side against a real instructor
@@ -75,10 +77,11 @@ the file's header when you upload a PDF, DOCX or TXT), and returns:
   `UNNECESSARY_OR_LOW_PRIORITY` (all three: "korrekt" with a note),
   `INCORRECT`, `INSUFFICIENT`, `WRONG_DOSE`, `OMISSION`)
 - **`unmapped_actions`** — any action the scenario config doesn't recognize
-  yet (currently empty for all 14 logs in `data/clean_logs/`)
+  yet (currently empty for all 19 logs in `data/clean_logs/`)
 - **`score`** — `total` out of `max` (100), and per group (`A`–`E`,
   `resuscitation`, `other`) the points `deducted` and the `findings`
-  counted. Every finding carries its `group` and the `points` it cost, every
+  counted. Every finding carries its `group` and the `points` it cost (0 for
+  a note marked `no_deduction`, and the ABCDE order costs at most 15), every
   row of the annotated log its ABCDE `step`. `overall_score` repeats the
   total for older callers. Dr. Adams decided on 7 Dec 2026 to keep the
   score; the points per finding code are a team proposal he did not object
@@ -193,7 +196,7 @@ screen. Both fields are optional:
 python -m unittest discover -s tests -v
 ```
 
-424 tests across every file in `app/`, organized to mirror it exactly:
+464 tests across every file in `app/`, organized to mirror it exactly:
 
 ```
 tests/

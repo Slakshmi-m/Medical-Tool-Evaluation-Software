@@ -32,7 +32,7 @@ ORDERED_ASSESSMENTS = {
 # follows a finding later is right, not late.
 ORDERED_TREATMENTS = {"iv_placement", "infusion"}
 # Pulse and capillary refill may come at the very start: only a note, no points.
-# Adams: "Korrekt (kann entweder direkt am anfang oder unter C des ABCDE-Schemas)";
+# Adams: "Korrekt (kann entweder direkt am anfang oder unter C des ABCDE-Schemas erfolgen)";
 # Becker, in all five logs: "in diesem Fall vertretbar".
 ALLOWED_AT_START = {"pulse_check", "recap"}
 
