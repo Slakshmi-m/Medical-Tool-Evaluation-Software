@@ -1,0 +1,108 @@
+Modul: Station
+Patient: Blutung (Stufe 3)
+Datum: 10.11.2026
+Start: 13:44:34
+Ende: 13:52:34
+Dauer: 8:00
+Entscheidung: OP
+NPC Team: -
+
+Aktion Log:
+13:45:26 | 0:52 | Leonid | Atmung prüfen | Start |
+13:45:36 | 1:02 | Leonid | Atmung prüfen | Stop |
+13:45:40 | 1:05 | Leonid | Palpation | Start | Thorax
+13:45:43 | 1:08 | Leonid | Palpation | Stop | stabil
+13:45:48 | 1:13 | Leonid | Puls messen | Start | Radialis
+13:45:58 | 1:23 | Leonid | Puls messen | Stop | Puls schwach
+13:46:01 | 1:27 | Leonid | ReCap | Start | Rechts
+13:46:06 | 1:31 | Leonid | ReCap | Stop | Langsam
+13:46:12 | 1:38 | Leonid | NPC beauftragen | Start | Kim -> Patient entkleiden |
+13:46:12 | 1:38 | Kim | Patient entkleiden | Start |
+13:46:15 | 1:41 | Kim | Patient entkleiden | Abbrechen | Patient weigert sich
+13:46:32 | 1:57 | Leonid | NPC beauftragen | Start | Kim -> Hole Gegenstand | Stethoskop, EKG, Ultraschall, Monitor, Infusionsmaterial
+13:46:32 | 1:58 | Kim | Hole Gegenstand | Start | Stethoskop, EKG, Ultraschall, Monitor, Infusionsmaterial
+13:46:37 | 2:03 | Leonid | NPC beauftragen | Start | Sascha -> Patient entkleiden |
+13:46:38 | 2:04 | Sascha | Patient entkleiden | Start |
+13:46:42 | 2:08 | Sascha | Patient entkleiden | Abbrechen | Patient weigert sich
+13:46:54 | 2:20 | Leonid | Palpation | Start | Abdomen
+13:46:57 | 2:23 | Leonid | Palpation | Stop | weich
+13:47:10 | 2:35 | Leonid | Palpation | Start | Becken
+13:47:12 | 2:37 | Kim | Hole Gegenstand | Stop |
+13:47:13 | 2:38 | Leonid | Palpation | Stop | stabil
+13:47:17 | 2:43 | Leonid | Umlagern | Start |
+13:47:23 | 2:49 | Leonid | Umlagern | Abbrechen |
+13:47:33 | 2:58 | Leonid | Monitor anbauen | Start |
+13:47:37 | 3:02 | Leonid | Monitor anbauen | Stop |
+13:47:41 | 3:07 | Leonid | NPC beauftragen | Start | Sascha -> Blutdruckmanschette | Anlage links
+13:47:42 | 3:07 | Sascha | Blutdruckmanschette | Start | Anlage links
+13:47:46 | 3:12 | Sascha | Blutdruckmanschette | Stop |
+13:47:49 | 3:15 | Leonid | NPC beauftragen | Start | Kim -> Pulsoxymetrie | Anlage Rechts
+13:47:49 | 3:15 | Kim | Pulsoxymetrie | Start | Anlage Rechts
+13:47:54 | 3:19 | Kim | Pulsoxymetrie | Stop |
+13:48:18 | 3:43 | Leonid | Auskultation | Start | Thorax rechts
+13:48:23 | 3:48 | Leonid | Auskultation | Start | Thorax links
+13:48:27 | 3:53 | Leonid | Auskultation | Start | Herz
+13:48:29 | 3:55 | Leonid | Auskultation | Start | Abdomen
+13:48:38 | 4:04 | Leonid | Umlagern | Start |
+13:48:39 | 4:05 | Leonid | Umlagern | Info | Schocklagerung
+13:48:42 | 4:08 | Leonid | Umlagern | Stop |
+13:48:53 | 4:19 | Leonid | NPC beauftragen | Start | Sascha -> Infusion | (Gabe) Vollelektrolytlösung, 500ml
+13:48:54 | 4:20 | Sascha | Infusion | Start | (Gabe) Vollelektrolytlösung, 500ml
+13:48:54 | 4:20 | Sascha | Infusion | Abbrechen |
+13:48:59 | 4:24 | Leonid | NPC beauftragen | Start | Sascha -> Infusion | (Vorbereiten) Vollelektrolytlösung, 500ml
+13:48:59 | 4:25 | Sascha | Infusion | Start | (Vorbereiten) Vollelektrolytlösung, 500ml
+13:49:02 | 4:28 | Leonid | PVK | Start | Anlage rechts
+13:49:02 | 4:28 | Leonid | PVK | Abbrechen | PVK blockiert durch Kleidung
+13:49:05 | 4:30 | Sascha | Infusion | Stop |
+13:49:32 | 4:57 | Leonid | Patient entkleiden | Start |
+13:49:35 | 5:00 | Leonid | Patient entkleiden | Stop |
+13:49:38 | 5:04 | Leonid | PVK | Start | Anlage rechts
+13:49:52 | 5:17 | Leonid | PVK | Warning | Nicht auf Desinfektion gewartet
+13:49:57 | 5:22 | Leonid | PVK | Stop |
+13:50:05 | 5:31 | Leonid | NPC beauftragen | Start | Sascha -> Infusion | (Gabe) Vollelektrolytlösung, 500ml
+13:50:06 | 5:31 | Sascha | Infusion | Start | (Gabe) Vollelektrolytlösung, 500ml
+13:50:14 | 5:40 | Sascha | Infusion | Stop |
+13:50:18 | 5:44 | Leonid | Ultraschall | Start | Oberbauch nach kranial
+13:50:34 | 5:59 | Leonid | Ultraschall | Start | rechtsseitiger Flankenschnitt
+13:50:39 | 6:05 | Leonid | Ultraschall | Start | linksseitiger Flankenschnitt
+13:50:43 | 6:09 | Leonid | Ultraschall | Start | suprapubischer Längs-Querschnitt
+13:50:58 | 6:24 | Leonid | NPC beauftragen | Start | Sascha -> Blutentnahme | Serum, BGA, EDTA klein, EDTA groß, Citrat
+13:50:59 | 6:24 | Sascha | Blutentnahme | Start | Serum, BGA, EDTA klein, EDTA groß, Citrat
+13:51:04 | 6:30 | Sascha | Blutentnahme | Stop |
+13:51:07 | 6:32 | Leonid | PVK | Start | Anlage links
+13:51:23 | 6:48 | Leonid | PVK | Warning | Nicht auf Desinfektion gewartet
+13:51:27 | 6:52 | Leonid | PVK | Stop |
+13:51:34 | 7:00 | Leonid | NPC beauftragen | Start | Sascha -> Infusion | (Gabe) Vollelektrolytlösung, 500ml
+13:51:35 | 7:00 | Sascha | Infusion | Start | (Gabe) Vollelektrolytlösung, 500ml
+13:51:40 | 7:05 | Leonid | NPC beauftragen | Start | Kim -> BGA durchführen |
+13:51:40 | 7:06 | Kim | BGA durchführen | Start |
+13:51:42 | 7:08 | Sascha | Infusion | Stop |
+13:52:12 | 7:38 | Leonid | NPC beauftragen | Start | Sascha -> Hole Gegenstand | Stationsmedikamente
+13:52:12 | 7:38 | Sascha | Hole Gegenstand | Start | Stationsmedikamente
+13:52:18 | 7:44 | Kim | BGA durchführen | Stop |
+
+Vital Log:
+Uhrzeit | Zeit | GCS | HR | RR | OXY | MEAN | SYS | DIA
+13:45:09 | 0:34 | 12 | 87 | 26 | 93 | 82 | 94 | 67
+13:45:39 | 1:04 | 12 | 88 | 26 | 93 | 81 | 94 | 67
+13:46:09 | 1:34 | 12 | 90 | 26 | 93 | 81 | 93 | 68
+13:46:39 | 2:04 | 12 | 93 | 26 | 93 | 82 | 93 | 69
+13:47:09 | 2:34 | 12 | 96 | 26 | 92 | 82 | 93 | 69
+13:47:39 | 3:04 | 12 | 99 | 26 | 92 | 81 | 92 | 69
+13:48:09 | 3:34 | 12 | 102 | 26 | 92 | 81 | 91 | 69
+13:48:39 | 4:04 | 12 | 106 | 26 | 92 | 81 | 91 | 70
+13:49:09 | 4:34 | 11 | 109 | 27 | 92 | 80 | 90 | 70
+13:49:39 | 5:04 | 11 | 111 | 27 | 92 | 80 | 89 | 70
+13:50:09 | 5:34 | 11 | 113 | 27 | 92 | 80 | 88 | 70
+13:50:39 | 6:04 | 11 | 114 | 28 | 92 | 78 | 87 | 69
+13:51:09 | 6:34 | 11 | 109 | 29 | 92 | 75 | 84 | 66
+13:51:39 | 7:04 | 11 | 106 | 29 | 93 | 72 | 80 | 63
+13:52:09 | 7:34 | 10 | 106 | 29 | 93 | 68 | 77 | 59
+
+Patient Talk Log:
+13:45:20 | 0:46 | Ich fühle mich so schwach.
+13:46:14 | 1:40 | Ich möchte nicht entkleidet werden, hier sind zu viele Männer.
+13:46:41 | 2:07 | Nein, bitte!
+13:47:30 | 2:56 | Ich fühle mich so schwach.
+13:49:39 | 5:05 | Mein Herz rast und mir wird ganz schwindelig.
+13:51:29 | 6:54 | Alles fühlt sich plötzlich so weich an.

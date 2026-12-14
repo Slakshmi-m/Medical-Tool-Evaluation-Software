@@ -1,0 +1,65 @@
+Modul: Station
+Patient: Lungenarterienembolie (Stufe 2)
+Datum: 10.11.2026
+Start: 13:30:06
+Ende: 13:34:26
+Dauer: 4:20
+Entscheidung: Übergabe Arzt
+NPC Team: -
+
+Aktion Log:
+13:31:00 | 0:54 | Leonid | Atmung prüfen | Start |
+13:31:10 | 1:04 | Leonid | Atmung prüfen | Stop |
+13:31:20 | 1:14 | Leonid | Palpation | Start | Thorax
+13:31:23 | 1:17 | Leonid | Palpation | Stop | stabil
+13:31:46 | 1:40 | Leonid | NPC beauftragen | Start | Gabriel -> Hole Gegenstand | Stethoskop, EKG, Ultraschall, Monitor, Infusionsmaterial
+13:31:46 | 1:40 | Gabriel | Hole Gegenstand | Start | Stethoskop, EKG, Ultraschall, Monitor, Infusionsmaterial
+13:31:54 | 1:48 | Leonid | Puls messen | Start | Radialis
+13:32:04 | 1:58 | Leonid | Puls messen | Stop | Puls schwach
+13:32:15 | 2:09 | Leonid | NPC beauftragen | Start | Sascha -> Patient entkleiden |
+13:32:15 | 2:09 | Sascha | Patient entkleiden | Start |
+13:32:20 | 2:13 | Leonid | ReCap | Start | Rechts
+13:32:21 | 2:15 | Sascha | Patient entkleiden | Stop |
+13:32:25 | 2:18 | Leonid | ReCap | Stop | Langsam
+13:32:26 | 2:19 | Gabriel | Hole Gegenstand | Stop |
+13:32:30 | 2:24 | Leonid | Palpation | Start | Abdomen
+13:32:33 | 2:27 | Leonid | Palpation | Stop | weich
+13:32:38 | 2:32 | Leonid | Palpation | Start | Becken
+13:32:41 | 2:35 | Leonid | Palpation | Stop | stabil
+13:32:45 | 2:39 | Leonid | Palpation | Start | Langer Röhrenknochen rechts
+13:32:48 | 2:42 | Leonid | Palpation | Stop | stabil
+13:32:51 | 2:45 | Leonid | Palpation | Start | Langer Röhrenknochen links
+13:32:54 | 2:48 | Leonid | Palpation | Stop | stabil
+13:33:09 | 3:03 | Leonid | Monitor anbauen | Start |
+13:33:13 | 3:07 | Leonid | Monitor anbauen | Stop |
+13:33:18 | 3:12 | Leonid | NPC beauftragen | Start | Sascha -> Pulsoxymetrie | Anlage Links
+13:33:18 | 3:12 | Sascha | Pulsoxymetrie | Start | Anlage Links
+13:33:23 | 3:16 | Sascha | Pulsoxymetrie | Stop |
+13:33:24 | 3:18 | Leonid | NPC beauftragen | Start | Sascha -> Blutdruckmanschette | Anlage rechts
+13:33:25 | 3:18 | Sascha | Blutdruckmanschette | Start | Anlage rechts
+13:33:30 | 3:24 | Sascha | Blutdruckmanschette | Stop |
+13:33:35 | 3:29 | Leonid | Umlagern | Start |
+13:33:37 | 3:31 | Leonid | Umlagern | Info | Oberkörperhochlagerung
+13:33:40 | 3:34 | Leonid | Umlagern | Stop |
+13:33:49 | 3:42 | Leonid | NPC beauftragen | Start | Gabriel -> Sauerstoffgabe | Anlage Sauerstoffmaske
+13:33:49 | 3:43 | Gabriel | Sauerstoffgabe | Start | Anlage Sauerstoffmaske
+13:33:51 | 3:44 | Gabriel | Sauerstoffgabe | Abbrechen | Gegenstand nicht vorhanden
+13:33:57 | 3:50 | Leonid | Auskultation | Start | Thorax rechts
+13:34:02 | 3:56 | Leonid | Auskultation | Start | Thorax links
+13:34:07 | 4:01 | Leonid | Auskultation | Start | Herz
+13:34:11 | 4:04 | Leonid | Auskultation | Start | Abdomen
+
+Vital Log:
+Uhrzeit | Zeit | GCS | HR | RR | OXY | MEAN | SYS | DIA
+13:30:41 | 0:35 | 15 | 152 | 29 | 82 | 76 | 86 | 65
+13:31:11 | 1:05 | 15 | 150 | 30 | 83 | 76 | 86 | 65
+13:31:41 | 1:35 | 15 | 146 | 30 | 84 | 75 | 86 | 63
+13:32:11 | 2:05 | 15 | 143 | 30 | 85 | 76 | 88 | 64
+13:32:41 | 2:35 | 15 | 140 | 30 | 86 | 76 | 88 | 64
+13:33:11 | 3:05 | 15 | 140 | 30 | 87 | 76 | 88 | 64
+13:33:41 | 3:35 | 15 | 140 | 29 | 88 | 76 | 88 | 64
+13:34:11 | 4:05 | 15 | 140 | 29 | 89 | 76 | 88 | 64
+
+Patient Talk Log:
+13:30:52 | 0:46 | Gut, dass Sie da sind, ich habe unglaubliche Schmerzen.
+13:32:43 | 2:37 | Jetzt tun Sie doch endlich was!

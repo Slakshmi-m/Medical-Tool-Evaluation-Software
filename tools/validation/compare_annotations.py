@@ -1,17 +1,23 @@
-"""Compare the tool's verdicts with Dr. Adams' annotations, line by line.
+"""Compare the tool's verdicts with a clinician's annotations, line by line.
 
 This is the validation harness behind the evaluation section of the report
-(report/sections/06_evaluation.tex). For every comment in
-data/clean_logs/annotations.csv it looks up the tool's output on the same log
-line and prints the outcome table, the agreement metrics and the timing
-findings on lines without a comment.
+(report/sections/06_evaluation.tex). For every comment in the annotation CSV it
+looks up the tool's output on the same log line and prints the outcome table,
+the agreement metrics and the timing findings on lines without a comment.
 
-    python tools/validation/compare_annotations.py
+    python tools/validation/compare_annotations.py            # Dr. Adams
+    python tools/validation/compare_annotations.py --csv data/clean_logs/annotations_becker.csv
 
 Protocol (as described in the report):
 
 - A comment is "critical" if it contains one of CRITICAL_KEYWORDS, otherwise
   "non-critical". This is a rough keyword split, not a clinical judgement.
+- A comment is compared with the line the tool gives its verdict on. The tool
+  judges an action on its Start line, and an order to an NPC on the order line;
+  annotators often write the comment under the result (the Stop line) or under
+  the NPC's own line instead. Such a comment is moved to the Start or order line
+  of the same action. A comment on the "Entscheidung:" header line is compared
+  with the tool's decision row.
 - The tool's output on the commented line falls into one of five categories:
   flagged (any finding, including "korrekt" with a note), korrekt, no verdict
   (Stop lines and the NPC's execution line of an order), not evaluated
@@ -23,6 +29,7 @@ Protocol (as described in the report):
   action on another line within NEAR_MISS_WINDOW_S seconds.
 """
 
+import argparse
 import csv
 import math
 import re
@@ -61,6 +68,7 @@ EXPECTED_SCENARIO = {
     "Gesund": "healthy_l1",
     "Hypoglykämie": "hypoglycemia_l1",
     "Lungenembolie": "pe_l2",
+    "Lungenarterienembolie": "pe_l2",
     "Mediainfarkt": "stroke_l2",
     "Myokardinfarkt": "myocardial_infarction_l2",
     "Blutung": "hemorrhage_l3",
@@ -74,22 +82,59 @@ def is_critical(comment: str) -> bool:
 
 
 def find_row(log_line: str, annotated_log: list[dict]) -> dict | None:
-    """The annotated-log row of a commented line: same elapsed time, actor,
-    raw action and status. None if the line is not an action line."""
+    """The annotated-log row the tool judges a commented line on (see the
+    protocol above). None if the line is not an action line."""
+    if log_line.startswith("Entscheidung:"):
+        return next((r for r in annotated_log if r.get("action") == "decision"), None)
     m = LOG_LINE_RE.match(log_line)
     if not m:
         return None
     time_s = int(m[1]) * 60 + int(m[2])
     actor, action_raw, status = m[3].strip(), m[4].strip(), m[5].strip().lower()
-    for row in annotated_log:
-        if (
-            row.get("time_s") == time_s
-            and row.get("actor") == actor
-            and row.get("action_raw") == action_raw
-            and row.get("status") == status
-        ):
-            return row
-    return None
+    row = next(
+        (
+            r
+            for r in annotated_log
+            if r.get("time_s") == time_s
+            and r.get("actor") == actor
+            and r.get("action_raw") == action_raw
+            and r.get("status") == status
+        ),
+        None,
+    )
+    if row is not None and row.get("status") != "start":
+        row = _start_row(row, annotated_log) or row
+    if row is not None and "executes_order_at" in row:
+        row = _order_row(row, annotated_log) or row
+    return row
+
+
+def _start_row(row: dict, annotated_log: list[dict]) -> dict | None:
+    """The Start row a Stop / Abbrechen / Info row belongs to: the latest Start
+    of the same actor and action at or before it."""
+    starts = [
+        r
+        for r in annotated_log
+        if r.get("status") == "start"
+        and r.get("actor") == row["actor"]
+        and r.get("action_raw") == row["action_raw"]
+        and r["time_s"] <= row["time_s"]
+    ]
+    return starts[-1] if starts else None
+
+
+def _order_row(row: dict, annotated_log: list[dict]) -> dict | None:
+    """The order line ("Kim -> PVK") an NPC's own line carries out."""
+    return next(
+        (
+            r
+            for r in annotated_log
+            if r.get("time_s") == row["executes_order_at"]
+            and r.get("delegated_to") == row["actor"]
+            and (r.get("delegated_action_raw") or "").lower() == row["action_raw"].lower()
+        ),
+        None,
+    )
 
 
 def wilson(successes: int, n: int, z: float = 1.96) -> tuple[float, float]:
@@ -117,7 +162,16 @@ def evaluate_session(name: str) -> dict:
 
 
 def main() -> None:
-    with open(CLEAN_LOGS / "annotations.csv", encoding="utf-8-sig") as f:
+    sys.stdout.reconfigure(encoding="utf-8")
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "--csv",
+        type=Path,
+        default=CLEAN_LOGS / "annotations.csv",
+        help="annotation CSV (default: Dr. Adams' data/clean_logs/annotations.csv)",
+    )
+    args = parser.parse_args()
+    with open(args.csv, encoding="utf-8-sig") as f:
         comments = list(csv.DictReader(f, delimiter=";"))
     sessions = sorted({c["file"] for c in comments})
 
@@ -200,7 +254,7 @@ def main() -> None:
             delay = found[0]["params"].get("delay_s", "-")
             comment = row_comments[0][:50] if row_comments else "(no comment)"
             print(
-                f"  {name[17:47]:<30} {time_s // 60}:{time_s % 60:02d} {action:<10} {vitals:<9} "
+                f"  {name.removeprefix('UKK_VR_LogExport_')[:30]:<30} {time_s // 60}:{time_s % 60:02d} {action:<10} {vitals:<9} "
                 f"delay {delay!s:>4} s  {comment}"
             )
 
