@@ -211,7 +211,7 @@ Verbatim quotes in [`docs/clinical_sources.md`](docs/clinical_sources.md); read 
 | B2 A cancelled action ("Abbrechen") did not happen | Direct |
 | B3 Oral glucose wrong only while the patient is not awake (GCS < 15); an infusion without glucose first is wrong; recheck BZ after glucose (R13) | Direct; Dr. Adams: "bei GCS 15 kann auch die orale Gabe verwendet werden" |
 | B4 The decision: bleeding → OP, PE → CT angiography, hypoglycaemia → ward only at GCS 15 | Direct; Dr. Adams marked CT angiography "korrekt" twice |
-| B5 Blood draw / BGA before the infusion | Hypothesis: Dr. Adams marked a late BGA "korrekt", so only a note |
+| B5 Blood draw / BGA before the infusion | Hypothesis: Dr. Adams marked both late BGAs "korrekt", so only a note without points |
 
 **Additional rules visible in the annotations:** SpO₂ before BP cuff (B before C). Thorax palpation, abdomen palpation and ReCap belong in the **first** ABCDE pass. Ultrasound only after the physical exam. Ketamine, sufentanil and an adrenaline perfusor are wrong in the hemorrhage scenario. Wells/Genfer score is not needed in the hemorrhage scenario. In an unstable PE patient, O₂ flow should be > 12 L/min via mask. Shock positioning should come much earlier when circulation is weak and consciousness preserved.
 
@@ -271,13 +271,13 @@ Adams' 26-step gold-standard flow for post-operative hemorrhage on the ward, in 
   - `rule_low_bg_route` (critically low BZ → oral glucose wrong only below GCS 15, once; glucose as a drug or a glucose infusion is right), `rule_infusion_before_glucose`, `rule_bz_recheck` (R13) — since 14 Dec, B3
   - `rule_decision` (since 14 Dec, B4): the header's "Entscheidung" becomes the last log line and is judged where the scenario's `decision_check` says which decision is right
   - `rule_cancelled_not_repeated` (B2): a cancelled action never done afterwards is shown without points; cancelled starts never count as treatment and are not "korrekt"
-  - `BLOOD_DRAW_BEFORE_INFUSION` (special rule `must_precede_given`, B5): a note
+  - `BLOOD_DRAW_BEFORE_INFUSION` (special rule `must_precede_given`, B5): a note without points
   - `rule_oxygen_flow_adequacy` (**new, 25 Sep**): when the Vital Log has crossed into *critical* territory at or before an oxygen action, the parsed flow rate must exceed `OXYGEN_FLOW_THRESHOLD_LMIN = 12 L/min` — matches Dr. Adams' S6 annotation *"O₂ von Anfang an, > 12 L/min via Maske"*. Emits `INSUFFICIENT`. 📌 The 12 L/min threshold is a team assumption pulled from that single annotation.
   - From Dr. Adams' written comments (**29 Nov**, each quoted in `scenario_config.py`): myocardial infarction — no oxygen above SpO₂ 90 % (`rule_oxygen_indication`), aspirin at most 250 mg (`rule_max_dose`), 12-lead ECG after the basic monitoring and the neurological exam before aspirin (special rules); hypoglycaemia — a glucose solution below 10 % is too weak (`rule_glucose_infusion`). Left out because his own comments contradict each other: Q-N24.
 - **Orders to NPCs** (**29 Nov**): `NPC beauftragen | Kim -> PVK` is parsed as the ordered action (`delegated_to`, `delegated_detail`), so every rule judges it on the order line, where Dr. Adams writes his comment. The NPC's own line that follows it (`executes_order_at`) is left out of the rules and gets no verdict. Calling an NPC and "Antwort: Ja" stay `call_staff`.
 - **Reason codes:** `CORRECT_NO_ISSUE`, `CORRECT_BUT_MISORDERED`, `CORRECT_BUT_DELAYED`, `UNNECESSARY_OR_LOW_PRIORITY`, `INCORRECT`, `OMISSION`, `INSUFFICIENT` (re-introduced by the oxygen-flow rule).
 - **Frontend (`app/templates/index.html`):** single-page. New since 25 Sep: a **"Download PDF Report"** button that triggers `window.print()` with a print-only stylesheet (upload panel hidden, colored row backgrounds preserved, timestamp added). The summary stat grid now excludes patient-talk rows from action counts and has a separate **"not evaluated"** stat for stop/warning/cancel/unmapped rows.
-- **Tests:** 464 tests (14 Dec), all passing. CI runs them and `ruff check` on every PR; `ruff format --check` is report-only.
+- **Tests:** 465 tests (14 Dec), all passing. CI runs them and `ruff check` on every PR; `ruff format --check` is report-only.
 
 ### 7.2 Behaviour on the real data (Claude's test run, 24 Sep)
 
@@ -341,6 +341,10 @@ The tool finds about a third of what Dr. Adams criticises and writes "korrekt" o
 | | after | 0.41 | 0.44 | 0.62 | 0.04 |
 | Amelie Becker (94 comments, 5 sessions) | before | 0.26 | 0.71 | 0.82 | 0.10 |
 | | after | **0.79** | 0.74 | 0.54 | **0.38** |
+| Dr. Adams | after, points only | 0.24 | 0.61 | 0.89 | 0.14 |
+| Amelie Becker | after, points only | 0.38 | **0.85** | **0.89** | 0.24 |
+
+"Points only" (`--points-only`): a line counts as flagged only if a finding on it costs points. The old code gives the same figures both ways (it had no notes without points), so on what the score punishes the new code is at least as good for Dr. Adams and better on every measure for Becker; the drop in specificity above comes entirely from notes without points.
 
 ⚠ Both are **in-sample**: the new rules were derived from these very comments, so the figures are optimistic; only new annotated logs give an unbiased number. For Dr. Adams, 14 of the 30 lines the tool now flags against his "korrekt" are pulse/ReCap at the start, which he calls "korrekt" and Becker "falsche Reihenfolge … vertretbar" in the same situation — a disagreement between the annotators, shown as a note without points. Run Becker's set with `--csv data/clean_logs/annotations_becker.csv`.
 
@@ -393,7 +397,7 @@ Only points still affecting how the tool evaluates. Historical items resolved in
 | C8 | Catecholamines on the ward: NBA negative vs. annotations positive | Follow annotations |
 | C16 | "Entscheidung" field | **Resolved 14 Dec** by Becker's comments on all five decisions and Dr. Adams' "korrekt" on CT angiography: judged per scenario (B4, G14) |
 | C22 | Pulse/ReCap before B is finished: Becker "Falsche Reihenfolge … vertretbar", Dr. Adams "Korrekt" | Note without points (both accept it); ask which wording the feedback should use |
-| C23 | Blood draw / BGA after the infusion: Becker "Falsche Reihenfolge", Dr. Adams "korrekt" | Note (MISORDERED, 5 points once) — B5 |
+| C23 | Blood draw / BGA after the infusion: Becker "Falsche Reihenfolge", Dr. Adams "korrekt" | Note without points (MISORDERED, `no_deduction`) — B5 |
 | C17 | Output language: policy German, tool mixed DE/EN | Fix opportunistically |
 
 ---
@@ -462,4 +466,4 @@ Kept short on purpose: only what still influences a decision. Everything else is
 | 29 Nov 2026 | 1.3 | §2 timeline brought up to date (PRs #5–#9, score branch, 29 Nov changes); §3 points switch; §7.1 new scenarios, rules from Dr. Adams' comments, orders to NPCs, test count; §7.3 status of resolved gaps; §10 Q-N24 (contradictions in his comments) and Q-N25 (post-resuscitation steps). |
 | 7 Dec 2026 | 1.4 | Rule 1 refined for a talking patient (§6.2 R1a, §7.1, C4 resolved); validation harness (G12 resolved, current figures in §7.4); §5.2 and §8 describe the eight newer annotated sessions and the 142-comment ground truth; test count 377; `report/` and `tools/validation/` in §8. |
 | 7 Dec 2026 | 1.5 | Dr. Adams' reply: score kept (Q-N22), ERC post-resuscitation algorithm (Q-N25 answered) → R16 in §6.2, ROSC in §7.1; test count 424; report updated. |
-| 14 Dec 2026 | 1.6 | Second annotator Amelie Becker (§2, §5.2): rules B1–B5 in §6.2 and §7.1; C16/G14 resolved, C22/C23 and Q-N26 added, evidence on Q-N23; before/after figures for both annotators in §7.4; test count 464. |
+| 14 Dec 2026 | 1.6 | Second annotator Amelie Becker (§2, §5.2): rules B1–B5 in §6.2 and §7.1; C16/G14 resolved, C22/C23 and Q-N26 added, evidence on Q-N23; before/after figures for both annotators in §7.4; test count 465; B5 without points like C22. |

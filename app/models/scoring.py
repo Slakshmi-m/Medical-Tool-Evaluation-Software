@@ -20,7 +20,8 @@ skipped step without deducting for it until he decides.
 
 A finding with "no_deduction" is shown but costs nothing: a defensible order
 (e.g. a pulse check before B is finished), a repeat of an order note already
-counted once, or a cancelled action never repeated (judged by its own rule).
+counted once, a cancelled action never repeated (judged by its own rule), or a
+rule the two annotators disagree on (a blood draw after the infusion).
 
 HYPOTHESIS: the ABCDE order costs at most ORDER_DEDUCTION_CAP points per
 session, as much as one wrong action. Both annotators comment on every action

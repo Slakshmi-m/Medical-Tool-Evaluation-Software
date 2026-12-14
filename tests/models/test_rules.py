@@ -22,7 +22,7 @@ from app.models.rules import (
     rule_oxygen_flow_adequacy,
     special_rules,
 )
-from app.models.scenario_config import get_scenario
+from app.models.scenario_config import BLOOD_DRAW_BEFORE_INFUSION, get_scenario
 from tests.helpers import ev
 
 
@@ -691,6 +691,13 @@ class TestBloodDrawBeforeInfusion(unittest.TestCase):
         ]
         self.assertEqual([f["action"] for f in findings], ["bga_durchführen", "blood_draw_abg"])
         self.assertEqual(findings[0]["code"], "CORRECT_BUT_MISORDERED")
+        # the annotators disagree (C23): shown, but never deducted
+        self.assertTrue(all(f["no_deduction"] for f in findings))
+
+    def test_a_rule_that_deducts_costs_points_once(self):
+        rule = {**BLOOD_DRAW_BEFORE_INFUSION, "deduct": True}
+        events = [ev(10, "infusion"), ev(40, "bga_durchführen"), ev(50, "blood_draw_abg")]
+        findings = special_rules(events, {"special_rules": [rule]})
         self.assertNotIn("no_deduction", findings[0])
         self.assertTrue(findings[1]["no_deduction"])
 

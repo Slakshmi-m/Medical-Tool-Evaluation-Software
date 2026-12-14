@@ -27,6 +27,9 @@ Protocol (as described in the report):
   flagged, TN = non-critical + korrekt.
 - A missed critical comment is a near miss if the tool flagged the same
   action on another line within NEAR_MISS_WINDOW_S seconds.
+- With --points-only a line counts as flagged only if a finding on it costs
+  points; a note without points (no_deduction, or past the order cap) counts
+  as korrekt. A secondary view: what the score punishes, not what is shown.
 """
 
 import argparse
@@ -137,6 +140,19 @@ def _order_row(row: dict, annotated_log: list[dict]) -> dict | None:
     )
 
 
+def category_of(row: dict, deducted: set | None) -> str:
+    """The row's category; with deducted (the (action, time_s) of every finding
+    that costs points, --points-only) a flagged row without such a finding is korrekt."""
+    category = CATEGORY_OF_ROW[row["category"]]
+    if (
+        deducted is not None
+        and category == "flagged"
+        and (row["action"], row["time_s"]) not in deducted
+    ):
+        return "korrekt"
+    return category
+
+
 def wilson(successes: int, n: int, z: float = 1.96) -> tuple[float, float]:
     if n == 0:
         return (0.0, 0.0)
@@ -170,6 +186,11 @@ def main() -> None:
         default=CLEAN_LOGS / "annotations.csv",
         help="annotation CSV (default: Dr. Adams' data/clean_logs/annotations.csv)",
     )
+    parser.add_argument(
+        "--points-only",
+        action="store_true",
+        help="count a line as flagged only if a finding on it costs points",
+    )
     args = parser.parse_args()
     with open(args.csv, encoding="utf-8-sig") as f:
         comments = list(csv.DictReader(f, delimiter=";"))
@@ -187,11 +208,18 @@ def main() -> None:
             f"{'yes' if response['scenario_id_used'] == expected else 'NO':<3} "
             f"{len(response['unmapped_actions']):>8} {response['overall_score']:>6}"
         )
-        flagged_rows = [r for r in log if r.get("category") == "flagged"]
+        deducted = (
+            {(f["action"], f["time_s"]) for f in response["findings"] if f["points"]}
+            if args.points_only
+            else None
+        )
+        flagged_rows = [
+            r for r in log if r.get("category") and category_of(r, deducted) == "flagged"
+        ]
         for c in (c for c in comments if c["file"] == name):
             critical = is_critical(c["comment_de"])
             row = find_row(c["log_line"], log)
-            category = CATEGORY_OF_ROW[row["category"]] if row else "no line"
+            category = category_of(row, deducted) if row else "no line"
             outcome[(critical, category)] += 1
             if critical and category != "flagged" and row is not None:
                 if any(

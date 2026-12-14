@@ -528,9 +528,12 @@ twice).
 > und vor Infusionsbeginn (CAVE: Verdünnungseffekte mit Verfälschung von
 > Parametern)" (Blutung, 6:24)
 
-**Hypothesis as a rule:** Dr. Adams marked a BGA after the infusion "Sehr wichtig
-bei Luftnot, korrekt entscheidung" (Lungenembolie). So it is only a note
-(MISORDERED, 5 points once) — `BLOOD_DRAW_BEFORE_INFUSION`.
+**Hypothesis as a rule:** Dr. Adams called both blood gases after the infusion
+in his PE logs right: "Sehr wichtig bei Luftnot, korrekt entscheidung"
+(Lungenembolie, 5:15) and "Korrekt, BGA bei Luftnot und Brustschmerz wichtig"
+(Lungenembolie 2, 5:58). So it is only a note without points (MISORDERED,
+`no_deduction`), as for the pulse at the start (C22) —
+`BLOOD_DRAW_BEFORE_INFUSION`.
 
 ### Not encoded (yet)
 

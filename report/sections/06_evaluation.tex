@@ -197,14 +197,18 @@ protocol.
 \midrule
 Clinician, 8 sessions & before & 137 & 0.22 & 0.26 & 0.59 & 0.89 & 0.12 \\
                       & after  & 136 & 0.41 & 0.50 & 0.44 & 0.62 & 0.04 \\
+                      & points only & 136 & 0.24 & 0.28 & 0.61 & 0.89 & 0.14 \\
 \midrule
 Second annotator, 5 sessions & before & 86 & 0.26 & 0.31 & 0.71 & 0.82 & 0.10 \\
                              & after  & 91 & 0.79 & 0.83 & 0.74 & 0.54 & 0.38 \\
+                             & points only & 91 & 0.38 & 0.43 & 0.85 & 0.89 & 0.24 \\
 \bottomrule
 \end{tabular}
 \caption{Agreement of the tool before and after the rule changes B1--B5,
 under the refined protocol ($\le 60$\,s: recall including near misses). Both
-references are in-sample for the new rules.}
+references are in-sample for the new rules. ``Points only'': the revised tool,
+counting a line as flagged only if a finding on it costs points; for the
+first version both counts are identical.}
 \label{tab:second}
 \end{table}
 
@@ -223,6 +227,15 @@ that note as agreement with her and as a false positive against him. Most of
 the remaining false positives are further order notes on actions he accepted
 explicitly, such as an early venous cannula ``bei niedrigem RR'' and a blood
 gas analysis after the infusion (``Sehr wichtig bei Luftnot'').
+
+The score separates these notes from errors. Counting only the findings that
+cost points (option 	exttt{-{}-points-only} of the validation script), the
+revised tool is at least as accurate as the first version on both references:
+against the clinician, specificity stays at 0.89, precision is 0.61 instead
+of 0.59 and $\kappa$ 0.14 instead of 0.12; against the second annotator,
+precision rises from 0.71 to 0.85, specificity from 0.82 to 0.89 and $\kappa$
+from 0.10 to 0.24. The loss of specificity in the table above therefore comes
+entirely from notes without points.
 
 Both figures are in-sample: the rules were derived from these comments, so
 the table shows that the rules reproduce what they were built from, not how

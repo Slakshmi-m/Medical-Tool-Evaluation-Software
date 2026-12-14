@@ -43,7 +43,7 @@ app/
     docx_report.py                evaluation result -> .docx report (python-docx)
   templates/
     index.html                    the frontend: upload form, summary panel, annotated table
-tests/                          464 tests, mirroring app/ (see "Running the tests" below)
+tests/                          465 tests, mirroring app/ (see "Running the tests" below)
 
 PROJECT_OVERVIEW.md           the project: data, clinical rules, open questions
 docs/                         the clinical reference the rules are built on
@@ -196,7 +196,7 @@ screen. Both fields are optional:
 python -m unittest discover -s tests -v
 ```
 
-464 tests across every file in `app/`, organized to mirror it exactly:
+465 tests across every file in `app/`, organized to mirror it exactly:
 
 ```
 tests/
@@ -231,7 +231,9 @@ outcome table and agreement metrics of the report's evaluation section
 (recall, precision, specificity, Cohen's kappa, with Wilson intervals), and
 the late reactions to vital signs together with the comment on that line.
 The protocol is described at the top of the script. Run it after every change
-to a rule and update the report's numbers when they change.
+to a rule and update the report's numbers when they change. `--points-only`
+counts a line as flagged only if a finding on it costs points (notes without
+points count as "korrekt"), the "points only" rows of the report's Table 5.
 
 ## Formatting and linting
 

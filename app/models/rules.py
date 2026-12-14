@@ -451,7 +451,8 @@ def _must_precede_given(events: list[dict], rule: dict) -> list[dict]:
     """Each of rule["actions"] belongs before rule["before"] was first given
     (e.g. blood for the lab before the infusion dilutes it). Flags the first
     occurrence of each action that came only after it; the rule costs points
-    once, a second flagged action is a note."""
+    once, a second flagged action is a note. With rule["deduct"] False every
+    finding is a note without points."""
     given = next((e for e in events if e["action"] == rule["before"] and _done(e)), None)
     if given is None:
         return []
@@ -475,7 +476,7 @@ def _must_precede_given(events: list[dict], rule: dict) -> list[dict]:
             "note": f"'{action}' came after '{rule['before']}' had started at "
             f"{_fmt_time(given['time_s'])}; it belongs before it",
         }
-        if findings:
+        if findings or not rule.get("deduct", True):
             finding["no_deduction"] = True
         findings.append(finding)
     return findings

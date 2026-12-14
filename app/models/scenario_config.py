@@ -116,13 +116,16 @@ ROSC_MARKER_ACTION = "rosc"
 # Blood for the lab and the blood gas is drawn right after the IV line is placed,
 # before the infusion runs: the infusion dilutes the blood and falsifies the values
 # (Amelie Becker, Blutung and Lungenarterienembolie 1, quoted in the configs below).
-# A note on the blood draw, as she writes it. Dr. Adams once left a BGA after the
-# infusion without comment (Lungenembolie, 5:15), so it stays a note, not an error.
+# HYPOTHESIS: a note on the blood draw, as she writes it, but without points. Dr.
+# Adams called both blood gases after the infusion in his PE logs right ("Sehr
+# wichtig bei Luftnot, korrekt entscheidung", 5:15; "Korrekt, BGA bei Luftnot und
+# Brustschmerz wichtig", 5:58), so the two annotators disagree (C23).
 BLOOD_DRAW_BEFORE_INFUSION = {
     "type": "must_precede_given",
     "actions": ["blood_draw_abg", "bga_durchführen"],
     "before": "infusion",
     "msg": "blood_draw_after_infusion",
+    "deduct": False,
 }
 
 
