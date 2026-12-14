@@ -16,11 +16,12 @@ from app.models.annotate import (
     render_annotated_text,
 )
 from app.models.resuscitation import detect_arrest
-from app.models.rules import evaluate, find_unmapped_actions
+from app.models.rules import decision_verdict, evaluate, find_unmapped_actions
 from app.models.scenario_config import get_scenario
 from app.models.scoring import score_findings
 from app.services.docx_ingest import extract_text as extract_text_docx
 from app.services.log_parser import (
+    decision_event,
     detect_scenario_id,
     parse_action_log,
     parse_header,
@@ -38,6 +39,10 @@ def _build_response(events, config, vital_log, patient_talk_log, header=None):
     the per-action annotated log (the Model's build_annotated_log);
     findings and unmapped_actions stay available as supporting detail,
     each finding with its ABCDE group and the points it cost the score."""
+    decision = decision_event(header, events)
+    if decision:
+        verdict = decision_verdict(decision, config, events, vital_log)
+        events = [*events, {**decision, "judged": verdict is not None}]
     findings = evaluate(events, config, vital_log, patient_talk_log)
     unmapped = find_unmapped_actions(events, config)
     arrest = detect_arrest(events, vital_log)

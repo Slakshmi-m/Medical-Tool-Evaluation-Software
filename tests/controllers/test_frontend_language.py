@@ -36,6 +36,8 @@ ENGLISH = re.compile(
 MESSAGE_ID_PATTERNS = [
     r'"msg": "([\w.]+)"',
     r'\bmsg = "([\w.]+)"',
+    r'\bmsg, params = "([\w.]+)"',
+    r'_misordered\(\s*\w+,\s*[\w"]+,\s*"([\w.]+)"',
     r'_not_evaluated\(\s*"([\w.]+)"',
     r'_marker_finding\(\s*arrest,\s*"\w+",\s*"\w+",\s*"([\w.]+)"',
     r'_rosc_finding\(\s*rosc,\s*"\w+",\s*"([\w.]+)"',
@@ -143,7 +145,10 @@ class TestFrontendLanguage(_PageScriptCase):
             numbers = re.findall(r'<span class="review-number">(\d+)</span>', summary)
             self.assertEqual(len(numbers), len(data["findings"]), path.name)
 
-    def test_a_step_with_only_cancelled_actions_counts_as_not_examined(self):
+    def test_a_step_with_only_cancelled_actions_is_not_ok(self):
+        """A cancelled action was not done (Becker): a step with nothing but
+        cancelled actions is "not examined", or has a finding (the cancelled
+        action never repeated), never "ok"."""
         out = self._run("de", results=self.results)
         seen = 0
         for path, result in zip(CLEAN_LOGS, out["results"], strict=True):
@@ -153,11 +158,15 @@ class TestFrontendLanguage(_PageScriptCase):
             )
             for cls, letter, body in cards:
                 chips = re.findall(r'<span class="action-chip ([^"]*)">', body)
-                if chips and "has-findings" not in cls:
-                    with self.subTest(log=path.name, step=letter):
-                        done = any("chip-cancelled" not in c for c in chips)
-                        self.assertEqual(cls, "ok" if done else "not-examined")
-                        seen += not done
+                if not chips:
+                    continue
+                done = any("chip-cancelled" not in c for c in chips)
+                with self.subTest(log=path.name, step=letter):
+                    if not done:
+                        seen += 1
+                        self.assertIn(cls, ("not-examined", "has-findings"))
+                    elif "has-findings" not in cls:
+                        self.assertEqual(cls, "ok")
         self.assertGreater(seen, 0)  # the clean logs do have such a step
 
     def test_points_to_review_are_grouped_and_numbered_in_order(self):
@@ -256,18 +265,19 @@ class TestFrontendLanguage(_PageScriptCase):
         abcde = {
             "action": "ecg_3lead",
             "step": "C",
-            "before": "pulse_ox",
-            "before_step": "B",
+            "missing": ["auscultation", "pulse_ox"],
+            "allowed_at_start": False,
             "time_s": 135,
         }
         messages = [
-            {"msg": "abcde_order", "params": abcde},
+            {"msg": "order_before_b", "params": abcde},
             {"msg": "not_evaluated_arrest", "params": {}},
         ]
         out = self._run("en", messages=messages)
         self.assertEqual(
             out["messages"][0],
-            "3-lead ECG was started at 2:15, before pulse oximetry. The ABCDE order puts B steps before C steps.",
+            "3-lead ECG (C) was started at 2:15, before the B assessment was finished. Still "
+            "open: auscultation and pulse oximetry.",
         )
         self.assertTrue(
             out["messages"][1].startswith(

@@ -15,7 +15,7 @@ addition, not what's needed for this pass.
 """
 
 from app.models.resuscitation import phase_at
-from app.models.rules import known_actions_for_config
+from app.models.rules import DECISION_ACTION, known_actions_for_config
 from app.models.scenario_config import (
     ARREST_MARKER_ACTION,
     POST_ROSC_ACTIONS,
@@ -119,6 +119,17 @@ def build_annotated_log(
             annotated_event["feedback_code"] = next(
                 (c for c in severity_order if c in codes_present), notes[0]["code"]
             )
+        elif e["action"] == DECISION_ACTION:
+            # the decision at the end: "korrekt" only where the scenario says
+            # which decision is right (decision_check), otherwise only shown
+            judged = e.get("judged")
+            annotated_event["feedback"] = "korrekt" if judged else None
+            annotated_event["feedback_code"] = "CORRECT_NO_ISSUE" if judged else None
+        elif e.get("cancelled"):
+            # the game cancelled it: not done, so not "korrekt" (Amelie Becker:
+            # "abgebrochen"); a missing repeat is reported by its own rule
+            annotated_event["feedback"] = None
+            annotated_event["feedback_code"] = None
         elif (
             phase == "post_rosc"
             and e["status"] == "start"

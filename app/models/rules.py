@@ -9,7 +9,10 @@ import re
 
 from app.models.resuscitation import detect_arrest, evaluate_resuscitation
 from app.models.scenario_config import (
-    ABCDE_RANK,
+    ALLOWED_AT_START,
+    B_ASSESSMENT,
+    ORDERED_ASSESSMENTS,
+    ORDERED_TREATMENTS,
     OXYGEN_FLOW_THRESHOLD_LMIN,
     PATIENT_TALK_EXEMPTION_WINDOW_S,
     RESUSCITATION_ACTIONS,
@@ -18,6 +21,11 @@ from app.models.scenario_config import (
 )
 
 GLUCOSE_PERCENT_RE = re.compile(r"glukose\w*\s+(\d+(?:[.,]\d+)?)\s*%", re.IGNORECASE)
+
+# The line the controller adds for "Entscheidung: ..." in the log header.
+DECISION_ACTION = "decision"
+# Organising steps, not measures: a cancelled one is not reported as missing.
+NOT_A_MEASURE = {"call_staff", "equipment_fetch", "leave_room", "patient_talk", DECISION_ACTION}
 
 
 def _fmt_time(t):
@@ -118,51 +126,135 @@ def rule1_expected_first_actions(
     return findings
 
 
+def _done(e: dict) -> bool:
+    """A Start row that really happened: not stopped by the game ("Abbrechen")
+    and not only a preparation ("(Vorbereiten) ...")."""
+    return e["status"] == "start" and not e.get("cancelled") and not _is_prepare_row(e)
+
+
+def _misordered(e: dict, letter: str, msg: str, params: dict, note: str, deduct: bool) -> dict:
+    finding = {
+        "action": e["action"],
+        "time_s": e["time_s"],
+        "code": "CORRECT_BUT_MISORDERED",
+        "msg": msg,
+        "params": {"action": e["action"], "step": letter, "time_s": e["time_s"], **params},
+        "note": note,
+    }
+    if not deduct:
+        finding["no_deduction"] = True
+    return finding
+
+
 def rule2_abcde_ordering(events: list[dict], config: dict) -> list[dict]:
-    """Consecutive-pair ABCDE ordering check: within each pass, an earlier
-    letter should be completed/initiated before a later one.
+    """R2: the ABCDE order, judged by phase, as both annotators do it.
 
-    Uses only each action's FIRST occurrence (its Start, in practice) -
-    not every status event for that action. Including Stop/Warning/Info
-    events here would compare, e.g., "GCS's own Stop" against "the next
-    action's Start" as if the Stop were a fresh occurrence needing
-    reordering, which produces a nonsensical finding attached to a Stop
-    line instead of the Start line the ordering issue is actually about.
+    The B assessment (B_ASSESSMENT: chest palpation, lung auscultation, pulse
+    oximetry) is finished once the last of these that the student did at all was
+    done. Then:
+
+    1. Every C, D or E action (ORDERED_ASSESSMENTS, ORDERED_TREATMENTS) started
+       before B was finished: "order_before_b". Pulse and capillary refill may
+       come at the start (ALLOWED_AT_START): a note without points.
+    2. A B item done only after such an action: "order_b_late", the same mistake
+       seen from the other side, so a note without points.
+    3. A C examination done for the first time only after the student had moved
+       on to D or E (after B was finished): "order_c_after_d".
+
+    Each action costs points for its order at most once; repeats are notes. An
+    attempt the game cancelled still counts here: its place in the scheme was
+    still chosen (Becker comments on such attempts too).
     """
-    findings = []
     abcde_map = config.get("abcde_map", {})
+    starts = [e for e in events if e["status"] == "start" and abcde_map.get(e["action"])]
 
-    first_seen = {}
-    for e in events:
-        letter = abcde_map.get(e["action"])
-        if letter is not None and e["action"] not in first_seen:
-            first_seen[e["action"]] = (e, letter)
-    ranked_events = sorted(
-        ((e, ABCDE_RANK[letter], letter) for e, letter in first_seen.values()),
-        key=lambda item: item[0]["time_s"],
-    )
+    b_done: dict[str, int] = {}
+    for e in starts:
+        if e["action"] in B_ASSESSMENT and abcde_map[e["action"]] == "B" and _done(e):
+            b_done.setdefault(e["action"], e["time_s"])
+    b_finished = max(b_done.values(), default=None)
 
-    for i in range(len(ranked_events) - 1):
-        a_event, a_rank, a_letter = ranked_events[i]
-        b_event, b_rank, b_letter = ranked_events[i + 1]
-        if a_rank > b_rank:
+    findings = []
+    deducted: set[str] = set()
+    first_premature = None
+    if b_finished is not None:
+        for e in starts:
+            letter = abcde_map[e["action"]]
+            checked = ORDERED_ASSESSMENTS | ORDERED_TREATMENTS
+            if letter not in ("C", "D", "E") or e["action"] not in checked:
+                continue
+            if e["time_s"] >= b_finished:
+                continue
+            missing = [b for b in B_ASSESSMENT if b in b_done and b_done[b] > e["time_s"]]
+            allowed = e["action"] in ALLOWED_AT_START
+            deduct = not allowed and e["action"] not in deducted
+            if not allowed:
+                deducted.add(e["action"])
+                first_premature = first_premature or e
             findings.append(
-                {
-                    "action": a_event["action"],
-                    "time_s": a_event["time_s"],
-                    "code": "CORRECT_BUT_MISORDERED",
-                    "msg": "abcde_order",
-                    "params": {
-                        "action": a_event["action"],
-                        "step": a_letter,
-                        "before": b_event["action"],
-                        "before_step": b_letter,
-                        "time_s": a_event["time_s"],
-                    },
-                    "note": f"'{a_event['action']}' ({a_letter}) should follow '{b_event['action']}' ({b_letter}) "
-                    f"per ABCDE order, but occurred before it at {_fmt_time(a_event['time_s'])}",
-                }
+                _misordered(
+                    e,
+                    letter,
+                    "order_before_b",
+                    {"missing": missing, "allowed_at_start": allowed},
+                    f"'{e['action']}' ({letter}) at {_fmt_time(e['time_s'])} came before the B "
+                    f"assessment was finished (still open: {missing})"
+                    + ("; acceptable at the start" if allowed else ""),
+                    deduct,
+                )
             )
+    if first_premature is not None:
+        for action, time_s in b_done.items():
+            if time_s > first_premature["time_s"]:
+                e = next(x for x in starts if x["action"] == action and x["time_s"] == time_s)
+                findings.append(
+                    _misordered(
+                        e,
+                        "B",
+                        "order_b_late",
+                        {
+                            "after": first_premature["action"],
+                            "after_step": abcde_map[first_premature["action"]],
+                        },
+                        f"'{action}' (B) only at {_fmt_time(time_s)}, after "
+                        f"'{first_premature['action']}' had already been started",
+                        False,
+                    )
+                )
+
+    moved_on = next(
+        (
+            e
+            for e in starts
+            if abcde_map[e["action"]] in ("D", "E")
+            and e["action"] in ORDERED_ASSESSMENTS
+            and (b_finished is None or e["time_s"] >= b_finished)
+        ),
+        None,
+    )
+    if moved_on is not None:
+        first_done: dict[str, dict] = {}
+        for e in starts:
+            if _done(e):
+                first_done.setdefault(e["action"], e)
+        for action, e in first_done.items():
+            if (
+                abcde_map[action] == "C"
+                and action in ORDERED_ASSESSMENTS
+                and e["time_s"] > moved_on["time_s"]
+            ):
+                findings.append(
+                    _misordered(
+                        e,
+                        "C",
+                        "order_c_after_d",
+                        {"after": moved_on["action"], "after_step": abcde_map[moved_on["action"]]},
+                        f"'{action}' (C) only at {_fmt_time(e['time_s'])}, after "
+                        f"'{moved_on['action']}' ({abcde_map[moved_on['action']]}) had begun",
+                        action not in deducted,
+                    )
+                )
+                deducted.add(action)
     return findings
 
 
@@ -211,6 +303,12 @@ def rule4_vital_response(
     that. Three outcomes per (vital, first-abnormal-reading): responded in
     time (no finding), responded late (CORRECT_BUT_DELAYED), or never
     responded before the session ended (OMISSION).
+
+    Only a treatment that was given counts as the response: not one the game
+    cancelled ("Sauerstoffgabe | Abbrechen | Gegenstand nicht vorhanden" leaves
+    the patient without oxygen) and not one that was only prepared. A scenario
+    can require a word in the detail (vital_response_requires_detail: in
+    hypoglycaemia only an infusion with glucose treats the cause).
     """
     findings = []
     vital_action_map = config.get("vital_action_map", {})
@@ -219,10 +317,14 @@ def rule4_vital_response(
 
     severity = config.get("severity_level", 2)
     window_s = VITAL_RESPONSE_WINDOW_BY_SEVERITY.get(severity, 90)
+    required_detail = config.get("vital_response_requires_detail", {})
 
     action_first_time = {}
     for e in events:
-        if e["action"] not in action_first_time:
+        keyword = required_detail.get(e["action"])
+        if keyword and keyword not in (e.get("detail") or "").lower():
+            continue
+        if _done(e) and e["action"] not in action_first_time:
             action_first_time[e["action"]] = e["time_s"]
 
     for vital, expected_actions in vital_action_map.items():
@@ -340,75 +442,208 @@ def special_rules(events: list[dict], config: dict) -> list[dict]:
                         "note": f"'{action}' occurred before any of {after}; expected to follow them",
                     }
                 )
+        elif rule["type"] == "must_precede_given":
+            findings += _must_precede_given(events, rule)
     return findings
 
 
-def rule_low_bg_route(events: list[dict], config: dict) -> list[dict]:
-    """Q2: for a critically low blood glucose reading, oral glucose
-    (juice/dextrose tablets) is INCORRECT - IV glucose/infusion is
-    expected instead.
-
-    Checks each event's `action` code directly against wrong_route_actions
-    /correct_route_actions - on real raw-log input, "Traubenzucker" and
-    "Saft" already resolve straight to their own action codes
-    (dextrose_tablets / juice) via ACTION_ALIASES, they don't arrive as a
-    generic "glucose_administration" action with the route hidden in
-    action_raw, so that's what this needs to match against.
-    """
+def _must_precede_given(events: list[dict], rule: dict) -> list[dict]:
+    """Each of rule["actions"] belongs before rule["before"] was first given
+    (e.g. blood for the lab before the infusion dilutes it). Flags the first
+    occurrence of each action that came only after it; the rule costs points
+    once, a second flagged action is a note."""
+    given = next((e for e in events if e["action"] == rule["before"] and _done(e)), None)
+    if given is None:
+        return []
+    firsts = [
+        next((e for e in events if e["action"] == action and e["status"] == "start"), None)
+        for action in rule["actions"]
+    ]
+    late = sorted(
+        (e for e in firsts if e is not None and e["time_s"] > given["time_s"]),
+        key=lambda e: e["time_s"],
+    )
     findings = []
+    for first in late:  # in time order, so the earliest one costs the points
+        action = first["action"]
+        finding = {
+            "action": action,
+            "time_s": first["time_s"],
+            "code": "CORRECT_BUT_MISORDERED",
+            "msg": rule["msg"],
+            "params": {"action": action, "before": rule["before"], "before_s": given["time_s"]},
+            "note": f"'{action}' came after '{rule['before']}' had started at "
+            f"{_fmt_time(given['time_s'])}; it belongs before it",
+        }
+        if findings:
+            finding["no_deduction"] = True
+        findings.append(finding)
+    return findings
+
+
+def _low_bg_trigger(events: list[dict], spec: dict) -> tuple[float, int] | None:
+    """(value, time) of the first blood glucose reading, if it is critically low."""
+    reading = next(
+        (e for e in events if e["action"] == spec["trigger_action"] and "result_bz_mgdl" in e),
+        None,
+    )
+    if reading is None or reading["result_bz_mgdl"] >= spec["trigger_below"]:
+        return None
+    return reading["result_bz_mgdl"], reading["time_s"]
+
+
+def _has_glucose(e: dict, spec: dict) -> bool:
+    keyword = spec.get("correct_route_requires_detail_keyword")
+    return not keyword or keyword.lower() in (e.get("detail") or "").lower()
+
+
+def _gcs_at(time_s: int, events: list[dict], vital_log: list[dict] | None) -> int | None:
+    """The GCS at a moment: the last Vital Log reading at or before it, else the
+    last GCS result logged by the student; None if neither is known."""
+    reading = _latest_reading_before(vital_log, time_s)
+    if reading is not None and reading.get("GCS") is not None:
+        return reading["GCS"]
+    logged = [e for e in events if "result_gcs" in e and e["time_s"] <= time_s]
+    return logged[-1]["result_gcs"] if logged else None
+
+
+def rule_low_bg_route(
+    events: list[dict], config: dict, vital_log: list[dict] | None = None
+) -> list[dict]:
+    """R12: at a critically low blood glucose, oral glucose (juice, dextrose) is
+    INCORRECT while the patient is not fully awake (GCS below
+    wrong_route_below_gcs): swallowing and protective reflexes are not safe, IV
+    glucose is expected. Once the GCS is back to 15, oral glucose is fine (Dr.
+    Adams). One finding, on the first such attempt: the same mistake is not
+    counted again on every later line. No finding if a glucose infusion was given.
+    OMISSION if no glucose was given at all.
+
+    "Traubenzucker" and "Saft" resolve to their own action codes
+    (dextrose_tablets / juice) via ACTION_ALIASES, so the action code is matched.
+    """
     spec = config.get("low_bg_route_check")
-    if not spec:
-        return findings
+    trigger = _low_bg_trigger(events, spec) if spec else None
+    if trigger is None:
+        return []
+    bz, trigger_time = trigger
+    after = [e for e in events if e["time_s"] >= trigger_time and e["status"] == "start"]
+    # IV glucose: a glucose infusion, or glucose given as a drug ("Medikament: Glukose")
+    iv_glucose = [
+        e
+        for e in after
+        if e["action"] == spec["action"]
+        or (e["action"] in spec["correct_route_actions"] and _has_glucose(e, spec))
+    ]
+    oral = [e for e in after if e["action"] in spec["wrong_route_actions"]]
 
-    trigger_value = None
-    trigger_time = None
-    for e in events:
-        if e["action"] == spec["trigger_action"] and "result_bz_mgdl" in e:
-            trigger_value = e["result_bz_mgdl"]
-            trigger_time = e["time_s"]
-            break
-    if trigger_value is None or trigger_value >= spec["trigger_below"]:
-        return findings
+    if not any(_done(e) for e in iv_glucose + oral):
+        return [
+            {
+                "action": spec["action"],
+                "time_s": trigger_time,
+                "code": "OMISSION",
+                "msg": "glucose_not_given",
+                "params": {"bz": bz},
+                "note": f"BZ={bz}mg/dl is critically low but no glucose was administered "
+                "by any route afterward",
+            }
+        ]
+    if any(_done(e) for e in iv_glucose):
+        return []
+    below_gcs = spec.get("wrong_route_below_gcs")
+    for e in oral:
+        gcs = _gcs_at(e["time_s"], events, vital_log)
+        if below_gcs is not None and gcs is not None and gcs >= below_gcs:
+            continue  # awake: oral glucose is fine
+        return [
+            {
+                "action": e["action"],
+                "time_s": e["time_s"],
+                "code": "INCORRECT",
+                "msg": "oral_glucose_insufficient",
+                "params": {"bz": bz, "time_s": trigger_time, "gcs": gcs},
+                "note": f"{spec['note']} (BZ={bz}mg/dl at {_fmt_time(trigger_time)}, GCS {gcs})",
+            }
+        ]
+    return []
 
-    required_keyword = spec.get("correct_route_requires_detail_keyword")
-    correct_route_attempted = False
-    correct_route_given = False
-    wrong_route_events = []
+
+def rule_infusion_before_glucose(events: list[dict], config: dict) -> list[dict]:
+    """Hypoglycaemia: once a critically low blood glucose is known, an infusion
+    without glucose (e.g. Vollelektrolytlösung) before any glucose was given is the
+    wrong solution, and it delays the treatment of the cause (Amelie Becker,
+    Hypoglykämie 1, 6:00: "Falsche Infusionslösung ausgewählt: korrekt wäre in
+    diesem Fall G20%- oder G40%-Infusionslösung"). Flags the first such infusion,
+    prepared or given."""
+    spec = config.get("low_bg_route_check")
+    trigger = _low_bg_trigger(events, spec) if spec else None
+    if trigger is None:
+        return []
+    bz, trigger_time = trigger
+    glucose_actions = set(spec["wrong_route_actions"]) | {spec["action"]}
     for e in events:
-        if e["time_s"] < trigger_time:
+        if e["time_s"] < trigger_time or e["status"] != "start":
             continue
-        if e["action"] in spec["correct_route_actions"]:
-            correct_route_attempted = True
-            if not required_keyword or required_keyword.lower() in (e.get("detail") or "").lower():
-                correct_route_given = True
-        elif e["action"] in spec["wrong_route_actions"]:
-            wrong_route_events.append(e)
-
-    if not correct_route_given:
-        for e in wrong_route_events:
-            findings.append(
+        is_glucose = e["action"] in glucose_actions or (
+            e["action"] in spec["correct_route_actions"] and _has_glucose(e, spec)
+        )
+        if is_glucose and _done(e):
+            return []  # glucose came first
+        if e["action"] in spec["correct_route_actions"] and not is_glucose:
+            return [
                 {
                     "action": e["action"],
                     "time_s": e["time_s"],
                     "code": "INCORRECT",
-                    "msg": "oral_glucose_insufficient",
-                    "params": {"bz": trigger_value, "time_s": trigger_time},
-                    "note": f"{spec['note']} (BZ={trigger_value}mg/dl at {_fmt_time(trigger_time)})",
+                    "msg": "infusion_before_glucose",
+                    "params": {"bz": bz, "time_s": trigger_time},
+                    "note": f"an infusion without glucose was started at a blood glucose of "
+                    f"{bz}mg/dl; the cause is treated with glucose (G20 or G40 IV)",
                 }
+            ]
+    return []
+
+
+def rule_bz_recheck(events: list[dict], config: dict) -> list[dict]:
+    """R13: after glucose was given, the blood glucose is measured again to see
+    whether the treatment worked (Dr. Adams agreed on 21 Sep; Amelie Becker,
+    Hypoglykämie 2: "Fehlend: erneute Blutzuckermessungen zur Kontrolle eines
+    möglichen Therapieerfolgs nach Glukosegabe"). OMISSION on the glucose line."""
+    spec = config.get("low_bg_route_check")
+    if not config.get("bz_recheck_after_glucose") or not spec:
+        return []
+    glucose = next(
+        (
+            e
+            for e in events
+            if _done(e)
+            and (
+                e["action"] in set(spec["wrong_route_actions"]) | {spec["action"]}
+                or (e["action"] in spec["correct_route_actions"] and _has_glucose(e, spec))
             )
-        if not wrong_route_events and not correct_route_attempted:
-            findings.append(
-                {
-                    "action": spec["action"],
-                    "time_s": trigger_time,
-                    "code": "OMISSION",
-                    "msg": "glucose_not_given",
-                    "params": {"bz": trigger_value},
-                    "note": f"BZ={trigger_value}mg/dl is critically low but no glucose was administered "
-                    f"by any route afterward",
-                }
-            )
-    return findings
+        ),
+        None,
+    )
+    if glucose is None:
+        return []
+    measured_again = any(
+        e["action"] == spec["trigger_action"]
+        and e["time_s"] > glucose["time_s"]
+        and ("result_bz_mgdl" in e or _done(e))
+        for e in events
+    )
+    if measured_again:
+        return []
+    return [
+        {
+            "action": glucose["action"],
+            "time_s": glucose["time_s"],
+            "code": "OMISSION",
+            "msg": "bz_recheck_missing",
+            "params": {"time_s": glucose["time_s"]},
+            "note": "the blood glucose was not measured again after the glucose was given",
+        }
+    ]
 
 
 def _reading_is_critical(reading: dict) -> bool:
@@ -443,7 +678,7 @@ def rule_oxygen_flow_adequacy(
     if not vital_log:
         return findings
     for e in events:
-        if e["action"] != "oxygen" or "result_oxygen_flow_lmin" not in e:
+        if e["action"] != "oxygen" or "result_oxygen_flow_lmin" not in e or e.get("cancelled"):
             continue
         patient_critical = any(
             r["time_s"] <= e["time_s"] and _reading_is_critical(r) for r in vital_log
@@ -485,7 +720,7 @@ def rule_oxygen_indication(
     limit = config.get("oxygen_not_indicated_above_spo2")
     if limit is None:
         return []
-    first = next((e for e in events if e["action"] == "oxygen" and e["status"] == "start"), None)
+    first = next((e for e in events if e["action"] == "oxygen" and _done(e)), None)
     if first is None:
         return []
     reading = _latest_reading_before(vital_log, first["time_s"])
@@ -559,6 +794,94 @@ def rule_glucose_infusion(events: list[dict], config: dict) -> list[dict]:
     return findings
 
 
+def rule_cancelled_not_repeated(events: list[dict], config: dict) -> list[dict]:
+    """An action the game cancelled ("Gegenstand nicht vorhanden", "Patient
+    weigert sich") and that was never done in the whole session did not happen.
+    A note on the cancelled line (Amelie Becker, Lungenarterienembolie 2, 3:44:
+    "Gegenstand hätte geholt werden müssen, um die Maßnahme zeitnah
+    durchzuführen"). No points: what the missing action means for the patient is
+    judged by the rule it belongs to (e.g. rule 4: oxygen never given)."""
+    findings = []
+    done = {e["action"] for e in events if _done(e)}
+    seen = set()
+    for e in events:
+        action = e["action"]
+        if not e.get("cancelled") or action in done or action in seen:
+            continue
+        if action in NOT_A_MEASURE or action not in known_actions_for_config(config):
+            continue
+        seen.add(action)
+        reason = e.get("cancel_reason") or ""
+        findings.append(
+            {
+                "action": action,
+                "time_s": e["time_s"],
+                "code": "OMISSION",
+                "msg": "cancelled_not_repeated",
+                "params": {"action": action, "reason": reason},
+                "note": f"'{action}' was cancelled ({reason or 'no reason given'}) and never "
+                "done afterwards",
+                "no_deduction": True,
+            }
+        )
+    return findings
+
+
+def _decision_condition(decision: dict, check: dict):
+    """(True, condition) if the decision is one of the right ones, else (False, None)."""
+    chosen = decision["detail"].strip().lower()
+    for name, condition in check["correct"].items():
+        if name.lower() == chosen:
+            return True, condition or {}
+    return False, None
+
+
+def decision_verdict(decision: dict, config: dict, events: list[dict], vital_log) -> str | None:
+    """'correct', 'wrong' or None (not judged) for the decision at the end of the
+    session ("Entscheidung: ..."), from the scenario's decision_check:
+    "correct" maps each right decision to a condition (None, or min_final_gcs:
+    the patient's last GCS must be at least that), and "others_wrong" says
+    whether any other decision is wrong or only shown."""
+    check = config.get("decision_check")
+    if not check:
+        return None
+    listed, condition = _decision_condition(decision, check)
+    if not listed:
+        return "wrong" if check.get("others_wrong") else None
+    min_gcs = condition.get("min_final_gcs")
+    if min_gcs is None:
+        return "correct"
+    gcs = _gcs_at(decision["time_s"], events, vital_log)
+    if gcs is None:
+        return None
+    return "correct" if gcs >= min_gcs else "wrong"
+
+
+def rule_decision(events: list[dict], config: dict, vital_log=None) -> list[dict]:
+    """The decision at the end of the session, if the scenario defines which one
+    is right (decision_check; sources quoted there). INCORRECT when wrong."""
+    decision = next((e for e in events if e["action"] == DECISION_ACTION), None)
+    if decision is None or decision_verdict(decision, config, events, vital_log) != "wrong":
+        return []
+    check = config["decision_check"]
+    listed, condition = _decision_condition(decision, check)
+    if listed:  # a right decision whose condition is not met (GCS too low)
+        gcs = _gcs_at(decision["time_s"], events, vital_log)
+        msg, params = "decision_needs_gcs", {"gcs": gcs, "min_gcs": condition["min_final_gcs"]}
+    else:
+        msg, params = "decision_wrong", {"expected": list(check["correct"])}
+    return [
+        {
+            "action": DECISION_ACTION,
+            "time_s": decision["time_s"],
+            "code": "INCORRECT",
+            "msg": msg,
+            "params": {"decision": decision["detail"], **params},
+            "note": f"decision '{decision['detail']}' is not right here ({msg})",
+        }
+    ]
+
+
 def known_actions_for_config(config: dict) -> set:
     """Every action code this scenario's config recognizes in any capacity
     - ABCDE-mapped (including order-exempt None entries), a vital-response
@@ -574,6 +897,8 @@ def known_actions_for_config(config: dict) -> set:
     for rule in config.get("special_rules", []):
         known.add(rule.get("action"))
         known.update(rule.get("after", []))
+        known.update(rule.get("actions", []))
+        known.add(rule.get("before"))
     spec = config.get("low_bg_route_check")
     if spec:
         known.add(spec.get("action"))
@@ -581,6 +906,8 @@ def known_actions_for_config(config: dict) -> set:
         known.update(spec.get("wrong_route_actions", set()))
         known.update(spec.get("correct_route_actions", set()))
     known |= RESUSCITATION_ACTIONS
+    known.discard(None)
+    known.add(DECISION_ACTION)  # shown in every scenario; judged only with a decision_check
     return known
 
 
@@ -637,11 +964,15 @@ def evaluate(
         findings += rule4_vital_response(scenario_events, config, scenario_vitals)
         findings += rule3_contraindication(scenario_events, config)
         findings += special_rules(scenario_events, config)
-        findings += rule_low_bg_route(scenario_events, config)
+        findings += rule_low_bg_route(scenario_events, config, scenario_vitals)
+        findings += rule_infusion_before_glucose(scenario_events, config)
+        findings += rule_bz_recheck(scenario_events, config)
         findings += rule_oxygen_flow_adequacy(scenario_events, scenario_vitals, config)
         findings += rule_oxygen_indication(scenario_events, scenario_vitals, config)
         findings += rule_max_dose(scenario_events, config)
         findings += rule_glucose_infusion(scenario_events, config)
+        findings += rule_cancelled_not_repeated(scenario_events, config)
+    findings += rule_decision(events, config, vital_log)
     findings += evaluate_resuscitation(events, vital_log, arrest)
     findings.sort(key=lambda f: (f["time_s"] is None, f["time_s"]))
     return findings

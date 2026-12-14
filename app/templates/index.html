@@ -1994,6 +1994,7 @@ function formatTime(t) {
 
 // Display names for the action codes and vital signs in the feedback sentences
 const ACTION_LABELS = {
+  abdomen_auscultation: 'abdominal auscultation',
   abdomen_palpation: 'abdominal palpation',
   address_patient: 'addressing the patient',
   airway_management: 'airway management',
@@ -2006,6 +2007,7 @@ const ACTION_LABELS = {
   check_breathing: 'checking breathing',
   chest_palpation: 'chest palpation',
   cpr: 'CPR',
+  decision: 'decision',
   defibrillator: 'defibrillator',
   dextrose_tablets: 'oral glucose',
   ecg_12lead: '12-lead ECG',
@@ -2013,6 +2015,7 @@ const ACTION_LABELS = {
   epinephrine: 'adrenaline',
   gcs_check: 'GCS check',
   glucose_administration: 'glucose administration',
+  heart_auscultation: 'heart auscultation',
   infusion: 'infusion',
   intubation: 'intubation',
   iv_placement: 'IV placement',
@@ -2043,6 +2046,7 @@ const ACTION_LABELS = {
   wells_genfer_score: 'Wells/Genfer score',
 };
 const ACTION_LABELS_DE = {
+  abdomen_auscultation: 'Auskultation des Abdomens',
   abdomen_palpation: 'Palpation des Abdomens',
   address_patient: 'Ansprache des Patienten',
   airway_management: 'Atemwegsmanagement',
@@ -2056,6 +2060,7 @@ const ACTION_LABELS_DE = {
   check_breathing: 'Atemkontrolle',
   chest_palpation: 'Palpation des Thorax',
   cpr: 'CPR',
+  decision: 'Entscheidung',
   defibrillator: 'Defibrillator',
   dextrose_tablets: 'orale Glukose',
   ecg_12lead: '12-Kanal-EKG',
@@ -2064,6 +2069,7 @@ const ACTION_LABELS_DE = {
   equipment_fetch: 'Gegenstand holen',
   gcs_check: 'GCS-Erhebung',
   glucose_administration: 'Glukosegabe',
+  heart_auscultation: 'Auskultation des Herzens',
   infusion: 'Infusion',
   intubation: 'Intubation',
   iv_placement: 'PVK-Anlage',
@@ -2154,8 +2160,26 @@ const MESSAGES = {
     first_action_late: p =>
       `${actionLabel(p.action)} came at ${formatTime(p.time_s)}, after ${actionLabel(p.before)} (${p.before_step}); it belongs before the assessment of B to E` +
       (p.talking ? '; the patient had already spoken, so breathing was possible, but for completeness the check still belongs at the start' : ''),
-    abcde_order: p =>
-      `${actionLabel(p.action)} was started at ${formatTime(p.time_s)}, before ${actionLabel(p.before)}; the ABCDE order puts ${p.before_step} steps before ${p.step} steps`,
+    order_before_b: p =>
+      (p.allowed_at_start
+        ? `${actionLabel(p.action)} (${p.step}) came before the B assessment was finished; at the start this is acceptable`
+        : `${actionLabel(p.action)} (${p.step}) was started at ${formatTime(p.time_s)}, before the B assessment was finished; still open: ${joinWithAnd(p.missing.map(actionLabel))}`),
+    order_b_late: p =>
+      `${actionLabel(p.action)} (B) only came at ${formatTime(p.time_s)}, after ${actionLabel(p.after)} (${p.after_step}) had already been started; the B assessment belongs first`,
+    order_c_after_d: p =>
+      `${actionLabel(p.action)} (C) only came at ${formatTime(p.time_s)}, after the ${p.after_step} assessment had begun with ${actionLabel(p.after)}; C belongs before ${p.after_step}`,
+    cancelled_not_repeated: p =>
+      `${actionLabel(p.action)} was cancelled${p.reason ? ` (${p.reason})` : ''} and not done afterwards; a cancelled action counts as not done, so it should have been repeated (e.g. after fetching the item)`,
+    decision_wrong: p =>
+      `the decision "${p.decision}" is not the expected one in this scenario; expected: ${joinWithOr(p.expected.map(d => `"${d}"`))}`,
+    decision_needs_gcs: p =>
+      `the decision "${p.decision}" is only right once the patient is fully awake again (GCS ${num(p.min_gcs)}), but the last GCS was ${num(p.gcs)}`,
+    infusion_before_glucose: p =>
+      `blood glucose was ${num(p.bz)} mg/dl at ${formatTime(p.time_s)}, but an infusion without glucose was started first; with low blood glucose the infusion has to contain glucose (e.g. G20/G40 via the IV line)`,
+    bz_recheck_missing: p =>
+      `after the glucose at ${formatTime(p.time_s)} the blood glucose was not measured again; a recheck shows whether the treatment worked`,
+    blood_draw_after_infusion: p =>
+      `${actionLabel(p.action)} came after the infusion had started at ${formatTime(p.before_s)}; blood should be drawn before the infusion, so the values are not diluted`,
     vital_treated_late: p =>
       `${vitalLabel(p.vital)} became ${p.critical ? 'critically abnormal' : 'abnormal'} at ${formatTime(p.since_s)}, but ${actionLabel(p.action)} did not follow until ${formatTime(p.time_s)}; that was ${p.delay_s} seconds later, and a severity ${p.severity} scenario expects it within about ${p.window_s} seconds`,
     vital_not_treated: p => {
@@ -2173,7 +2197,7 @@ const MESSAGES = {
     oxygen_flow_low: p =>
       `oxygen flow was set to ${num(p.flow)} L/min, but a critically unstable patient should receive more than ${num(p.minimum)} L/min via mask`,
     oral_glucose_insufficient: p =>
-      `blood glucose was critically low, and oral glucose is not sufficient; IV glucose or an infusion is expected instead; blood glucose was ${num(p.bz)} mg/dl at ${formatTime(p.time_s)}`,
+      `blood glucose was ${num(p.bz)} mg/dl at ${formatTime(p.time_s)}, and the patient was not fully awake (${p.gcs == null ? 'GCS not known' : `GCS ${num(p.gcs)}`}); oral glucose is then not safe, so IV glucose (G20/G40 via the IV line) is expected`,
     glucose_not_given: p =>
       `blood glucose of ${num(p.bz)} mg/dl is critically low, but no glucose was given by any route afterward`,
     'low_value.wells_genfer_score': () => 'not necessary in this scenario, since Wells/Genfer is a PE risk score',
@@ -2237,8 +2261,26 @@ const MESSAGES = {
     first_action_late: p =>
       `${actionLabel(p.action)} kam erst bei ${formatTime(p.time_s)}, nach ${actionLabel(p.before)} (${p.before_step}); diese Prüfung gehört vor die Untersuchung von B bis E` +
       (p.talking ? '; der Patient hatte bereits gesprochen, Atmen war also möglich, der Vollständigkeit halber gehört die Prüfung aber an den Anfang' : ''),
-    abcde_order: p =>
-      `${actionLabel(p.action)} wurde bei ${formatTime(p.time_s)} begonnen, also vor ${actionLabel(p.before)}; nach dem ABCDE-Schema kommen ${p.before_step}-Schritte vor ${p.step}-Schritten`,
+    order_before_b: p =>
+      (p.allowed_at_start
+        ? `${actionLabel(p.action)} (${p.step}) kam vor dem Abschluss der B-Untersuchung; am Anfang ist das vertretbar`
+        : `${actionLabel(p.action)} (${p.step}) wurde bei ${formatTime(p.time_s)} begonnen, bevor die B-Untersuchung abgeschlossen war; noch offen: ${joinWithAnd(p.missing.map(actionLabel))}`),
+    order_b_late: p =>
+      `${actionLabel(p.action)} (B) kam erst bei ${formatTime(p.time_s)}, nachdem ${actionLabel(p.after)} (${p.after_step}) schon begonnen war; die B-Untersuchung gehört zuerst`,
+    order_c_after_d: p =>
+      `${actionLabel(p.action)} (C) kam erst bei ${formatTime(p.time_s)}, nachdem mit ${actionLabel(p.after)} schon die ${p.after_step}-Untersuchung begonnen hatte; C gehört vor ${p.after_step}`,
+    cancelled_not_repeated: p =>
+      `${actionLabel(p.action)} wurde abgebrochen${p.reason ? ` (${p.reason})` : ''} und danach nicht mehr durchgeführt; eine abgebrochene Maßnahme gilt als nicht durchgeführt und hätte wiederholt werden müssen (z. B. nach Holen des Gegenstands)`,
+    decision_wrong: p =>
+      `die Entscheidung „${p.decision}“ ist in diesem Szenario nicht die erwartete; erwartet: ${joinWithOr(p.expected.map(d => `„${d}“`))}`,
+    decision_needs_gcs: p =>
+      `die Entscheidung „${p.decision}“ ist erst richtig, wenn der Patient wieder voll wach ist (GCS ${num(p.min_gcs)}), der letzte GCS lag aber bei ${num(p.gcs)}`,
+    infusion_before_glucose: p =>
+      `der Blutzucker lag bei ${formatTime(p.time_s)} bei ${num(p.bz)} mg/dl, zuerst wurde aber eine Infusion ohne Glukose begonnen; bei niedrigem Blutzucker muss die Infusion Glukose enthalten (z. B. G20/G40 über den PVK)`,
+    bz_recheck_missing: p =>
+      `nach der Glukosegabe bei ${formatTime(p.time_s)} wurde der Blutzucker nicht erneut gemessen; erst die Kontrolle zeigt, ob die Therapie gewirkt hat`,
+    blood_draw_after_infusion: p =>
+      `${actionLabel(p.action)} kam erst nach dem Beginn der Infusion bei ${formatTime(p.before_s)}; Blut sollte vor der Infusion abgenommen werden, damit die Werte nicht verdünnt sind`,
     vital_treated_late: p =>
       `${vitalLabel(p.vital)} war ab ${formatTime(p.since_s)} ${p.critical ? 'kritisch auffällig' : 'auffällig'}, ${actionLabel(p.action)} folgte aber erst bei ${formatTime(p.time_s)}; das waren ${p.delay_s} Sekunden, und bei einem Szenario mit Schweregrad ${p.severity} wird die Reaktion innerhalb von etwa ${p.window_s} Sekunden erwartet`,
     vital_not_treated: p => {
@@ -2256,7 +2298,7 @@ const MESSAGES = {
     oxygen_flow_low: p =>
       `der Sauerstofffluss war auf ${num(p.flow)} L/min eingestellt, ein kritisch instabiler Patient sollte aber mehr als ${num(p.minimum)} L/min über eine Maske erhalten`,
     oral_glucose_insufficient: p =>
-      `der Blutzucker war kritisch niedrig, orale Glukose reicht dann nicht aus; erwartet wird stattdessen i.v. Glukose oder eine Infusion; gemessener Blutzucker: ${num(p.bz)} mg/dl bei ${formatTime(p.time_s)}`,
+      `der Blutzucker lag bei ${formatTime(p.time_s)} bei ${num(p.bz)} mg/dl, und der Patient war nicht voll wach (${p.gcs == null ? 'GCS unbekannt' : `GCS ${num(p.gcs)}`}); orale Glukose ist dann nicht sicher, erwartet wird i.v. Glukose (G20/G40 über den PVK)`,
     glucose_not_given: p =>
       `ein Blutzucker von ${num(p.bz)} mg/dl ist kritisch niedrig, danach wurde aber auf keinem Weg Glukose gegeben`,
     'low_value.wells_genfer_score': () => 'in diesem Szenario nicht notwendig, da Wells/Genfer ein Risikoscore für die Lungenembolie ist',

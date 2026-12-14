@@ -2,7 +2,14 @@
 
 import unittest
 
-from app.models.scoring import DEDUCTIONS, GROUPS, MAX_SCORE, finding_group, score_findings
+from app.models.scoring import (
+    DEDUCTIONS,
+    GROUPS,
+    MAX_SCORE,
+    ORDER_DEDUCTION_CAP,
+    finding_group,
+    score_findings,
+)
 
 ABCDE_MAP = {
     "address_patient": "A",
@@ -96,6 +103,28 @@ class TestFindingGroup(unittest.TestCase):
     def test_marker_findings_belong_to_the_resuscitation(self):
         marker = finding("OMISSION", "cpr", time_s=None, on_marker=True)
         self.assertEqual(finding_group(marker, ABCDE_MAP, ARREST), "resuscitation")
+
+
+class TestNoDeduction(unittest.TestCase):
+    def test_a_note_is_listed_but_costs_nothing(self):
+        findings, score = score_findings(
+            [finding("CORRECT_BUT_MISORDERED", no_deduction=True), finding("INCORRECT")],
+            ABCDE_MAP,
+            None,
+        )
+        self.assertEqual([f["points"] for f in findings], [0, DEDUCTIONS["INCORRECT"]])
+        self.assertEqual(score["groups"]["B"], {"deducted": DEDUCTIONS["INCORRECT"], "findings": 2})
+        self.assertEqual(score["total"], MAX_SCORE - DEDUCTIONS["INCORRECT"])
+
+    def test_the_abcde_order_costs_at_most_the_cap(self):
+        order = [
+            finding("CORRECT_BUT_MISORDERED", action="ecg_3lead", time_s=t, msg="order_before_b")
+            for t in (10, 20, 30, 40, 50)
+        ]
+        findings, score = score_findings([*order, finding("INCORRECT")], ABCDE_MAP, None)
+        self.assertEqual([f["points"] for f in findings], [5, 5, 5, 0, 0, DEDUCTIONS["INCORRECT"]])
+        self.assertEqual(sum(f["points"] for f in findings[:5]), ORDER_DEDUCTION_CAP)
+        self.assertEqual(score["total"], MAX_SCORE - ORDER_DEDUCTION_CAP - DEDUCTIONS["INCORRECT"])
 
 
 if __name__ == "__main__":
