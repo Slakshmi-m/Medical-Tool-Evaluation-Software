@@ -91,6 +91,14 @@ GENERIC_ACTION_DETAIL_RULES = {
         ("langer röhrenknochen", "long_bone_palpation"),
         ("becken", "pelvis_palpation"),
     ],
+    # Listening to the lungs is B; heart and abdomen belong to C (Dr. Adams,
+    # Blutung K_1: Auskultation Abdomen "Sollte unter C erfolgen"; Amelie Becker,
+    # Hypoglykämie 1: "Auskultation Herz sollte als C-Maßnahme erst nach
+    # abgeschlossenem B-Assessment erfolgen"). Any other site stays auscultation.
+    "auskultation": [
+        ("abdomen", "abdomen_auscultation"),
+        ("herz", "heart_auscultation"),
+    ],
     "medikament": [
         ("ketamin", "ketamine"),
         ("sufentanil", "sufentanil"),
@@ -272,6 +280,7 @@ def parse_action_log(raw_text: str) -> list[dict]:
     events.sort(key=lambda e: e["time_s"])
     _carry_forward_disambiguation(events)
     _link_order_executions(events)
+    _mark_cancelled(events)
     return events
 
 
@@ -311,6 +320,44 @@ def _link_order_executions(events: list[dict]) -> None:
             ):
                 e["executes_order_at"] = order["time_s"]
                 break
+
+
+CANCEL_STATUSES = ("abbrechen", "cancel")
+
+
+def _mark_cancelled(events: list[dict]) -> None:
+    """A Start whose next line for the same actor and action is "Abbrechen"
+    never happened: the game stopped it ("Gegenstand nicht vorhanden", "Patient
+    weigert sich"). Such a Start gets cancelled=True and the game's reason as
+    cancel_reason, and so does the order line when an NPC's line was cancelled.
+    Rules that ask whether a treatment was given skip these rows; rules that judge
+    the choice or the order of an action still see the attempt. Mutates events."""
+    for i, start in enumerate(events):
+        if start["status"] != "start":
+            continue
+        following = next(
+            (
+                e
+                for e in events[i + 1 :]
+                if e["actor"] == start["actor"]
+                and e["action_raw"].lower() == start["action_raw"].lower()
+            ),
+            None,
+        )
+        if following is None or following["status"] not in CANCEL_STATUSES:
+            continue
+        cancelled = [start]
+        if "executes_order_at" in start:
+            cancelled += [
+                e
+                for e in events
+                if e["time_s"] == start["executes_order_at"]
+                and e.get("delegated_to") == start["actor"]
+                and e["delegated_action_raw"].lower() == start["action_raw"].lower()
+            ]
+        for e in cancelled:
+            e["cancelled"] = True
+            e["cancel_reason"] = following.get("detail") or ""
 
 
 _GENERIC_FALLBACK_SUFFIX = "_unspecified"
@@ -375,6 +422,28 @@ def parse_header(raw_text: str) -> dict:
         if m:
             header[m.group(1)] = m.group(2).strip()
     return header
+
+
+def decision_event(header: dict, events: list[dict]) -> dict | None:
+    """The decision at the end of the session ("Entscheidung: OP" in the header)
+    as one more log line, so it can be judged and commented like an action
+    (both annotators comment on it). Placed at the session's end ("Dauer"),
+    never before the last logged action. None without a decision or actions."""
+    decision = (header or {}).get("Entscheidung", "").strip()
+    if not decision or decision == "-" or not events:
+        return None
+    end = events[-1]["time_s"]
+    duration = header.get("Dauer", "")
+    if re.fullmatch(r"\d+:\d{2}", duration):
+        end = max(end, _elapsed_to_seconds(duration))
+    return {
+        "time_s": end,
+        "actor": events[0]["actor"],
+        "action": "decision",
+        "action_raw": "Entscheidung",
+        "status": "start",
+        "detail": decision,
+    }
 
 
 def detect_scenario_id(raw_text: str) -> str | None:
