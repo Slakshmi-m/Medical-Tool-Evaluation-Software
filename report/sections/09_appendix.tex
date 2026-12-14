@@ -132,12 +132,14 @@ shown in English for readability; students see German by default.
 \reportsection{Clinical Rules}\label{app:rules}
 Table~\ref{tab:rules} lists every rule that was recorded or that the tool
 applies, with its source, a short quotation that gives the reason, the
-strength of the evidence and its implementation at commit
-\texttt{173b8c4}, to which PR1--PR8 were added later. R1--R15 stem from the clarification
+strength of the evidence and its implementation as of 14 December 2026.
+R1--R15 stem from the clarification
 meeting~\cite{adams_meeting}, whose full quotations are kept in
 \texttt{docs/clinical\_sources.md} of the repository~\cite{repo}; W1--W10
 from the clinician's written comments on the logs; CA1--CA5 from the
-agreement with the clinical team on cardiac arrest; PR1--PR8 from the
+agreement with the clinical team on cardiac arrest; B1--B5 from the
+written comments of a second annotator on five further
+sessions~\cite{becker_mail}; PR1--PR8 from the
 post-resuscitation care algorithm of the ERC Guidelines 2025~\cite{erc2025},
 which the clinician sent for this purpose~\cite{adams_mail}. Values marked as an
 assumption were set by the project team and have not been confirmed by the
@@ -166,7 +168,7 @@ derived from a comment that is part of the evaluation set
 \multicolumn{5}{@{}l}{\footnotesize\textit{ABCDE structure and verdicts (meeting)}}\\*[2pt]
 R1 & The first action is a breathing check, in every scenario & ``we want the students and the physicians to check breathing first'', so that it is not forgotten ``at 3am in the morning'' & direct & yes: breathing check before any step from B to E; logistic actions do not count; a late check is a note \\
 R1a & No breathing check needed when the patient is already talking & ``when you speak, you breathe''; but ``maybe [\dots] maybe [\dots] I think'', and later annotations still ask for it & hedged, contradicted & partly: speech does not replace the check; a missing check is only a note if the patient speaks within 30\,s of the first action (window: assumption) \\
-R2 & The ABCDE order is invariant & ``what's really important is that the order never changes'' & direct & partly: only consecutive first occurrences are compared \\
+R2 & The ABCDE order is invariant & ``what's really important is that the order never changes'' & direct & yes, by phase (B1); each action costs points once, the order at most 15 points per session (assumption) \\
 R3 & After every intervention the assessment restarts at A & ``you start at A again [\dots] this is always the same'' & direct & no \\
 R4 & Starting at D or E is always wrong & ``this would be wrong in every case'' & direct & partly: reported as misordered (note), not as \emph{falsch} \\
 R5 & No fixed time window per ABCDE step & a severe A problem can take ``two, three, four minutes'' & direct & yes: no window per step \\
@@ -181,8 +183,8 @@ R10 & A capillary refill above 2\,s indicates a severely ill patient; full-flow 
 R11 & New chest pain requires a 12-lead ECG within 10\,min & ``the guideline says that you have to do an ECG in the next 10 minutes'' & direct & no \\
 W1 & A critically unstable patient needs more than 12\,L/min oxygen via mask & comment on an earlier PE log: ``bei V.a.\ instabilen Patienten sollte ein Fluss > 12L via Maske gewählt werden'' & one comment & yes, when a vital sign is critical \\[3pt]
 \multicolumn{5}{@{}l}{\footnotesize\textit{Scenario-specific rules}}\\*[2pt]
-R12 & Hypoglycaemia: normal 80--120\,mg/dL; oral glucose at 18\,mg/dL is insufficient & ``then you can't take some juice''; 8--16\,g glucose initially & direct (range), hedged (dose) & partly: oral glucose below 40\,mg/dL (assumption) is \emph{falsch}; the dose is not checked \\
-R13 & Hypoglycaemia: blood glucose is re-measured until it is stable & proposed by a student, confirmed: ``until it got to normal levels and even to stabilization'' & assent & no \\
+R12 & Hypoglycaemia: normal 80--120\,mg/dL; oral glucose at 18\,mg/dL is insufficient & ``then you can't take some juice''; 8--16\,g glucose initially & direct (range), hedged (dose) & partly: oral glucose below 40\,mg/dL (assumption) is \emph{falsch} while the GCS is below 15 (B3); the dose is not checked \\
+R13 & Hypoglycaemia: blood glucose is re-measured until it is stable & proposed by a student, confirmed: ``until it got to normal levels and even to stabilization''; written by the second annotator (B3) & assent, then direct & partly: a missing second measurement after glucose \\
 W2$^\dagger$ & Hypoglycaemia: a glucose solution below 10\,\% is too weak & ``G5 zu gering dosiert, besser G10, G20 oder G40'' & one comment & yes (\texttt{INSUFFICIENT}) \\
 W3 & Hypoglycaemia: ultrasound is not required & ``korrekt, aber nicht zwingend erforderlich'' & one comment & yes (note) \\
 W4$^\dagger$ & Myocardial infarction: no oxygen above an SpO$_2$ of 90\,\% & ``Falsch, Sauerstoffgabe bei SpO$_2$ über 90\,\% sollte beim Akuten Coronarsyndrom nicht erfolgen'' & one comment & yes \\
@@ -192,6 +194,13 @@ W7$^\dagger$ & Myocardial infarction: neurological exam before aspirin & ``sollt
 W8 & Haemorrhage, PE: ultrasound only after the physical examination & ``richtig, jedoch erst nach körperlicher Untersuchung'' & one comment & yes (note) \\
 W9 & Haemorrhage: the Wells/Genfer score is not needed & ``hier nicht notwendig'' & one comment & yes (note) \\
 W10 & Haemorrhage: removing the fentanyl patch is of low priority & ``richtig, jedoch nachrangig'' & one comment & yes (note) \\[3pt]
+\multicolumn{5}{@{}l}{\footnotesize\textit{Second annotator, written comments on five sessions~\cite{becker_mail}}}\\*[2pt]
+B1$^\dagger$ & ABCDE order by phase: no C, D or E action before the B assessment (thorax palpation, auscultation, SpO$_2$) is finished; no C examination after D has begun; heart and abdominal auscultation are C & ``ist C-Maßnahme und erfolgte hier vor Beendigung des B-Assessment''; pulse and capillary refill at the start ``in diesem Fall vertretbar'' (clinician: ``Korrekt'') & direct, both annotators & yes; pulse and capillary refill at the start are a note without points \\
+B2$^\dagger$ & A cancelled action did not happen & ``Gegenstand hätte geholt werden müssen, um die Maßnahme zeitnah durchzuführen'' & direct & yes: not counted as treatment; never repeated: note \\
+B3$^\dagger$ & Hypoglycaemia: oral glucose only in an awake patient; an infusion without glucose first is wrong; re-measure blood glucose & ``mögliche Schluckstörung, Fehlen von Schutzreflexen''; ``Falsche Infusionslösung ausgewählt''; clinician: ``bei GCS 15 kann auch die orale Gabe verwendet werden'' & direct (``eher'') & yes: GCS cut-off 15 (team reading) \\
+B4$^\dagger$ & The decision: haemorrhage \textrightarrow\ operation, PE \textrightarrow\ CT angiography, hypoglycaemia \textrightarrow\ ward only at GCS 15 & ``muss hier notfallmäßig eine CT-Angiographie durchgeführt werden''; ``(GCS < 15) muss überwacht werden''; clinician: CT angiography ``korrekt'' & direct & yes; other decisions in hypoglycaemia are not judged \\
+B5$^\dagger$ & Blood draw and blood gas analysis before the infusion & ``vor Infusionsbeginn (CAVE: Verdünnungseffekte [\dots])''; clinician: a later BGA ``korrekt'' & contra\-dicted & as a note (misordered) \\
+-- & Expected actions: troponin, D-dimers and echocardiography in PE, transfusion after a bedside test in haemorrhage; SpO$_2$ target 92--96\,\% & ``Fehlend: [\dots]''; S3 guideline on oxygen, S2k guideline on PE & direct & no \\[3pt]
 \multicolumn{5}{@{}l}{\footnotesize\textit{Cardiac arrest, all scenarios (agreement with the clinical team; no verbatim record)}}\\*[2pt]
 CA1 & Arrest is recognised from a respiratory rate of 0, a heart rate below 30 or a systolic pressure below 20; from then on until a ROSC only the resuscitation rules apply & the resuscitation algorithm supersedes the scenario's treatment goals & agreement & yes \\
 CA2 & Chest compressions within 10\,s of the arrest & -- & agreement & yes \\
