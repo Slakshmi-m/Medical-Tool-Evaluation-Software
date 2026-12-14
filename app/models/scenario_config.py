@@ -229,6 +229,8 @@ PE_L2 = {
         "check_breathing": "A",
         "call_staff": None,
         "iv_placement": "C",
+        "infusion": "C",  # was missing: as in every other scenario ("sollte unter C erfolgen")
+        "norepinephrine": "C",
         "chest_palpation": "B",
         "abdomen_palpation": "C",
         "abdomen_auscultation": "C",
@@ -305,6 +307,8 @@ HYPOGLYCEMIA_L1 = {
         "call_staff": None,
         "blood_glucose_measurement": "D",
         "glucose_administration": "D",
+        "dextrose_tablets": "D",  # oral glucose: the same step as glucose_administration
+        "juice": "D",
         "auscultation": "B",
         "ultrasound": None,
         "chest_palpation": "B",
@@ -402,6 +406,8 @@ HEALTHY_L1 = {
         # Closed via unmapped_actions gaps found against real logs:
         "undress_patient": None,
         "iv_placement": "C",
+        "infusion": "C",  # was missing: as in every other scenario
+        "norepinephrine": "C",
         "ecg_12lead": "C",
         "bp_cuff": "C",
         "pulse_ox": "B",
@@ -455,6 +461,7 @@ MYOCARDIAL_INFARCTION_L2 = {
         "ecg_12lead": "C",
         "iv_placement": "C",
         "infusion": "C",
+        "norepinephrine": "C",  # its findings belong to C, as in hemorrhage
         "abdomen_palpation": "C",
         "abdomen_auscultation": "C",
         "heart_auscultation": "C",

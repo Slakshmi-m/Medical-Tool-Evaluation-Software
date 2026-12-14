@@ -43,7 +43,7 @@ app/
     docx_report.py                evaluation result -> .docx report (python-docx)
   templates/
     index.html                    the frontend: upload form, summary panel, annotated table
-tests/                          468 tests, mirroring app/ (see "Running the tests" below)
+tests/                          469 tests, mirroring app/ (see "Running the tests" below)
 
 PROJECT_OVERVIEW.md           the project: data, clinical rules, open questions
 docs/                         the clinical reference the rules are built on
@@ -196,7 +196,7 @@ screen. Both fields are optional:
 python -m unittest discover -s tests -v
 ```
 
-468 tests across every file in `app/`, organized to mirror it exactly:
+469 tests across every file in `app/`, organized to mirror it exactly:
 
 ```
 tests/

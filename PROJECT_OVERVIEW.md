@@ -277,7 +277,7 @@ Adams' 26-step gold-standard flow for post-operative hemorrhage on the ward, in 
 - **Orders to NPCs** (**29 Nov**): `NPC beauftragen | Kim -> PVK` is parsed as the ordered action (`delegated_to`, `delegated_detail`), so every rule judges it on the order line, where Dr. Adams writes his comment. The NPC's own line that follows it (`executes_order_at`) is left out of the rules and gets no verdict. Calling an NPC and "Antwort: Ja" stay `call_staff`.
 - **Reason codes:** `CORRECT_NO_ISSUE`, `CORRECT_BUT_MISORDERED`, `CORRECT_BUT_DELAYED`, `UNNECESSARY_OR_LOW_PRIORITY`, `INCORRECT`, `OMISSION`, `INSUFFICIENT` (re-introduced by the oxygen-flow rule).
 - **Frontend (`app/templates/index.html`):** single-page. New since 25 Sep: a **"Download PDF Report"** button that triggers `window.print()` with a print-only stylesheet (upload panel hidden, colored row backgrounds preserved, timestamp added). The summary stat grid now excludes patient-talk rows from action counts and has a separate **"not evaluated"** stat for stop/warning/cancel/unmapped rows.
-- **Tests:** 468 tests (14 Dec), all passing. CI runs them and `ruff check` on every PR; `ruff format --check` is report-only.
+- **Tests:** 469 tests (14 Dec), all passing. CI runs them and `ruff check` on every PR; `ruff format --check` is report-only.
 
 ### 7.2 Behaviour on the real data (Claude's test run, 24 Sep)
 
@@ -466,4 +466,4 @@ Kept short on purpose: only what still influences a decision. Everything else is
 | 29 Nov 2026 | 1.3 | §2 timeline brought up to date (PRs #5–#9, score branch, 29 Nov changes); §3 points switch; §7.1 new scenarios, rules from Dr. Adams' comments, orders to NPCs, test count; §7.3 status of resolved gaps; §10 Q-N24 (contradictions in his comments) and Q-N25 (post-resuscitation steps). |
 | 7 Dec 2026 | 1.4 | Rule 1 refined for a talking patient (§6.2 R1a, §7.1, C4 resolved); validation harness (G12 resolved, current figures in §7.4); §5.2 and §8 describe the eight newer annotated sessions and the 142-comment ground truth; test count 377; `report/` and `tools/validation/` in §8. |
 | 7 Dec 2026 | 1.5 | Dr. Adams' reply: score kept (Q-N22), ERC post-resuscitation algorithm (Q-N25 answered) → R16 in §6.2, ROSC in §7.1; test count 424; report updated. |
-| 14 Dec 2026 | 1.6 | Second annotator Amelie Becker (§2, §5.2): rules B1–B5 in §6.2 and §7.1; C16/G14 resolved, C22/C23 and Q-N26 added, evidence on Q-N23; before/after figures for both annotators in §7.4; test count 468; B5 without points like C22; rule 4 one finding per treatment (G8). |
+| 14 Dec 2026 | 1.6 | Second annotator Amelie Becker (§2, §5.2): rules B1–B5 in §6.2 and §7.1; C16/G14 resolved, C22/C23 and Q-N26 added, evidence on Q-N23; before/after figures for both annotators in §7.4; test count 469; B5 without points like C22; rule 4 one finding per treatment (G8); infusion/noradrenaline/oral glucose given their ABCDE step where it was missing. |
